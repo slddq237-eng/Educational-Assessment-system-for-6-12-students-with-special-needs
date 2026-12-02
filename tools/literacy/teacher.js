@@ -260,24 +260,20 @@ function simpleSummary(rs, partsPage){
   const tile = (label, value, sub) => `<div class="tstat"><span>${label}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
   return `<div class="tstats">${tile("做過", `${sess.length} 次`, `${days.length} 天・${rs.length} 題`)}${tile("整體正確率", a.v == null ? "—" : `${a.v}%`, `最近一天 ${lastAcc.v == null ? "—" : lastAcc.v + "%"}`)}
     ${tile("平均反應時間", secs.length ? `${avg(secs)} 秒` : "—", secs.length ? `中位數 ${median(secs)} 秒` : "")}${tile("反應速度變化", speed[0], speed[1])}${tile(...errorTile(rs, partsPage))}${gainTile(rs, partsPage)}</div>`
-    + (partsPage ? "" : gainNote(rs));
+    + (partsPage || !prePostGain(rs) ? "" : gainNote(rs));
 }
+/* 卡片只顯示檢定結果（維護者 2026-12-02：不要那麼多解釋）：顯著進步／顯著退步／沒有顯著差異；字數太少不檢定時改顯示進步幾個字。
+   進步幅度、維持情形（g.later）還在 prePostGain 裡算，之後要放回畫面再用 */
 function gainTile(rs, partsPage){
   if(partsPage) return "";
-  const g = prePostGain(rs), tile = (v, ...subs) => `<div class="tstat"><span>前後測進步</span><b>${esc(v)}</b>${subs.filter(Boolean).map(x => `<small>${esc(x)}</small>`).join("")}</div>`;
+  const g = prePostGain(rs), tile = (v, sub) => `<div class="tstat"><span>前後測進步</span><b>${esc(v)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
   if(!g) return tile("—", "還沒有同一個字的前測和後測");
-  const d = g.postP - g.preP;
-  return tile(`${g.up} 個字進步`, `退步 ${g.down}、沒變 ${g.same}`, `前測 ${g.preP}% → 後測 ${g.postP}%`, `${d > 0 ? "+" : ""}${d} 個百分點`);
+  const counts = `進步 ${g.up}、退步 ${g.down}、沒變 ${g.same}`;
+  if(g.p == null) return tile(`${g.up} 個字進步`, `共 ${g.n} 個字，字數太少，不做檢定`);
+  return tile(g.p < 0.05 ? (g.up >= g.down ? "顯著進步" : "顯著退步") : "沒有顯著差異", counts);
 }
-/* 卡片下面的說明：第一行結果＋檢定，每個時間點一行維持情形，計算規則收進「怎麼算的」（維護者 2026-11-28：原本一整段太長） */
 function gainNote(rs){
-  const g = prePostGain(rs); if(!g) return "";
-  const test = g.p == null ? `字數太少（要約 ${PP_MIN_PAIRS} 個字以上），不做檢定。`
-    : `${g.p < 0.001 ? "p 小於 0.001" : "p = " + g.p.toFixed(3)}：${g.p < 0.05 ? "前後測有顯著差異，可能與教學有關，但也可能是其他因素。" : "沒有看到顯著差異（可能是真的沒進步，也可能是字數還不夠多）。"}`;
-  const keep = g.later.map(e => `<li>${esc(e.name)}：高於前測 ${e.above} 個字，比${esc(e.main)}退步 ${e.drop} 個字（${e.n} 個字）</li>`).join("");
-  return `<p class="note">前後測進步：共 ${g.n} 個字、${g.lessons} 課（${g.better} 課進步、${g.worse} 課退步）；進步 ${g.up} 個字、退步 ${g.down} 個字。${test}</p>`
-    + (keep ? `<p class="note" style="margin-bottom:2px">維持情形（和前測、第一個時間點比）：</p><ul class="note" style="margin-top:0">${keep}</ul>` : "")
-    + `<details class="note"><summary>怎麼算的？</summary>同一課同一個字的前測、後測配成一組，有多次時各取平均；有輸入教學開始日的課，前測只算教學開始前。只算正式評量，不含練習和計時挑戰。「進步」是這個字後測平均比前測平均高。後測只用第一個時間點（有教學結束日：教學結束後 0～6 天，一週內含當下；沒有：第 1 次後測）算進步，隔一週（7～13 天）、隔兩週（14～24 天）、隔一個月（25 天以上）另外看維持，不混在一起平均；沒有教學結束日的課只能叫「第 N 次後測」，不猜隔多久。「顯著」的意思是只靠運氣看到這麼大進步的機率小於 5%，不代表教學有效，也不代表進步很大。</details>`;
+  return `<details class="note"><summary>前後測進步怎麼算的？</summary>同一課同一個字的前測、後測配成一組，多次作答取平均；只算正式評量，後測只用教學結束後第一個時間點（0～6 天）。要約 ${PP_MIN_PAIRS} 個字以上才檢定。「顯著」是指只靠運氣看到這麼大差異的機率小於 5%，不代表教學有效。</details>`;
 }
 const SIMPLE_CHIPS = 24, SIMPLE_ROWS = 10;
 /* 做過哪些評量目標（依 GOALS 的順序，不認得的舊代號排最後）；「看哪個目標」按鈕用（個人、多位學生，維護者 2026-11-11） */
