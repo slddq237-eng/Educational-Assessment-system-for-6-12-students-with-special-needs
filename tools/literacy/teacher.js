@@ -266,11 +266,11 @@ function simpleSummary(rs, partsPage){
    維持情形（g.later）還在 prePostGain 裡算，之後要放回畫面再用 */
 function gainTile(rs, partsPage){
   if(partsPage) return "";
-  const g = prePostGain(rs), label = g ? "前後測進步（百分點）" : "前後測進步", tile = (v, ...subs) => `<div class="tstat"><span>${esc(label)}</span><b>${esc(v)}</b>${subs.map(x => `<small>${esc(x)}</small>`).join("")}</div>`;
+  const g = prePostGain(rs), label = "前後測進步", tile = (v, ...subs) => `<div class="tstat"><span>${esc(label)}</span><b>${esc(v)}</b>${subs.map(x => `<small>${esc(x)}</small>`).join("")}</div>`;
   if(!g) return tile("—", "還沒有同一個字的前測和後測");
   const d = g.postP - g.preP;
   const verdict = g.p == null ? "字數太少，不做檢定" : g.p < 0.05 ? (g.up >= g.down ? "顯著進步" : "顯著退步") : "沒有顯著差異";
-  return tile(`${d > 0 ? "+" : ""}${d}`, `前測 ${g.preP}% → 後測 ${g.postP}%`, `${verdict}｜進步 ${g.up}、退步 ${g.down}`);
+  return tile(`${d > 0 ? "+" : ""}${d}%`, `前測 ${g.preP}% → 後測 ${g.postP}%`, `${verdict}｜進步 ${g.up}、退步 ${g.down}`);
 }
 function gainNote(rs){
   return `<details class="note"><summary>前後測進步怎麼算的？</summary>同一課同一個字的前測、後測配成一組，多次作答取平均；只算正式評量，後測只用教學結束後第一個時間點（0～6 天）。要約 ${PP_MIN_PAIRS} 個字以上才檢定。「顯著」是指只靠運氣看到這麼大差異的機率小於 5%，不代表教學有效。</details>`;
