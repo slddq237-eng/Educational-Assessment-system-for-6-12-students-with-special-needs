@@ -1,5 +1,5 @@
 {
- "說明": "維護者看編號對照圖確認過的部件筆畫範圍（2026-11-23 起）。範圍是教育部筆順的第幾畫（1 起算），同一部件不連續用逗號；null＝不拆。名稱空白＝照部件表。第二層：2026-11-23 確認的 61 字在 docs/scripts/make_ruler.py 的 L2_RANGES；2026-12-07 確認的 192 字在下面「第二層」（名稱沒寫的由 Claude 取，部件表第二層也照這裡改了）；兩者都產生 shared/stroke-parts.js 的 q，make_stroke_ranges.py 也讀。第一層 docs/scripts/make_ruler.py 直接讀（2026-11-23 起，字形尺、shared/stroke-parts.js 照這個分組）；部件表第一層的名稱也照這裡改了。之後要搬進部件表的「筆畫範圍」欄（docs/design/parts-strokes.md 第 6 節）。",
+ "說明": "【2026-12-07 起已搬進部件表 docs/materials/parts-table.xlsx 的「第一層筆畫範圍」「第二層筆畫範圍」欄，程式不再讀這個檔，只留作紀錄】維護者看編號對照圖確認過的部件筆畫範圍（2026-11-23 起）。範圍是教育部筆順的第幾畫（1 起算），同一部件不連續用逗號；null＝不拆。名稱空白＝照部件表。第二層：2026-11-23 確認的 61 字在 docs/scripts/make_ruler.py 的 L2_RANGES；2026-12-07 確認的 192 字在下面「第二層」（名稱沒寫的由 Claude 取，部件表第二層也照這裡改了）；兩者都產生 shared/stroke-parts.js 的 q，make_stroke_ranges.py 也讀。第一層 docs/scripts/make_ruler.py 直接讀（2026-11-23 起，字形尺、shared/stroke-parts.js 照這個分組）；部件表第一層的名稱也照這裡改了。之後要搬進部件表的「筆畫範圍」欄（docs/design/parts-strokes.md 第 6 節）。",
  "第一層": {
   "丫": null,
   "串": [

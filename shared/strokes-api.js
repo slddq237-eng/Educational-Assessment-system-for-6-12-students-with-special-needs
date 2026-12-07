@@ -1,14 +1,17 @@
 /* =========================================================
    教育部筆畫入口 window.Strokes（2026-11-21 從識字評量 data.js、play.js 和練習簿 index.html 合併出來，兩邊原本各寫一份）
-   筆畫資料是 shared/stroke-parts.js 的 STROKE_PARTS（約 5 MB、GitHub Pages 壓縮後傳輸約 1.8 MB，make_ruler.py 產生）：
-   字 → b 全部筆畫外框 [x0,y0,x1,y1]、p 每個部件的筆畫外形 SVG 路徑（座標 0～512，y 往下；每一筆以 M 開頭）、o 包圍字的書寫順位、l 部件分組和部件表第一層對得上。
+   筆畫資料是 shared/stroke-parts.js 的 STROKE_DATA（make_ruler.py 產生；2026-12-07 起每一筆只存一次）：
+   字 → s 每一筆的外形 SVG 路徑（座標 0～512，y 往下；每一筆以 M 開頭）、b 全部筆畫外框 [x0,y0,x1,y1]、
+   r1、r2 部件表第一層、第二層每塊是第幾畫（"1-3;4-8"，不連續用逗號）、g 練習簿褪除的分組（同樣寫法）、o 包圍字的書寫順位、l g 和部件表第一層一塊對一塊。
    來源與授權見 docs/materials/stroke-data.md（教育部回信同意：筆畫原樣、只縮放不變形、要標出處、免費無廣告）。
    載入順序：放在用到它的程式之前；網址帶版本號（?v=），筆畫檔用同一個版本號，跟著 docs/scripts/bump.js 一起換。
 
    Strokes.load(waitMs)：下載筆畫檔（只載一次；載不到不會壞，之後可以再試）；有 waitMs 時最多等這麼久就先往下走
    Strokes.ready()：筆畫檔已經載好了沒
    Strokes.tried：試過了沒（載好、載不到、或等超過 waitMs 都算）；還沒試過時，呼叫的程式可以先當作「載得到」
-   Strokes.of(c)：這個字的筆畫資料，沒有就 null
+   Strokes.of(c)：這個字的部件筆畫（相容 2026-12-07 以前的格式）：{b, p 每塊的路徑（照 g）, l, o, q 第二層每塊的路徑（照 r2）}；沒有 g 的字回傳 null
+   Strokes.part(c, 層, i)：第一層（1）或第二層（2）第 i 塊（0 起算）的筆畫路徑，沒有就 null；Strokes.parts(c, 層)：每塊的路徑陣列，沒有就 null
+   Strokes.whole(c)：整個字的筆畫路徑，沒有就 null
    Strokes.box(d)：一段 SVG 路徑的外框 [x0,y0,x1,y1]
    Strokes.fit(box, ratio, minSide)：把外框等比例縮放到長邊占 ratio、放在 0～1 的格子正中間的 transform（只縮放、不變形）；
      minSide：外框太小時至少當作這麼大（例如單一個點不要被放到滿格）
@@ -20,7 +23,7 @@ window.Strokes = (() => {
   const SRC = me && me.src ? new URL("stroke-parts.js" + (me.src.match(/\?v=[^&]*/) || [""])[0], me.src).href : "../../shared/stroke-parts.js";
   const SOURCE = "教育部《國字標準字體筆順學習網》";
   let loading = null, tried = false;
-  const ready = () => typeof STROKE_PARTS !== "undefined";   /* 資料檔用 const 宣告，不能從 window 讀，要直接用名稱 */
+  const ready = () => typeof STROKE_DATA !== "undefined";   /* 資料檔用 const 宣告，不能從 window 讀，要直接用名稱 */
 
   function load(waitMs){
     if(ready()) return Promise.resolve();
@@ -33,7 +36,23 @@ window.Strokes = (() => {
     });
     return waitMs ? Promise.race([loading, new Promise(res => setTimeout(() => { tried = true; res(); }, waitMs))]) : loading;
   }
-  const of = c => ready() && STROKE_PARTS[c] || null;
+  const raw = c => ready() && STROKE_DATA[c] || null;
+  const idx = rg => rg.split(";").map(g => g.split(",").flatMap(x => { const [a, b = a] = x.split("-").map(Number); return Array.from({length: b - a + 1}, (_, k) => a - 1 + k); }));
+  const join = (s, rg) => idx(rg).map(g => g.map(i => s[i]).join(""));
+  const cache = {};
+  function of(c){
+    if(c in cache) return cache[c];
+    const e = raw(c);
+    if(!e || !e.g) return ready() ? (cache[c] = null) : null;
+    const d = {b: e.b, p: join(e.s, e.g)};
+    if(e.l) d.l = e.l;
+    if(e.o) d.o = e.o;
+    if(e.r2 && e.r2.includes(";")) d.q = join(e.s, e.r2);
+    return cache[c] = d;
+  }
+  function parts(c, layer){ const e = raw(c), rg = e && e["r" + layer]; return rg ? join(e.s, rg) : null; }
+  const part = (c, layer, i) => (parts(c, layer) || [])[i] || null;
+  const whole = c => { const e = raw(c); return e ? e.s.join("") : null; };
 
   /* 外框：M 是絕對座標，l、q 是相對座標（q 的控制點也算進去，比實際曲線略大一點，夠用） */
   function box(d){
@@ -56,5 +75,5 @@ window.Strokes = (() => {
     return `<svg class="${cls}" viewBox="0 0 1 1"${style ? ` style="${attr(style)}"` : ""}${label ? ` role="img" aria-label="${attr(label)}"` : ""}><path d="${d}" transform="${tf}"${fill ? ` fill="${fill}"` : ""}/></svg>`;
   }
 
-  return {load, ready, get tried(){ return tried; }, of, box, fit, svg, SOURCE};
+  return {load, ready, get tried(){ return tried; }, of, part, parts, whole, box, fit, svg, SOURCE};
 })();
