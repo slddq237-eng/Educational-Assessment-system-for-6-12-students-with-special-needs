@@ -6,4 +6,4 @@
 - 放棄的選項：等全體討論、在新的時期或前測開始時再換（Claude 原本的建議，因為換題目外觀可能改變難度，換之前和之後的分數不能直接比）；因為目前沒有正式評量資料而不需要。
 - 以前怎麼想：正式評量的部件卡用文字（楷書字型），部件名稱直接顯示。
 - 影響範圍：正式評量條件／畫面
-- 來源：PR #351 之後的 PR；`docs/design/literacy-play.md` 目標 4-1；`docs/design/parts-strokes.md` 第 6 節
+- 來源：PR #352；`docs/design/literacy-play.md` 目標 4-1；`docs/design/parts-strokes.md` 第 6 節
