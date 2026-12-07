@@ -898,20 +898,25 @@ function charPop(c){
   el.style.cssText = `left:${box === st ? 0 : pr.offsetLeft}px;top:${box === st ? 0 : pr.offsetTop}px;width:${w}px;height:${h}px;--ps:${Math.max(80, Math.min(w, h) * 0.62)}px`;
   el.innerHTML = `<span class="pch">${esc(c)}</span>`;
   st.appendChild(el);
-  if(G.goal === "R4") assemblePop(c, el, pr);
-  return true;
+  return G.goal === "R4" && assemblePop(c, el, pr) || true;
 }
 /* 部件重組練習答對：部件從部件卡飛回它在字裡的位置（每塊不同顏色），拼好後變成單色的完整字（2026-12-07 維護者選的做法，同給教育部的附件五）。
    部件用教育部筆畫（regroupStrokes，和部件卡同一份），每塊照原本的座標畫在字格裡，所以拼回去的位置、大小就是它在字中的樣子；
-   移動 0.8 秒、1 秒後變單色 0.4 秒，整張字卡照舊停 CHARPOP_MS（2 秒）。沒有筆畫的字照舊是楷書字卡；系統設定「減少動態效果」時直接顯示拼好的字 */
+   照書寫順序一塊一塊飛（2026-12-07 維護者決定）：每塊比前一塊晚 ASM_GAP 毫秒出發、飛 ASM_FLY 毫秒，全部到位後變單色 0.4 秒；
+   字卡至少停 CHARPOP_MS（2 秒），部件多的字（例如齊 5 塊）停到拼好再多 0.5 秒（回傳要停幾毫秒）。
+   沒有筆畫的字照舊是楷書字卡；系統設定「減少動態效果」時直接顯示拼好的字 */
+const ASM_GAP = 300, ASM_FLY = 600;
 const ASM_COLORS = ["#2f7fd0", "#e07b28", "#2a9d6b", "#a259c4", "#d64b6a", "#8a7a1c"];
 function assemblePop(c, el, pr){
   const d = regroupStrokes(c); if(!d) return;
   const card = el.querySelector(".pch");
   card.classList.add("asm"); card.textContent = "";
   card.innerHTML = d.map((p, i) => `<svg class="asmp" viewBox="0 0 512 512" aria-hidden="true" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"><path d="${p}"/></svg>`).join("") + `<small class="msrc asrc">筆畫：${Strokes.SOURCE}</small>`;
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ card.classList.add("ink"); return; }
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ card.classList.add("ink"); return 0; }
   const parts = [...card.querySelectorAll(".asmp")];
+  const rg = Strokes.ranges(c, 2) || parts.map((_, i) => [i]);
+  const order = parts.map((_, i) => i).sort((a, b) => Math.min(...rg[a]) - Math.min(...rg[b]));   /* 書寫順序：每塊第一筆的先後 */
+  order.forEach((i, k) => { parts[i].style.transitionDelay = `${k * ASM_GAP}ms`; parts[i].style.opacity = "0"; });
   parts.forEach((s, i) => {
     const t = pr.querySelector(`.ptile.pstk[data-i="${i}"] path`); if(!t) return;
     const a = s.querySelector("path").getBoundingClientRect(), b = t.getBoundingClientRect(), r = s.getBoundingClientRect();
@@ -921,8 +926,10 @@ function assemblePop(c, el, pr){
     s.style.transform = `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${k})`;
   });
   card.getBoundingClientRect();   /* 先排版好起點，再加上動畫回到原位 */
-  requestAnimationFrame(() => { card.classList.add("go"); parts.forEach(s => s.style.transform = ""); });
-  setTimeout(() => card.classList.add("ink"), 1000);
+  requestAnimationFrame(() => { card.classList.add("go"); parts.forEach(s => { s.style.transform = ""; s.style.opacity = ""; }); });
+  const done = (parts.length - 1) * ASM_GAP + ASM_FLY;
+  setTimeout(() => { parts.forEach(s => s.style.transitionDelay = "0ms"); card.classList.add("ink"); }, done + 150);
+  return Math.max(CHARPOP_MS, done + 150 + 400 + 500);
 }
 
 /* 一題結束：存紀錄，然後進下一題 */
@@ -976,7 +983,7 @@ function endItem(passed, correctSec, revealed){
   G.pos++;
   const g = G;
   setTimeout(() => { if(G !== g || g.over) return; if(g.game && g.pos < g.queue.length && g.doneN % sceneEvery() === 0) sceneBeat(it.kid, nextItem); else nextItem(); },
-    passed ? Math.max(cur.line ? 1800 : 900, popped ? CHARPOP_MS : 0) : revealed ? 2200 : 1000);
+    passed ? Math.max(cur.line ? 1800 : 900, popped ? (popped === true ? CHARPOP_MS : popped) : 0) : revealed ? 2200 : 1000);
 }
 
 /* ---------- 3-3 打怪獸 ----------
