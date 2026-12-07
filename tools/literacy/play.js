@@ -303,8 +303,8 @@ function hintHtml(id, c, b){
   if(id === "parts"){
     /* 部件（來源與規則見 data.js 的 partsOf）；拆不開的字用黑圓圈遮住字的中心（筆畫太少的字不給，見 HOLE_SKIP），不直接顯示答案。部件重組的題目本身就是部件，不再重複提示 */
     if(G && G.goal === "R4") return "";
-    const t = partTiles(c, Strokes.ready());   /* 2026-12-07 起有教育部筆畫就用筆畫部件卡（同一比例），沒有就照舊用文字 */
-    if(t.length) return t[0].stk ? `<div class="h hparts"><span class="pieces">${t.map(tileHtml).join('<span class="pplus">＋</span>')}</span>${STROKE_SRC()}</div>` : `<div class="h">${esc(t.map(x => x.x).join(" ＋ "))}</div>`;
+    const t = partTiles(c, Strokes.ready());   /* 2026-12-07 起有教育部筆畫就用筆畫部件卡（同一比例），沒有就照舊用文字；不標筆畫出處（維護者要求，同寫字評量的部件提示） */
+    if(t.length) return t[0].stk ? `<div class="h hparts"><span class="pieces">${t.map(tileHtml).join('<span class="pplus">＋</span>')}</span></div>` : `<div class="h">${esc(t.map(x => x.x).join(" ＋ "))}</div>`;
     return HOLE_SKIP.has(c) ? "" : `<div class="holech" aria-label="遮住中心的字">${esc(c)}</div>`;
   }
   if(id === "mask") return `<div class="maskch" aria-label="遮住一半的字">${esc(c)}</div>`;
