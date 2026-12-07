@@ -27,9 +27,11 @@ const partsOf = c => partsAt(c, 1);   /* 第一層（生字一覽、「可拆開
 const srcOf = c => { const r = partsOf(c).length && Parts.read(c, {from: 1}); return !r ? "" : r.source === "auto" ? "auto" : r.status === "已確認" ? "manual" : "pending"; };
 const SRC_NAME = {manual:"人工", pending:"人工（待確認）", auto:"自動（請檢查）", "":"—"};
 /* 拆到最細（含中間層）：老師「已確認」的第二層人工拆法直接用它（2026-10-28 維護者決定：老師寫的就是最細）；
-   沒有，或人工拆法還在「待確認」（例如康軒四上 86 字舊的人工部件）：從人工拆法（沒有就用電腦自動拆，Parts.sub）開始，把部件一路往下拆，收集途中所有部件（不重複） */
+   沒有，或人工拆法還在「待確認」（例如康軒四上 86 字舊的人工部件）：從人工拆法（沒有就用電腦自動拆，Parts.sub）開始，把部件一路往下拆，收集途中所有部件（不重複）；
+   2026-12-07 起：第二層人工拆法有「名稱部件」（幾個小部件合成一塊，例如塞的 [井一八]、龍的 [彐三乚]）的字，那不是最細，改從電腦自動拆往下拆（維護者決定） */
+const hasNamePart = ps => ps.some(p => [...p].length > 1);
 function allParts(c, seen = new Set()){
-  const m = Parts.layer(c, 2), manual = m && m.source === "manual";
+  const m = Parts.layer(c, 2), manual = m && m.source === "manual" && !hasNamePart(m.parts);
   if(manual && m.status === "已確認"){ for(const p of m.parts) if(p !== c) seen.add(ALIAS[p] || p); return seen; }
   for(const p of (manual ? m.parts : Parts.sub(c)).filter(x => x !== c).map(x => ALIAS[x] || x)) if(!seen.has(p)){ seen.add(p); allParts(p, seen); }
   return seen;
