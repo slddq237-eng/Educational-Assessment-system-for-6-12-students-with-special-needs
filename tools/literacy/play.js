@@ -867,13 +867,24 @@ function submitParts(){
    放錯（干擾部件，或對的部件放到別的框）：卡片搖一下彈回；干擾部件打叉、不能再用；答錯規則照現有的（提示、顯示答案）。只開放練習，一律有回饋。
    紀錄（endItem）：answerSet＝每一格的答案部件、placeFirst＝每一格第一次放的部件（沒放過空白）、dropLog＝每一次放的順序（部件→第幾格，錯的加 ✗）；
    第一次放錯就記在 firstPick（錯誤類型「放錯位置」或「選到干擾部件」），全部放對前沒有錯過才算第一次就對 */
-const PZ_PAD = 10;
+const PZ_PAD = 10, PZ_INSET = 7;
+const PZ_TINT = ["#eef5fc", "#fdf8e6", "#eef8f0"];   /* 字形尺的淡藍、淡黃、淡綠（同 shared/ruler-cell.js 的 TINT，生字簿、考卷看到的顏色） */
+/* 每一格的範圍（教育部筆畫座標 0～512）：2026-12-07 起優先用字形尺的分區（shared/ruler.js 的 RULER，經 RulerCell.blocks；生字簿、寫字考卷同一種分法，維護者決定），
+   要字形尺有這個字、分區塊數＝第一層部件數，而且每一塊部件的中心都在對應的分區裡（順序對得上）；不然用那幾筆的外框（原本的做法） */
+function puzzleRects(c, sp){
+  const bx = sp.p.map(d => Strokes.box(d));
+  const bl = typeof RULER !== "undefined" && RULER[c] && typeof RulerCell !== "undefined" ? RulerCell.blocks(c, true) : null;
+  const fits = bl && bl.length === bx.length && bx.every(([x0, y0, x1, y1], i) => { const [l, t, w, h] = bl[i], cx = (x0 + x1) / 1024, cy = (y0 + y1) / 1024; return cx >= l && cx <= l + w && cy >= t && cy <= t + h; });
+  if(fits) return {ruler: true, rects: bl.map(([l, t, w, h], i) => ({i, x0: l * 512 + PZ_INSET, y0: t * 512 + PZ_INSET, x1: (l + w) * 512 - PZ_INSET, y1: (t + h) * 512 - PZ_INSET}))};
+  return {ruler: false, rects: bx.map(([x0, y0, x1, y1], i) => ({i, x0: x0 - PZ_PAD, y0: y0 - PZ_PAD, x1: x1 + PZ_PAD, y1: y1 + PZ_PAD}))};
+}
 function puzzleBoardHtml(c){
   const sp = strokeMaskOf(c); if(!sp) return "";
-  const rects = sp.p.map((d, i) => { const [x0, y0, x1, y1] = Strokes.box(d); return {i, x0, y0, x1, y1, a: (x1 - x0) * (y1 - y0)}; }).sort((u, v) => v.a - u.a);
-  return `<div class="pzboard" role="group" aria-label="字格：把部件放到對的位置"><svg class="pzsvg" viewBox="0 0 512 512">
-    <path class="pzguide" d="M256 0V512M0 256H512"/>
-    ${rects.map(r => `<rect class="pzslot" data-s="${r.i}" x="${r.x0 - PZ_PAD}" y="${r.y0 - PZ_PAD}" width="${r.x1 - r.x0 + PZ_PAD * 2}" height="${r.y1 - r.y0 + PZ_PAD * 2}" rx="14" role="button" aria-label="第 ${r.i + 1} 格"/>`).join("")}
+  const {ruler, rects} = puzzleRects(c, sp);
+  rects.sort((u, v) => (v.x1 - v.x0) * (v.y1 - v.y0) - (u.x1 - u.x0) * (u.y1 - u.y0));   /* 大的先畫，小的（包圍字裡面那一塊）在上面 */
+  return `<div class="pzboard${ruler ? " ruler" : ""}" role="group" aria-label="字格：把部件放到對的位置"><svg class="pzsvg" viewBox="0 0 512 512">
+    ${ruler ? "" : `<path class="pzguide" d="M256 0V512M0 256H512"/>`}
+    ${rects.map(r => `<rect class="pzslot" data-s="${r.i}" x="${r.x0}" y="${r.y0}" width="${r.x1 - r.x0}" height="${r.y1 - r.y0}" rx="14"${ruler ? ` style="--tint:${PZ_TINT[r.i % PZ_TINT.length]}"` : ""} role="button" aria-label="第 ${r.i + 1} 格"/>`).join("")}
     ${sp.p.map((d, i) => `<path class="pzpart" data-s="${i}" d="${d}" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"/>`).join("")}
   </svg></div>`;
 }
