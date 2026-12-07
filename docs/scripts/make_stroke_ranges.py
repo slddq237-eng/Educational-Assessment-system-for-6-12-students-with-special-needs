@@ -25,7 +25,8 @@ const o={window:{}};new Function("window",code).call(o,o.window);
 const out={};for(const b of Object.values(o.B))for(const L of Object.values(b.lessons))for(const c of (L.write||"")+(L.read||"")){if(out[c])continue;
  const l1=o.P.layer(c,1),l2=o.P.read(c,{from:2});out[c]={s:o.P.struct(c),l1:l1?l1.parts:null,l2:l2?l2.parts:null,l2layer:l2?l2.layer:0};}
 process.stdout.write(JSON.stringify(out));'''], capture_output=True, text=True, check=True).stdout)
-CONF1 = json.load(open('docs/materials/stroke-ranges-confirmed.json', encoding='utf-8'))['第一層']   # 維護者確認過的第一層（不拆＝null）
+_CONF = json.load(open('docs/materials/stroke-ranges-confirmed.json', encoding='utf-8'))
+CONF1, CONF2 = _CONF['第一層'], _CONF['第二層']   # 維護者確認過的第一層、第二層（不拆＝null；第二層 2026-12-07 起）
 
 # 缺的筆畫檔從 g0v 下載（和 make_ruler.py 的 fetch_strokes 一樣；g0v 沒有的字留一個 .none）
 def fetch(chars):
@@ -159,6 +160,9 @@ for c, v in C.items():
             if any(p in LAST for p in L1): why.append('辶、廴照最後寫')
             r['l1'] = ('建議確認', g1, why)
     # ---- 第二層 ----
+    if c in CONF2:   # 維護者 2026-12-07 看對照圖確認的第二層
+        r['l2'] = ('不拆', None, ['維護者確認不拆']) if CONF2[c] is None else ('已確認', [[i - 1 for part in rg.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for _, rg in CONF2[c]], [])
+        continue
     L2 = v['l2'] if v['l2'] and v['l2layer'] == 2 and len(v['l2']) >= 2 else None
     if not L2: r['l2'] = ('不拆', None, []); continue
     if sp and sp.get('q') and len(sp['q']) == len(L2):
