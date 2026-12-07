@@ -272,7 +272,7 @@ const regroupStrokes = c => {
 };
 const regroupHtml = c => {
   const d = regroupStrokes(c);
-  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}">${d ? Strokes.svg(d[i], {cls: "psvg", label: x}) : esc(x)}</span>`).join("");
+  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}"${d ? ` data-i="${i}"` : ""}>${d ? Strokes.svg(d[i], {cls: "psvg", label: x}) : esc(x)}</span>`).join("");
 };
 
 /* 提示畫面；沒有資料的提示回傳空字串，系統會自動跳到下一個提示 */
@@ -890,7 +890,31 @@ function charPop(c){
   el.style.cssText = `left:${box === st ? 0 : pr.offsetLeft}px;top:${box === st ? 0 : pr.offsetTop}px;width:${w}px;height:${h}px;--ps:${Math.max(80, Math.min(w, h) * 0.62)}px`;
   el.innerHTML = `<span class="pch">${esc(c)}</span>`;
   st.appendChild(el);
+  if(G.goal === "R4") assemblePop(c, el, pr);
   return true;
+}
+/* 部件重組練習答對：部件從部件卡飛回它在字裡的位置（每塊不同顏色），拼好後變成單色的完整字（2026-12-07 維護者選的做法，同給教育部的附件五）。
+   部件用教育部筆畫（regroupStrokes，和部件卡同一份），每塊照原本的座標畫在字格裡，所以拼回去的位置、大小就是它在字中的樣子；
+   移動 0.8 秒、1 秒後變單色 0.4 秒，整張字卡照舊停 CHARPOP_MS（2 秒）。沒有筆畫的字照舊是楷書字卡；系統設定「減少動態效果」時直接顯示拼好的字 */
+const ASM_COLORS = ["#2f7fd0", "#e07b28", "#2a9d6b", "#a259c4", "#d64b6a", "#8a7a1c"];
+function assemblePop(c, el, pr){
+  const d = regroupStrokes(c); if(!d) return;
+  const card = el.querySelector(".pch");
+  card.classList.add("asm"); card.textContent = "";
+  card.innerHTML = d.map((p, i) => `<svg class="asmp" viewBox="0 0 512 512" aria-hidden="true" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"><path d="${p}"/></svg>`).join("") + `<small class="msrc asrc">筆畫：${Strokes.SOURCE}</small>`;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ card.classList.add("ink"); return; }
+  const parts = [...card.querySelectorAll(".asmp")];
+  parts.forEach((s, i) => {
+    const t = pr.querySelector(`.ptile.pstk[data-i="${i}"] path`); if(!t) return;
+    const a = s.querySelector("path").getBoundingClientRect(), b = t.getBoundingClientRect(), r = s.getBoundingClientRect();
+    if(!a.width || !b.width) return;
+    const k = Math.max(b.width, b.height) / Math.max(a.width, a.height);
+    s.style.transformOrigin = `${a.left - r.left}px ${a.top - r.top}px`;
+    s.style.transform = `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${k})`;
+  });
+  card.getBoundingClientRect();   /* 先排版好起點，再加上動畫回到原位 */
+  requestAnimationFrame(() => { card.classList.add("go"); parts.forEach(s => s.style.transform = ""); });
+  setTimeout(() => card.classList.add("ink"), 1000);
 }
 
 /* 一題結束：存紀錄，然後進下一題 */
