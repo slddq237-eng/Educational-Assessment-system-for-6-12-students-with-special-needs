@@ -270,9 +270,17 @@ const regroupStrokes = c => {
   const r = Parts.read(c, {from: 2}), ps = partsOf(c), d = Strokes.parts(c, 2);
   return r && r.layer === 2 && ps && d && d.length === ps.length ? d : null;
 };
+/* 同一個字的部件用同一個比例畫（2026-12-07 維護者決定）：最大的部件高或寬是 1em，其他照它在字中的大小，看得出部件真正的大小和胖瘦；
+   卡片跟著部件大小變。位置不畫出來（不提示部件在字的哪裡） */
+const PT_PAD = 6;   /* 部件外框四周多留的空白（教育部筆畫座標，0～512） */
+function regroupTile(d, x, m){
+  const [x0, y0, x1, y1] = Strokes.box(d), w = x1 - x0 + PT_PAD * 2, h = y1 - y0 + PT_PAD * 2;
+  return `<svg class="psvg" viewBox="${x0 - PT_PAD} ${y0 - PT_PAD} ${w} ${h}" style="width:${(w / m).toFixed(3)}em;height:${(h / m).toFixed(3)}em" role="img" aria-label="${esc(x)}"><path d="${d}"/></svg>`;
+}
 const regroupHtml = c => {
   const d = regroupStrokes(c);
-  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}"${d ? ` data-i="${i}"` : ""}>${d ? Strokes.svg(d[i], {cls: "psvg", label: x}) : esc(x)}</span>`).join("");
+  const m = d ? Math.max(...d.map(p => { const [x0, y0, x1, y1] = Strokes.box(p); return Math.max(x1 - x0, y1 - y0) + PT_PAD * 2; })) : 0;
+  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}"${d ? ` data-i="${i}"` : ""}>${d ? regroupTile(d[i], x, m) : esc(x)}</span>`).join("");
 };
 
 /* 提示畫面；沒有資料的提示回傳空字串，系統會自動跳到下一個提示 */
