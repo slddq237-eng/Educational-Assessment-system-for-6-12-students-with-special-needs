@@ -15,7 +15,7 @@
 import json, os, re, sys, subprocess
 from collections import Counter, defaultdict
 REPO = '.'
-G, W = sys.argv[1], sys.argv[2]
+G, W = [a for a in sys.argv[1:] if not a.startswith('--')][:2]
 os.makedirs(W, exist_ok=True)
 # 課本生字和部件表（用 Node 執行網頁同一份資料）
 C = json.loads(subprocess.run(['node', '-e', r'''
@@ -25,8 +25,16 @@ const o={window:{}};new Function("window",code).call(o,o.window);
 const out={};for(const b of Object.values(o.B))for(const L of Object.values(b.lessons))for(const c of (L.write||"")+(L.read||"")){if(out[c])continue;
  const l1=o.P.layer(c,1),l2=o.P.read(c,{from:2});out[c]={s:o.P.struct(c),l1:l1?l1.parts:null,l2:l2?l2.parts:null,l2layer:l2?l2.layer:0};}
 process.stdout.write(JSON.stringify(out));'''], capture_output=True, text=True, check=True).stdout)
-_CONF = json.load(open('docs/materials/stroke-ranges-confirmed.json', encoding='utf-8'))
-CONF1, CONF2 = _CONF['第一層'], _CONF['第二層']   # 維護者確認過的第一層、第二層（不拆＝null；第二層 2026-12-07 起）
+# 部件表的「第一層筆畫範圍」「第二層筆畫範圍」欄（2026-12-07 起；維護者確認過的、已驗證的、自動的都填在這裡，
+# 原本的 docs/materials/stroke-ranges-confirmed.json 已經搬進來，只留作紀錄）。有填就照填的（狀態「部件表」），沒填的才自動算
+import openpyxl
+_ws = openpyxl.load_workbook('docs/materials/parts-table.xlsx')['生字部件']
+_h = [x.value for x in _ws[1]]
+TAB = {n: {r[0]: str(r[_h.index(f'{k}筆畫範圍')]).replace(' ', '') for r in _ws.iter_rows(min_row=2, values_only=True)
+           if r[0] and r[_h.index(f'{k}筆畫範圍')] not in (None, '')} for n, k in ((1, '第一層'), (2, '第二層'))}
+CONF1 = {c: [['', x] for x in rg.split(';')] for c, rg in TAB[1].items()}
+CONF2 = {c: [['', x] for x in rg.split(';')] for c, rg in TAB[2].items()}
+FILL = '--fill' in sys.argv   # 把「已驗證／已確認／自動」的範圍填進部件表還空著的格子
 
 # 缺的筆畫檔從 g0v 下載（和 make_ruler.py 的 fetch_strokes 一樣；g0v 沒有的字留一個 .none）
 def fetch(chars):
@@ -55,9 +63,13 @@ def strokes(ch):
         if k not in seen: seen.add(k); out.append(s)
     _sc[ch] = out; return out
 
-# 現在的 stroke-parts.js（第一層對得上的 l、維護者確認的第二層 q）：從路徑的每一筆起點對回筆畫編號
+# 現在的 stroke-parts.js（2026-12-07 起每一筆只存一次；這裡組回 p、q 再對回筆畫編號，部件表沒填範圍的字才會用到）
 SP = json.loads(subprocess.run(['node', '-e', '''const vm=require("vm"),fs=require("fs");const c={window:{}};vm.createContext(c);
-vm.runInContext(fs.readFileSync("shared/stroke-parts.js","utf8").replace(/^const (\\w+)/mg,"var $1"),c);process.stdout.write(JSON.stringify(c.STROKE_PARTS));'''], cwd=REPO, capture_output=True, text=True, check=True).stdout)
+vm.runInContext(fs.readFileSync("shared/stroke-parts.js","utf8").replace(/^const (\\w+)/mg,"var $1"),c);
+const idx=rg=>rg.split(";").map(g=>g.split(",").flatMap(x=>{const [a,b=a]=x.split("-").map(Number);return Array.from({length:b-a+1},(_,k)=>a-1+k)}));
+const join=(s,rg)=>idx(rg).map(g=>g.map(i=>s[i]).join(""));const out={};
+for(const [ch,e] of Object.entries(c.STROKE_DATA)){if(!e.g)continue;out[ch]={p:join(e.s,e.g)};if(e.l)out[ch].l=e.l;if(e.r2&&e.r2.includes(";"))out[ch].q=join(e.s,e.r2);}
+process.stdout.write(JSON.stringify(out));'''], cwd=REPO, capture_output=True, text=True, check=True).stdout)
 def groups_from_paths(ch, paths):
     # 每一筆用「第一個外框的起點」對；同一個起點有好幾筆時照順序一筆一筆用；一筆裡第二個以後的外框（M）跳過
     firsts, extra = defaultdict(list), set()
@@ -139,12 +151,12 @@ for c, v in C.items():
     # ---- 第一層 ----
     L1 = v['l1'] if v['l1'] and len(v['l1']) >= 2 else None
     g1 = None
-    if c in CONF1:   # 維護者 2026-11-23 看對照圖確認的第一層（名稱沒寫的用部件表的）
+    if c in CONF1 and L1 and len(L1) == len(CONF1[c]):   # 部件表填了第一層筆畫範圍（塊數要和部件一樣，不一樣就當沒填、重算）
         if CONF1[c] is None: L1 = None; r['l1'] = ('不拆', None, ['維護者確認不拆'])
         else:
             L1 = [nm or (v['l1'][k] if v['l1'] and k < len(v['l1']) else '') for k, (nm, _) in enumerate(CONF1[c])]
             g1 = [[i - 1 for part in rg.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for _, rg in CONF1[c]]
-            r['l1'] = ('已確認', g1, []); r['l1names'] = L1
+            r['l1'] = ('部件表', g1, []); r['l1names'] = L1
     elif not L1: r['l1'] = ('不拆', None, [])
     elif sp and sp.get('l') and len(sp['p']) == len(L1):
         g1 = groups_from_paths(c, sp['p']); r['l1'] = ('已驗證', g1, []) if g1 else ('需人工', None, ['筆畫檔對不回編號'])
@@ -160,8 +172,8 @@ for c, v in C.items():
             if any(p in LAST for p in L1): why.append('辶、廴照最後寫')
             r['l1'] = ('建議確認', g1, why)
     # ---- 第二層 ----
-    if c in CONF2:   # 維護者 2026-12-07 看對照圖確認的第二層
-        r['l2'] = ('不拆', None, ['維護者確認不拆']) if CONF2[c] is None else ('已確認', [[i - 1 for part in rg.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for _, rg in CONF2[c]], [])
+    if c in CONF2 and v['l2'] and v['l2layer'] == 2 and len(v['l2']) == len(CONF2[c]):   # 部件表填了第二層筆畫範圍（塊數要和部件一樣）
+        r['l2'] = ('部件表', [[i - 1 for part in rg.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for _, rg in CONF2[c]], [])
         continue
     L2 = v['l2'] if v['l2'] and v['l2layer'] == 2 and len(v['l2']) >= 2 else None
     if not L2: r['l2'] = ('不拆', None, []); continue
@@ -189,8 +201,8 @@ for c, v in C.items():
                 for t, gg in zip(take, sub): g2[t] = [g1[gi][x] for x in gg]
             if any(ks[t] == 1 for t in range(len(L2))): why.append('有單一筆畫的部件')
             if any(p in MIXED for p in L2): why.append('有常常交錯書寫的部件（戈、匚等）')
-            stat = '自動' if r['l1'][0] in ('已驗證', '已確認') and not why else '建議確認'
-            if r['l1'][0] not in ('已驗證', '已確認'): why.append('第一層也還沒確認')
+            stat = '自動' if r['l1'][0] in ('已驗證', '已確認', '部件表') and not why else '建議確認'
+            if r['l1'][0] not in ('已驗證', '已確認', '部件表'): why.append('第一層也還沒確認')
             r['l2'] = (stat, g2, why); continue
         why.append('第二層和第一層的分塊對不起來')
     g2 = sequential(L2, ks, n, v['s'])
@@ -203,3 +215,14 @@ json.dump({c: {'n': r['n'], 'l1': [r['l1'][0], fmt(r['l1'][1]) if r['l1'][1] els
                'l2': [r['l2'][0], fmt(r['l2'][1]) if r['l2'][1] else '', r['l2'][2], C[c]['l2']], 's': C[c]['s']} for c, r in res.items()},
           open(f'{W}/ranges.json', 'w'), ensure_ascii=False)
 print('推算的部件筆畫數', len(LEARN), dict(list(LEARN.items())[:30]))
+if FILL:   # 填進部件表空著的格子（只填已驗證、已確認、自動，和第二層跟著填好的第一層一樣的；建議確認、需人工要先請老師看對照圖）
+    wb = openpyxl.load_workbook('docs/materials/parts-table.xlsx'); ws = wb['生字部件']; h = [x.value for x in ws[1]]
+    added = Counter()
+    for row in ws.iter_rows(min_row=2):
+        c = row[0].value
+        if c not in res or not res[c].get('l1'): continue
+        for n, k in ((1, '第一層'), (2, '第二層')):
+            st, g = res[c][f'l{n}'][:2]
+            cell = row[h.index(f'{k}筆畫範圍')]
+            if st in ('已驗證', '已確認', '自動', '部件表') and g and cell.value in (None, ''): cell.value = fmt(g); added[k] += 1
+    wb.save('docs/materials/parts-table.xlsx'); print('填進部件表：', dict(added), '（再跑 make_parts_columns.py 整理格式、檢查）')

@@ -349,8 +349,18 @@ OVL_MARGIN = .02   # 每個部件的方框比它的筆畫外框多留的比例
 # 維護者看編號對照圖確認的第一層筆畫範圍（2026-11-23，docs/materials/stroke-ranges-confirmed.json，docs/design/parts-strokes.md 第 6 節）：
 #   每塊連續、照部件表順序的 → PART_STROKES（字形尺照這個算分線）；包圍字 → PART_RANGES（第一塊是外層，其他合起來是裡面，裡面的方框照這個算）；
 #   其他（筆畫交錯，例如夾、坐）字形尺不變。shared/stroke-parts.js 的分組全部照確認的（下面 sp_data），標 l。原本就有指定的不蓋掉。
-CONF1 = {c: [[i - 1 for part in rg.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for _, rg in v]
-         for c, v in json.load(open('docs/materials/stroke-ranges-confirmed.json', encoding='utf-8'))['第一層'].items() if v}
+# 部件表的「第一層筆畫範圍」「第二層筆畫範圍」欄（2026-12-07 起；原本第一層在 docs/materials/stroke-ranges-confirmed.json、第二層在這支程式的 L2_RANGES）
+def _read_ranges():
+    import openpyxl
+    ws = openpyxl.load_workbook('docs/materials/parts-table.xlsx', read_only=True)['生字部件']
+    rows = list(ws.iter_rows(values_only=True)); h = list(rows[0])
+    out = {}
+    for k in ('第一層筆畫範圍', '第二層筆畫範圍'):
+        i = h.index(k); out[k] = {r[0]: str(r[i]).replace(' ', '') for r in rows[1:] if r[0] and r[i] not in (None, '')}
+    return out['第一層筆畫範圍'], out['第二層筆畫範圍']
+RANGES1, RANGES2 = _read_ranges()
+_idx = lambda rg: [[i - 1 for part in g.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for g in rg.split(';')]
+CONF1 = {c: _idx(rg) for c, rg in RANGES1.items()}
 def _runs(g):
     out, a = [], g[0]
     for x, y in zip(g, g[1:] + [None]):
@@ -667,9 +677,8 @@ def stroke_path(st):
 if STROKE_DIR:
     SP_OUT = 'shared/stroke-parts.js'
     sp_data, sp_skip = {}, []
-    # 部件表第二層每塊是第幾畫（照教育部筆順，1 起算；部件之間 ;，不連續用 ,），維護者 2026-11-23 看筆畫對照圖確認（聽音選部件答案部件顯示不出來的 61 字）。
-    # 順序和部件表第二層一樣；產生 q＝第二層每塊的筆畫外形（聽音選部件的答案部件直接從這個字切）。之後改成部件表的「筆畫範圍」欄（parts-strokes.md 第 6 節）
-    L2_RANGES = {'乞': '1-2;3', '傍': '1-2;3-8;9-12', '凝': '1-2;3-4;5-9;10-11;12-16', '別': '1-5;6-7', '勇': '1-2;3-7;8-9', '勿': '1-2;3;4', '司': '1;2;3-5', '商': '1-2;3-4;5-6;7-8;9-11', '啼': '1-3;4-9;10-12', '喝': '1-3;4-7;8-9;10-12', '嘲': '1-3;4-11;12-15', '圖': '1-2,14;3-5;6-7;8-13', '壇': '1-3;4-5;6-11;12-16', '局': '1-3;4;5-7', '巷': '1-6;7-9', '帝': '1-6;7-9', '師': '1-6;7-10', '幻': '1-3;4', '循': '1-3;4-12', '惜': '1-3;4-7;8-11', '措': '1-3;4-7;8-11', '揭': '1-3;4-7;8-12', '擬': '1-3;4-5;6-10;11-12;13-17', '散': '1-4;5-8;9-12', '旁': '1-6;7-10', '暴': '1-4;5-10;11-15', '曝': '1-4;5-8;9-14;15-19', '望': '1-3;4-7;8-11', '桶': '1-4;5-6;7-11', '歲': '1-4;5-10;11-13', '毒': '1-4;5-8', '渴': '1-3;4-7;8-9;10-12', '烘': '1-4;5-10', '烹': '1-2;3-5;6-7;8-11', '無': '1-2;3-7;8;9-12', '璃': '1-4;5-6;7-10;11-15', '畏': '1-5;6-9', '痛': '1-5;6-7;8-12', '皺': '1-5;6-10;11-15', '監': '1-6;7-9;10-14', '眉': '1-4;5-9', '竭': '1-5;6-9;10-11;12-14', '胸': '1-4;5-6;7-10', '脈': '1-4;5-10', '膀': '1-4;5-10;11-14', '臨': '1-6;7-8;9-11;12-14;15-17', '舞': '1-2;3-6;7;8-14', '莓': '1-4;5-6;7-11', '葛': '1-4;5-8;9-10;11-13', '蒂': '1-4;5-10;11-13', '褐': '1-5;6-9;10-14', '象': '1-2;3-6;7-12', '通': '8-11;1-2;3-7', '達': '10-13;1-3;4-9', '醋': '1-7;8-11;12-15', '門': '1-4;5-8', '陋': '1-3;4;5-9', '離': '1-2;3-6;7-11;12-19', '顫': '1-2;3-8;9-13;14-22', '鬥': '1-5;6-10', '麻': '1-3;4-7;8-11'}
+    # 第二層每塊是第幾畫（教育部筆順，1 起算；部件之間 ;，不連續用 ,），順序和部件表第二層一樣（2026-11-23 起；2026-12-07 起讀部件表的「第二層筆畫範圍」欄）
+    L2_RANGES = RANGES2   # 部件表的第二層筆畫範圍（2026-12-07 起；原本的 61 字清單已搬進部件表）
     # 部件筆畫數程式數不出來（厽、𦣻 這類部件沒有單獨的筆畫資料），但看過分組圖、和部件表第一層一塊對一塊的字（2026-11-23 Claude 看過，維護者可再確認）
     L1_CHECKED = set('夏參羞危厭同迴')
     def sp_box(st):
@@ -740,19 +749,15 @@ process.stdout.write(JSON.stringify([...s]));'''], capture_output=True, text=Tru
         sp_data[c] = {'b': sp_box(st), 'p': [stroke_path([st[i] for i in g]) for g in groups], 'l': 1}
         if order: sp_data[c]['o'] = order
         sp_added.append(c)
-    # 維護者 2026-12-07 看筆畫對照圖確認的第二層（docs/materials/stroke-ranges-confirmed.json 的「第二層」，192 字）也產生 q；不拆（null）的不用
-    L2_RANGES.update({c: ';'.join(rg for _, rg in v) for c, v in json.load(open('docs/materials/stroke-ranges-confirmed.json', encoding='utf-8'))['第二層'].items() if v})
-    # 第二層的筆畫分組（q）：照 L2_RANGES；筆畫數和資料對不上就不收（g0v 重複的筆畫 load_strokes 會去掉，編號可能不同）
+    # 第二層的筆畫範圍：筆畫數和資料對不上就不收（g0v 重複的筆畫 load_strokes 會去掉，編號可能不同）；2026-12-07 起不另外存 q，網頁照 r2 從每一筆組出來
     fetch_strokes(sorted(L2_RANGES))
     l2_bad = []
     for c, rg in L2_RANGES.items():
         st = load_strokes(c)
         groups = [[i - 1 for part in g.split(',') for i in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)] for g in rg.split(';')]
         if not st or sorted(i for g in groups for i in g) != list(range(len(st))): l2_bad.append(c); continue
-        q = [stroke_path([st[i] for i in g]) for g in groups]
-        if c not in sp_data: sp_data[c] = {'b': sp_box(st), 'p': q}   # 原本沒有的字：p 也用第二層分組（練習簿整個字畫、沒有字形尺不褪除）
-        sp_data[c]['q'] = q
-    print(f'第二層筆畫分組（q）：{len(L2_RANGES) - len(l2_bad)} 個字；筆畫數對不上、沒收的：' + (''.join(l2_bad) or '無'))
+        if c not in sp_data: sp_data[c] = {'b': sp_box(st), 'p': [stroke_path([st[i] for i in g]) for g in groups]}   # 原本沒有的字：p 也用第二層分組（練習簿整個字畫、沒有字形尺不褪除）
+    print(f'第二層筆畫範圍：{len(L2_RANGES) - len(l2_bad)} 個字；筆畫數對不上、沒收的：' + (''.join(l2_bad) or '無'))
     # 維護者確認的第一層（CONF1）：分組照確認的，部件表順序；不是照書寫順序的標 o（各塊第一筆的先後），全部標 l
     fetch_strokes(sorted(CONF1))
     c1_bad = []
@@ -763,21 +768,58 @@ process.stdout.write(JSON.stringify([...s]));'''], capture_output=True, text=Tru
         d = {'b': sp_box(st), 'p': [stroke_path([st[i] for i in g]) for g in gs], 'l': 1}
         firsts = [g[0] for g in gs]
         if firsts != sorted(firsts) or any(len(_runs(g)) > 1 for g in gs): d['o'] = [sorted(firsts).index(f) for f in firsts]
-        if 'q' in old: d['q'] = old['q']
+        if d.get('o') == sorted(d.get('o', [])): d.pop('o', None)   # 順位就是 0、1、2…＝照順序寫，不用標
         sp_data[c] = d
     print(f'維護者確認的第一層：{len(CONF1) - len(c1_bad)} 個字照確認的分組；對不上、沒用的：' + (''.join(c1_bad) or '無'))
     sp_data = dict(sorted(sp_data.items()))
     print(f'課本生字沒有分線、照第一層補進來的 {len(sp_added)} 個：' + ''.join(sp_added) + f'；筆畫數對不上或包圍不確定、沒補的 {len(sp_extra_skip)} 個：' + ''.join(sp_extra_skip))
-    sp_head = '''/* =========================================================
-   依筆畫褪除用的部件筆畫外形（自動產生，不要手改；重新產生：python3 docs/scripts/make_ruler.py 筆畫資料夾）
-   每個字：b＝全部筆畫的外框 [左,上,右,下]（座標 0～512，y 向下）、p＝每個部件的筆畫外形（SVG 路徑，照書寫順序，第一個部件在前；包圍字照部件表順序，o＝書寫順位）、
-   l＝1 表示部件分組和部件表第一層一塊對一塊、筆畫數相同（聽音補部件依筆畫遮擋只用這些字）；
-   q＝部件表第二層每塊的筆畫外形（維護者確認過筆畫範圍的字才有，2026-11-23 起，聽音選部件用）。
+    # 2026-12-07 起的格式（parts-strokes.md 第 6 節第 3 步）：每一筆只存一次（s），各種分組都用「第幾畫」記，網頁（shared/strokes-api.js）再組成路徑。
+    #   原本存的 p（字形尺／練習簿的分組）改記成 g；q 不再存，改成照部件表第二層筆畫範圍 r2 組；所有課本生字都放（沒有分組的也放 s，給之後的功能用）。
+    def _match(st_paths, d):   # 一塊的路徑 → 是哪幾筆（路徑是每一筆的路徑照順序接起來的）
+        used, out, pos = set(), [], 0
+        while pos < len(d):
+            k = next((i for i, x in enumerate(st_paths) if i not in used and d.startswith(x, pos)), None)
+            if k is None: return None
+            used.add(k); out.append(k); pos += len(st_paths[k])
+        return out
+    def _fmt(g):
+        out = []
+        for grp in g:
+            seg, a = [], grp[0]
+            for x, y in zip(grp, grp[1:] + [None]):
+                if y != x + 1: seg.append(f'{a + 1}' if a == x else f'{a + 1}-{x + 1}'); a = y
+            out.append(','.join(seg))
+        return ';'.join(out)
+    fetch_strokes(sorted(set(TEXTBOOK)))
+    data, bad = {}, []
+    for c in sorted(set(sp_data) | set(TEXTBOOK)):
+        st = load_strokes(c)
+        if not st: continue
+        sp = [stroke_path([x]) for x in st]
+        e = {}
+        old = sp_data.get(c)
+        if old:
+            g = [_match(sp, d) for d in old['p']]
+            if None in g or ''.join(sp[i] for grp in g for i in grp) == '' or any(''.join(sp[i] for i in grp) != d for grp, d in zip(g, old['p'])): bad.append(c); continue
+            e['b'] = old['b']; e['g'] = _fmt(g)
+            for k in ('l', 'o'):
+                if k in old: e[k] = old[k]
+        else: e['b'] = sp_box(st)
+        e['s'] = sp
+        if c in RANGES1 and sorted(i for grp in _idx(RANGES1[c]) for i in grp) == list(range(len(st))): e['r1'] = RANGES1[c]
+        if c in RANGES2 and sorted(i for grp in _idx(RANGES2[c]) for i in grp) == list(range(len(st))): e['r2'] = RANGES2[c]
+        data[c] = e
+    assert not bad, f'舊分組對不回每一筆：{"".join(bad)}'
+    sp_head = """/* =========================================================
+   教育部筆畫資料（自動產生，不要手改；重新產生：python3 docs/scripts/make_ruler.py 筆畫資料夾；網頁只透過 shared/strokes-api.js 的 window.Strokes 讀）
+   每個字：s＝每一筆的外形（SVG 路徑，照教育部筆順，座標 0～512，y 向下，每一筆以 M 開頭）；b＝全部筆畫的外框 [左,上,右,下]；
+   r1、r2＝部件表第一層、第二層每個部件是第幾畫（1 起算，部件之間 ;，不連續用 ,；docs/materials/parts-table.xlsx 的「筆畫範圍」欄）；
+   g＝練習簿褪除、聽音補部件用的分組（字形尺的分法，照書寫順序；包圍字照部件表順序，o＝書寫順位）；l＝1 表示 g 和部件表第一層一塊對一塊。
+   2026-12-07 起：原本每一組另外存一份路徑（p、q），改成每一筆只存一次、分組記第幾畫（parts-strokes.md 第 6 節）。
    來源：教育部《國字標準字體筆順學習網》的筆畫，經 g0v zh-stroke-data 轉成座標；筆畫外形原樣，沒有變形、沒有新造字形
-   （授權與出處見 docs/materials/stroke-data.md、shared/stroke/README.md）。放字形尺有分線、而且部件筆畫數確定的字（練習簿的部件褪除用），
-   和 2026-11-23 起照部件表第一層補進來的課本生字（沒有分線，聽音補部件用）。
+   （授權與出處見 docs/materials/stroke-data.md、shared/stroke/README.md）。
    ========================================================= */
-'''
+"""
     with open(SP_OUT, 'w', encoding='utf-8') as f:
-        f.write(sp_head + 'const STROKE_PARTS = ' + json.dumps(sp_data, ensure_ascii=False, separators=(',', ':')) + ';\n')
-    print(f'{SP_OUT}：{len(sp_data)} 個字（{os.path.getsize(SP_OUT) / 1e6:.1f} MB）；有分線但部件筆畫數不明、沒收的 {len(sp_skip)} 個：' + ''.join(sp_skip))
+        f.write(sp_head + 'const STROKE_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    print(f'{SP_OUT}：{len(data)} 個字（{os.path.getsize(SP_OUT) / 1e6:.1f} MB；有練習簿分組 g 的 {sum("g" in e for e in data.values())}、第一層範圍 {sum("r1" in e for e in data.values())}、第二層範圍 {sum("r2" in e for e in data.values())}）；有分線但部件筆畫數不明、沒收的 {len(sp_skip)} 個：' + ''.join(sp_skip))

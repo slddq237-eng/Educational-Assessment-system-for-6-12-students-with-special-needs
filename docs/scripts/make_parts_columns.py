@@ -36,10 +36,12 @@ IDS, PINYIN = sys.argv[1], sys.argv[2]
 TABLE, OUT = 'docs/materials/parts-table.xlsx', 'shared/parts-layers.js'
 SHEET, VSHEET = '生字部件', '部首變體對照'
 H = ['字', '出現課次', '結構', '老師修正：結構', '第一層（電腦）', '第一層（人工手動）', '第一層狀態', '第二層（電腦）', '第二層（人工手動）',
-     '第二層狀態', '第三層（開源最細）', '正式評量遮第幾塊（電腦）', '正式評量遮第幾塊（人工手動）', '需要檢查', '備註']
+     '第二層狀態', '第三層（開源最細）', '正式評量遮第幾塊（電腦）', '正式評量遮第幾塊（人工手動）', '需要檢查', '備註',
+     '第一層筆畫範圍', '第二層筆畫範圍']   # 筆畫範圍兩欄 2026-12-07 加在最後（加在中間舊的表會錯位），parts-strokes.md 第 6 節
 COL = {h: i + 1 for i, h in enumerate(H)}
-TEACHER = ['老師修正：結構', '第一層（人工手動）', '第一層狀態', '第二層（人工手動）', '第二層狀態', '正式評量遮第幾塊（人工手動）', '備註']
-WIDTH = dict(zip(H, [6, 26, 10, 14, 16, 18, 12, 22, 20, 12, 22, 14, 16, 36, 24]))
+TEACHER = ['老師修正：結構', '第一層（人工手動）', '第一層狀態', '第二層（人工手動）', '第二層狀態', '正式評量遮第幾塊（人工手動）', '備註',
+           '第一層筆畫範圍', '第二層筆畫範圍']
+WIDTH = dict(zip(H, [6, 26, 10, 14, 16, 18, 12, 22, 20, 12, 22, 14, 16, 36, 24, 18, 22]))
 STATUS = ['已確認', '待確認', '待討論']
 STRUCTS = ['左右', '上下', '左中右', '上中下', '全包圍', '上方包圍', '下方包圍', '左方包圍', '左上包圍', '右上包圍', '左下包圍', '交疊', '獨體字']
 
@@ -82,6 +84,8 @@ VARIANT_SEED = [('氵', '水', ''), ('扌', '手', ''), ('艹', '草', ''), ('�
                 ('阝', '阜／邑', '左邊是阜、右邊是邑，看位置'), ('辶', '辵', ''), ('攵', '攴', ''), ('廴', '廴', '本身就有讀音'),
                 ('爫', '爪', ''), ('罒', '网', ''), ('牜', '牛', ''), ('飠', '食', ''), ('⺼', '肉', ''), ('⺈', '刀', ''), ('𧘇', '衣', ''), ('⺊', '卜', '')]
 wb = openpyxl.load_workbook(TABLE)
+if SHEET in wb.sheetnames and [c.value for c in wb[SHEET][1]][:len(H) - 2] == H[:-2] and not wb[SHEET].cell(1, len(H) - 1).value:   # 2026-12-07：補上筆畫範圍兩欄
+    for j, h in enumerate(H[-2:], len(H) - 1): wb[SHEET].cell(1, j).value = h
 if SHEET not in wb.sheetnames or [c.value for c in wb[SHEET][1]] != H:
     sys.exit('部件表欄位不是三層版本（見 docs/design/parts-layers-impl.md 步驟 2），先轉換欄位')
 ws = wb[SHEET]
@@ -177,7 +181,9 @@ note = {'結構': '電腦從 cjkvi-ids 判斷第一層的排列方式；不對�
         '第三層（開源最細）': '電腦自動：cjkvi-ids 一路拆到最底層，拼起來剛好是字，不含中間層（含單一筆畫）；不用修改',
         '正式評量遮第幾塊（電腦）': '電腦自動：左右、上下遮右邊、下面那塊；左中右、上中下遮最後一塊；各種包圍遮裡面（第 2 塊）；沒有規則的留空。按「第一層」的順序數',
         '正式評量遮第幾塊（人工手動）': '老師填 1～3：優先對照「第一層」（第 1 塊＝第一層的第一個部件，順序照結構）。筆順不是先左後右、先上後下的字，或想改遮另一塊時填。要先有第一層（電腦或人工手動）才能填，沒有第一層的字請先補第一層，不會退到第二層；程式重算時不會動',
-        '需要檢查': '電腦自動：可能有問題的地方，建議優先看這些列'}
+        '需要檢查': '電腦自動：可能有問題的地方，建議優先看這些列',
+        '第一層筆畫範圍': '每個部件是教育部筆順的第幾畫到第幾畫（2026-12-07 起）：部件之間用分號，同一部件不連續用逗號，例如國「1-2,11;3-10」、散「1-8;9-12」。順序和「第一層」生效的部件一樣（人工手動優先）；不拆的字留空。改了部件要一起改這欄。make_ruler.py 照這欄產生 shared/stroke-parts.js；程式重算時不會動',
+        '第二層筆畫範圍': '同「第一層筆畫範圍」，對「第二層」生效的部件，例如散「1-4;5-8;9-12」。不拆的字留空；程式重算時不會動'}
 sv, l3map = {}, {}   # 字 → 資料；字 → 第三層（只給部件表和下面的檢查用）
 bad, stat = [], {'第一層': 0, '第二層': 0, '第三層': 0, '遮': 0}
 unread, unread_ex = {}, {}
@@ -204,6 +210,14 @@ def tokens(v):   # 人工手動欄：每個字元算一塊，空格（半形、�
         elif CJK.match(ch): out.append(ch); i += 1
         else: return []
     return out
+def range_problem(rg, parts):   # 筆畫範圍欄有問題就回傳原因（空字串＝沒問題）；parts＝生效的部件有幾塊（不拆＝0）
+    if not parts: return '：這層不拆，筆畫範圍應該留空'
+    if not re.fullmatch(r'\s*\d+(-\d+)?(\s*,\s*\d+(-\d+)?)*(\s*;\s*\d+(-\d+)?(\s*,\s*\d+(-\d+)?)*)*\s*', rg): return '：格式不對（例：1-4;5-8，部件之間分號、不連續用逗號）'
+    blocks = rg.replace(' ', '').split(';')
+    if len(blocks) != parts: return f'：有 {len(blocks)} 塊，部件有 {parts} 塊'
+    nums = [i for b in blocks for x in b.split(',') for i in range(int(x.split('-')[0]), int(x.split('-')[-1]) + 1)]
+    if sorted(nums) != list(range(1, len(nums) + 1)): return '：沒有剛好分完第 1 畫到最後一畫（有重複或漏掉）'
+    return ''
 def status_of(cell, has): return (str(cell).strip() if cell not in (None, '') else '待確認') if has else (str(cell).strip() if cell else '')
 for r in range(2, ws.max_row + 1):
     c = ws.cell(r, 1).value
@@ -242,6 +256,11 @@ for r in range(2, ws.max_row + 1):
     for n in (1, 2):
         if n in layers: data[str(n)] = layers[n]
     eff1 = layers[(1, 'eff')]
+    for n, key in ((1, '第一層'), (2, '第二層')):   # 筆畫範圍欄（2026-12-07）：格式、塊數要和生效的部件一樣、剛好分完 1～最後一畫
+        rg, eff = g(f'{key}筆畫範圍'), layers[(n, 'eff')]
+        if rg in (None, ''): continue
+        why = range_problem(str(rg), len(eff) if eff and eff != [c] else 0)
+        if why: bad.append(f'{c}（{key}筆畫範圍）：「{rg}」{why}'); reasons.append(f'{key}筆畫範圍{why}')
     if eff1 == [c]: eff1 = l1 = None   # 第一層寫字自己＝不拆：沒有遮第幾塊
     mk_auto = (mask_auto(struct, eff1) if eff1 else None) or (mask_auto(struct, l1) if l1 else None)   # 先看實際生效的第一層（人工手動優先；2026-11-14：嫩這種老師改成 3 塊的字原本算不出遮第幾塊），算不出來再照電腦的第一層（和原本一樣）
     mk_man = g('正式評量遮第幾塊（人工手動）')
