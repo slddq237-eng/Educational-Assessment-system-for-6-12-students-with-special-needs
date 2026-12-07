@@ -740,6 +740,8 @@ process.stdout.write(JSON.stringify([...s]));'''], capture_output=True, text=Tru
         sp_data[c] = {'b': sp_box(st), 'p': [stroke_path([st[i] for i in g]) for g in groups], 'l': 1}
         if order: sp_data[c]['o'] = order
         sp_added.append(c)
+    # 維護者 2026-12-07 看筆畫對照圖確認的第二層（docs/materials/stroke-ranges-confirmed.json 的「第二層」，192 字）也產生 q；不拆（null）的不用
+    L2_RANGES.update({c: ';'.join(rg for _, rg in v) for c, v in json.load(open('docs/materials/stroke-ranges-confirmed.json', encoding='utf-8'))['第二層'].items() if v})
     # 第二層的筆畫分組（q）：照 L2_RANGES；筆畫數和資料對不上就不收（g0v 重複的筆畫 load_strokes 會去掉，編號可能不同）
     fetch_strokes(sorted(L2_RANGES))
     l2_bad = []
