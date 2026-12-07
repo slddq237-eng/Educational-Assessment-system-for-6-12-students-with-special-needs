@@ -109,14 +109,14 @@ const R6_MAX_PARTS = 5;   /* 聽音選部件：部件超過 5 個的字不出（
    noBingo：不能玩賓果的原因（沒寫＝能）；
    partsAnswer：答案是部件不是字（備課分析不做字的混淆和亂猜分析）；
    skip(c)：這個字這個目標不出題（沒寫＝都出）；
-   loadMaskFix：要先載入遮擋調整資料 mask-fix.js（loadMaskFix()）；loadStrokes：要先載入教育部筆畫（共用的 Strokes.load()，聽音補部件、聽音選部件依筆畫畫字和選項）；
+   loadMaskFix：要先載入遮擋調整資料 mask-fix.js（loadMaskFix()）；loadStrokes：要先載入教育部筆畫（共用的 Strokes.load()，聽音補部件、聽音選部件依筆畫畫字和選項；"practice"＝只有練習要載，部件重組練習的筆畫部件卡，2026-12-07）；
    writing：寫字組（大螢幕出題、學生寫在紙上，不留紀錄；設定步驟和出題畫面另外由 writing.js 處理）；
    hintUnfit：不適合的提示和原因（開發路線圖 A2，規格書「提示和題目的適配性」表裡的 ✗；△ 提示很強的還是可用，等維護者討論） */
 const GOAL_CAPS = {
   R1: {hintUnfit: {pic:"答案就是圖片", mask:"會直接看到字"}},
   R2: {hintUnfit: {pic:"答案就是圖片", mask:"會直接看到字"}},
   R3: {},
-  R4: {skip: c => !partsOf(c), hintUnfit: {parts:"題目本身就是部件"}},
+  R4: {loadStrokes:"practice", skip: c => !partsOf(c), hintUnfit: {parts:"題目本身就是部件"}},
   R5: {loadMaskFix:true, loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => !fillIdxs(c).length,
        hintUnfit: {parts:"答案就是部件之一", mask:"畫面已經是遮住的字"}},
   R6: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => !partsOf(c) || partsOf(c).length > R6_MAX_PARTS || !pickShowable(c),
@@ -127,6 +127,7 @@ const GOAL_CAPS = {
   W3: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !partsOf(c)}
 };
 const goalCaps = (goal = state.goal) => GOAL_CAPS[goal] || {};
+const wantStrokes = (goal = state.goal, kind = state.kind) => { const v = goalCaps(goal).loadStrokes; return v === true || (v === "practice" && kind !== "formal"); };   /* 這次作答要不要下載教育部筆畫 */
 const isWriting = (goal = state.goal) => !!goalCaps(goal).writing;   /* 寫字組：設定只有 3 步、不選學生、不留紀錄 */
 const WRITE_SEC = 30;   /* 寫字每題預估的秒數（設定畫面估算時間用；實際由老師按「下一題」） */
 const goalSkips = (c, goal = state.goal) => { const f = goalCaps(goal).skip; return f ? f(c) : false; };
