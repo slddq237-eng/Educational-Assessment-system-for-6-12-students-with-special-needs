@@ -7,14 +7,14 @@
    - W1 看注音寫國字：語詞裡要寫的字換成虛線方格，右邊直排注音（像國語考卷；注音用「字嗨注音而已」字型，2026-11-10 維護者決定），其他字照常加注音。
      W2 聽音寫字：唸「蜜蜂的蜂」，可以按「再唸一次」。W3 看部件寫字：顯示拆開的部件（和部件重組 R4 一樣，拆不開的字不出）。
    - 提示都是題目畫面上的按鈕，老師點了才出現（見下面 WRITE_HINT）；W2 一出題就唸，W1、W3 要按「唸題目」。
-   用到 play.js 的 pickItems（抽字）、promptOf（唸的文字）、speak、regroupHtml（部件卡）、prepareThen（先下載字型）、showScreen；
+   用到 play.js 的 pickItems（抽字）、promptOf（唸的文字）、speak、partTiles、tileHtml（部件卡，2026-12-07 起有教育部筆畫就用筆畫）、prepareThen（先下載字型）、showScreen；
    setup.js 的 quizPlan（題數、出題方式）。
    ========================================================= */
 let W = null;   /* 這次出題的狀態：goal、items（每題的字、課次、語詞、部件卡）、pos（目前第幾題）、seen（出到第幾題）、answers（是不是在答案頁）、
                   這一題老師點開的提示：partN（顯示了幾個部件）、wordOn（W2 的語詞提示） */
 /* 提示一律是題目畫面上的按鈕，老師點了才出現（2026-11-10 維護者決定，取代第 3 步的提示開關）：
    W1 看注音寫國字：唸題目（喇叭）、部件提示；W2 聽音寫字：一開始自動唸，另有語詞提示（挖空的語詞）、部件提示；W3 看部件寫字：唸題目（喇叭）。
-   部件提示：點一下多顯示一個部件（照 partsOf 的順序），拆不開的字沒有這個按鈕。 */
+   部件提示：點一下多顯示一個部件（照 partsOf 的順序；2026-12-07 起有教育部筆畫時用筆畫部件卡、照書寫順序），拆不開的字沒有這個按鈕。 */
 const WRITE_HINT = {
   W1: "題目畫面上有「唸題目」「部件提示」按鈕，老師要用再點。",
   W2: "題目畫面上有「語詞提示」（要寫的字挖空，例如「蜜○」）「部件提示」按鈕，老師要用再點。",
@@ -153,7 +153,7 @@ function writingStart(){
   /* 用「這份題目」（和考卷同一份、同樣順序；考卷「調整題目」勾了不考的不出，換過的語詞照換過的） */
   const set = wrEnsure();
   if(!set) return;
-  const items = set.items.filter(it => !it.drop).map(it => ({...it, tiles: state.goal === "W3" ? regroupHtml(it.c) : ""}));
+  const items = set.items.filter(it => !it.drop).map(it => ({...it, tiles: ""}));
   if(!items.length) return;
   wrSave();
   W = {goal: state.goal, items, pos: 0, seen: 0, answers: false, partN: 0, wordOn: false};
@@ -161,8 +161,12 @@ function writingStart(){
   const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("");   /* 部件提示、W3 的部件也要楷書 */
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
   const only = state.goal === "W1" ? items.map(wrTarget).join("") : "";   /* W1 要寫的字（只有注音的字型） */
-  prepareThen(() => { showScreen("#wplay"); wrShow(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only});
+  /* 教育部筆畫（2026-12-07）：看部件寫字的部件卡、部件提示用；和字型一起在讀取畫面下載，載不到就照舊用文字（整次一致） */
+  prepareThen(() => { W.useStrokes = Strokes.ready(); wrMakeTiles(); showScreen("#wplay"); wrShow(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, true);
 }
+/* 部件卡（play.js 的 partTiles）：看部件寫字的題目打亂順序；部件提示照書寫順序（有筆畫時照每塊第一筆的先後，沒有就照部件表順序） */
+const wrMakeTiles = () => W.items.forEach(it => it.tiles = W.goal === "W3" ? shuffle(partTiles(it.c, W.useStrokes)).map(tileHtml).join("") : "");
+const wrHintTiles = c => wrParts(c).length ? partTiles(c, W.useStrokes).sort((a, b) => a.first - b.first) : [];
 
 /* W1：語詞裡要寫的字換成預設的虛線方格＋右邊直排注音（像國語考卷），其他字照常加注音（注音字型）；沒有語詞就只顯示方格和注音。
    注音用「字嗨注音而已」字型（shared/fonts/bpmf-only.woff2）顯示這個字本身：字型只畫注音，聲調、輕聲的位置都排好；
@@ -188,9 +192,9 @@ function wrShow(fresh = true){
   let body = "";
   if(W.goal === "W1") body = `<div class="wword zy">${wrZhuyinHtml(it)}</div>`;
   if(W.goal === "W2") body = `<button class="wspk"${speakerStyle()} id="wSpk" aria-label="再唸一次">${speakerSvg()}</button>`;
-  if(W.goal === "W3") body = `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>`;
+  if(W.goal === "W3") body = `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>${it.tiles.includes("pstk") ? STROKE_SRC() : ""}`;
   /* 提示按鈕（老師點了才出現提示） */
-  const ps = W.goal === "W3" ? [] : wrParts(it.c);
+  const ps = W.goal === "W3" ? [] : wrHintTiles(it.c);
   const shown = ps.slice(0, W.partN);
   /* 提示分成左、中、右三格（2026-11-10 維護者要求）：左＝聲音（唸題目／再唸一次）、中＝語詞提示、右＝部件提示；
      每格上面是按鈕、下面是點開的內容；這個題型沒有的那一格空著，位置固定 */
@@ -199,7 +203,7 @@ function wrShow(fresh = true){
   const mid = cell("word", W.goal === "W2" && it.w ? `<button class="ghost whint" data-wh="word" ${W.wordOn ? "disabled" : ""}>語詞提示</button>
       ${W.wordOn ? `<div class="wword bpmf whword">${esc(Bpmf.blank(it.w, it.c, "○"))}</div>` : ""}` : "");
   const right = cell("part", ps.length ? `<button class="ghost whint" data-wh="part" ${W.partN >= ps.length ? "disabled" : ""}>${W.partN ? `再多一個部件（${W.partN}/${ps.length}）` : "部件提示"}</button>
-      ${shown.length ? `<div class="pieces wparts" aria-label="部件提示">${shown.map(p => `<span class="ptile">${esc(p)}</span>`).join("")}</div>` : ""}` : "");
+      ${shown.length ? `<div class="pieces wparts" aria-label="部件提示">${shown.map(tileHtml).join("")}</div>` : ""}` : "");   /* 部件提示不標筆畫出處（2026-12-07 維護者要求：提示要讓學生看清楚，出處在平台上已標示） */
   $("#wStage").innerHTML = `<div class="wnum">${W.pos + 1}</div>${body}<div class="whints">${left}${mid}${right}</div>`;
   $("#wStage").hidden = false; $("#wAns").hidden = true; $("#wNavQ").hidden = false;
   $("#wSay").hidden = true;   /* 「再唸一次」改放在提示的左格 */
@@ -225,7 +229,7 @@ function wrAnswers(){
   if("speechSynthesis" in window) speechSynthesis.cancel();
   const list = W.items.slice(0, W.seen);
   const ask = it => W.goal === "W1" ? `<span class="wword zy small">${wrZhuyinHtml(it)}</span>`
-    : W.goal === "W3" ? `<span class="pieces">${(partsOf(it.c) || []).map(p => `<span class="ptile">${esc(p)}</span>`).join("")}</span>`
+    : W.goal === "W3" ? `<span class="pieces">${partTiles(it.c, W.useStrokes).map(tileHtml).join("")}</span>`
     : esc(it.w ? `${it.w}的${it.c}` : it.c);
   $("#wProg").textContent = `答案（${list.length} 題）`;
   $("#wStage").hidden = true; $("#wNavQ").hidden = true; $("#wEnd").hidden = true;
@@ -236,7 +240,7 @@ function wrAnswers(){
     <p class="note">系統不留成績。要再練一次，可以按「同樣的字再出一次」（順序重新打亂）。</p>
     <div class="row" style="justify-content:center"><button class="go" id="wAgain">同樣的字再出一次</button><button class="ghost" id="wHome">回到設定</button></div>`;
   $("#wAgain").onclick = () => {
-    W.items = shuffle(W.items.slice(0, W.seen)).map(it => ({...it, tiles: W.goal === "W3" ? regroupHtml(it.c) : ""}));
+    W.items = shuffle(W.items.slice(0, W.seen)); wrMakeTiles();
     Object.assign(W, {pos: 0, seen: 0, answers: false}); unlockSpeech(); wrShow();
   };
   $("#wHome").onclick = wrQuit;

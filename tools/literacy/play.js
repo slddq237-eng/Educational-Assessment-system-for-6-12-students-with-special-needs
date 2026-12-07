@@ -266,11 +266,11 @@ function strokeMaskedHtml(sp, idx){
 /* 2026-12-07 起：有教育部筆畫、部件表第二層有筆畫範圍的字，部件卡改用筆畫切出來（Strokes.parts），看得到每塊實際是哪幾筆；
    名稱部件（井一八這種）也畫得出來。練習和正式評量都用（正式評量 2026-12-07 維護者決定，docs/decisions/2026-12-07-r4-formal-stroke-tiles.md）；
    沒有筆畫的字、或筆畫檔載不到時照舊用文字（整次作答一致，見 startSession 的 useStrokes） */
-const regroupStrokes = c => {
-  if(!(G && G.useStrokes)) return null;
+const strokeParts2 = c => {   /* 這個字第二層每塊的筆畫路徑（塊數要和 partsOf 一樣），沒有就 null */
   const r = Parts.read(c, {from: 2}), ps = partsOf(c), d = Strokes.parts(c, 2);
   return r && r.layer === 2 && ps && d && d.length === ps.length ? d : null;
 };
+const regroupStrokes = c => G && G.useStrokes ? strokeParts2(c) : null;
 /* 同一個字的部件用同一個比例畫（2026-12-07 維護者決定）：最大的部件高或寬是 1em，其他照它在字中的大小，看得出部件真正的大小和胖瘦；
    卡片跟著部件大小變。位置不畫出來（不提示部件在字的哪裡） */
 const PT_PAD = 6;   /* 部件外框四周多留的空白（教育部筆畫座標，0～512） */
@@ -278,11 +278,16 @@ function regroupTile(d, x, m){
   const [x0, y0, x1, y1] = Strokes.box(d), w = x1 - x0 + PT_PAD * 2, h = y1 - y0 + PT_PAD * 2;
   return `<svg class="psvg" viewBox="${x0 - PT_PAD} ${y0 - PT_PAD} ${w} ${h}" style="width:${(w / m).toFixed(3)}em;height:${(h / m).toFixed(3)}em" role="img" aria-label="${esc(x)}"><path d="${d}"/></svg>`;
 }
-const regroupHtml = c => {
-  const d = regroupStrokes(c);
+/* 部件卡（部件重組、寫字評量（看部件寫字、部件提示、考卷）、識字評量的部件提示共用，2026-12-07）：
+   sp＝用教育部筆畫（同一個字的部件同一比例）；沒有筆畫的字用文字。回傳照 partsOf 順序的 [{x 部件, i 第幾塊, stk 用筆畫, first 第一筆（書寫順序用）, html}] */
+function partTiles(c, sp){
+  const ps = partsOf(c) || [], d = sp ? strokeParts2(c) : null, rg = d && Strokes.ranges(c, 2);
   const m = d ? Math.max(...d.map(p => { const [x0, y0, x1, y1] = Strokes.box(p); return Math.max(x1 - x0, y1 - y0) + PT_PAD * 2; })) : 0;
-  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}"${d ? ` data-i="${i}"` : ""}>${d ? regroupTile(d[i], x, m) : esc(x)}</span>`).join("");
-};
+  return ps.map((x, i) => ({x, i, stk: !!d, first: rg ? Math.min(...rg[i]) : i, html: d ? regroupTile(d[i], x, m) : esc(x)}));
+}
+const tileHtml = t => `<span class="ptile${t.stk ? " pstk" : ""}"${t.stk ? ` data-i="${t.i}"` : ""}>${t.html}</span>`;
+const STROKE_SRC = () => `<small class="msrc">筆畫：${Strokes.SOURCE}</small>`;
+const regroupHtml = c => shuffle(partTiles(c, !!regroupStrokes(c))).map(tileHtml).join("");
 
 /* 提示畫面；沒有資料的提示回傳空字串，系統會自動跳到下一個提示 */
 const HINT_LEVEL = {word:1, sent:1, pic:2, parts:3, mask:3};
@@ -298,8 +303,8 @@ function hintHtml(id, c, b){
   if(id === "parts"){
     /* 部件（來源與規則見 data.js 的 partsOf）；拆不開的字用黑圓圈遮住字的中心（筆畫太少的字不給，見 HOLE_SKIP），不直接顯示答案。部件重組的題目本身就是部件，不再重複提示 */
     if(G && G.goal === "R4") return "";
-    const p = partsOf(c);
-    if(p) return `<div class="h">${esc(p.join(" ＋ "))}</div>`;
+    const t = partTiles(c, Strokes.ready());   /* 2026-12-07 起有教育部筆畫就用筆畫部件卡（同一比例），沒有就照舊用文字；不標筆畫出處（維護者要求，同寫字評量的部件提示） */
+    if(t.length) return t[0].stk ? `<div class="h hparts"><span class="pieces">${t.map(tileHtml).join('<span class="pplus">＋</span>')}</span></div>` : `<div class="h">${esc(t.map(x => x.x).join(" ＋ "))}</div>`;
     return HOLE_SKIP.has(c) ? "" : `<div class="holech" aria-label="遮住中心的字">${esc(c)}</div>`;
   }
   if(id === "mask") return `<div class="maskch" aria-label="遮住一半的字">${esc(c)}</div>`;
@@ -445,10 +450,10 @@ function loadPic(theme){
 const setBar = (sel, n, all) => { const p = all ? Math.round(n / all * 100) : 100; $(sel + " i").style.width = p + "%"; $(sel).setAttribute("aria-valuenow", p); };
 /* 電腦：按「開始」後先下載；都下載過就直接開始。等超過 3 秒的，讀完要再按一次「開始」
    （瀏覽器要「使用者剛點過」才肯唸題目，等太久就不算剛點過） */
-function prepareThen(go, texts){   /* texts：要用的字（{TWKai, BpmfKai}）；寫字組（writing.js）自己給，識字照這次的課次和選項算 */
+function prepareThen(go, texts, withStrokes){   /* withStrokes：寫字組（看部件寫字、部件提示、考卷）也要先下載教育部筆畫 */   /* texts：要用的字（{TWKai, BpmfKai}）；寫字組（writing.js）自己給，識字照這次的課次和選項算 */
   const faces = fontsToLoad(texts || sessionText(state.lessons, state.kind !== "formal" && !!settings.practiceBpmf));
   /* 聽音補部件：教育部筆畫（壓縮後約 1.8 MB）和字型一起在讀取畫面下載，最多等 10 秒（共用的 Strokes.load） */
-  const strokes = !texts && wantStrokes() && !Strokes.ready() ? Strokes.load(10000) : null;
+  const strokes = (texts ? !!withStrokes : wantStrokes()) && !Strokes.ready() ? Strokes.load(10000) : null;
   if(!faces.length && !strokes) return go();
   const box = $("#loadSheet"), t0 = performance.now();
   $("#ldGo").hidden = true; $("#ldPic").innerHTML = loadPic(state.theme); setBar("#ldBar", 0, 1); box.hidden = false;
@@ -463,6 +468,7 @@ function prepareThen(go, texts){   /* texts：要用的字（{TWKai, BpmfKai}）
 function startSession(){
   if(goalCaps().loadMaskFix && typeof MASK_FIX === "undefined" && !maskFixTried) return void loadMaskFix().then(startSession);   /* 聽音補部件：先載入遮擋調整資料再開始 */
   if(wantStrokes() && !Strokes.tried) return void Strokes.load(6000).then(startSession);   /* 聽音補部件：教育部筆畫通常在讀取畫面已經下載（prepareThen、平板的 tablet.js）；沒經過讀取畫面時在這裡最多等 6 秒，載不到就用色塊遮擋 */
+  if(state.kind !== "formal" && !goalCaps().hintUnfit?.parts && !Strokes.ready()) Strokes.load();   /* 練習的部件提示用教育部筆畫：背景下載、不等（載好之後的提示才用筆畫） */
   const c = current(), q = quizPlan(), list = selKids();
   G = {
     session: Date.now(), cfg: c, q, kids: list,

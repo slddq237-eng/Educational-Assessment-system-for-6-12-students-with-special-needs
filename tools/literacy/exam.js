@@ -75,7 +75,7 @@ function examStart(){
   const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("") + "正確答案老師寫題號單元課別班級座號姓名日期答案訂正摺線看注音聽老師唸把部件組合起來在格子裡寫出國字一二三四五六七八九十";
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
   const only = EX.goal === "W1" ? items.map(wrTarget).join("") : "";   /* 要寫的字的注音（只有注音的字型） */
-  prepareThen(() => { showScreen("#wexam"); $("#exAdj").open = false; examRender(); examAdjRender(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only});
+  prepareThen(() => { showScreen("#wexam"); $("#exAdj").open = false; examRender(); examAdjRender(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, EX.goal === "W3");
 }
 
 /* ---------- 太長的語詞不出題、調整題目（2026-11-10 維護者決定） ----------
@@ -209,7 +209,8 @@ function examAsk(it){
   if(EX.goal === "W1") return `<span class="exq exw1">${examAskW1(it)}</span>`;
   if(EX.goal === "W3"){
     /* 部件分成兩列（2026-11-11 維護者決定）：上排多一個（5 個部件＝3＋2），兩列疊起來剛好和答案格一樣高；一個部件只有一列 */
-    const ps = wrParts(it.c), k = Math.ceil(ps.length / 2), tile = p => `<span class="ptile">${esc(p)}</span>`;
+    /* 2026-12-07 起有教育部筆畫就用筆畫部件卡（play.js 的 partTiles，同一比例）；考卷不另外印出處（維護者決定：平台上已標示，docs/decisions/2026-12-07-exam-no-stroke-credit.md） */
+    const ps = wrParts(it.c).length ? partTiles(it.c, Strokes.ready()) : [], k = Math.ceil(ps.length / 2), tile = tileHtml;
     const rows = ps.length > 1 ? [ps.slice(0, k), ps.slice(k)] : [ps];
     return `<span class="pieces exq">${rows.map(r => `<span class="prow">${r.map(tile).join("")}</span>`).join("")}</span>`;
   }
