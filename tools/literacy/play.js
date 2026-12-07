@@ -263,7 +263,17 @@ function strokeMaskedHtml(sp, idx){
 }
 
 /* 部件重組的題目：部件打亂成一塊一塊（拆不開的字這個目標不出，見 data.js 的 goalSkips） */
-const regroupHtml = c => shuffle([...(partsOf(c) || [])]).map(x => `<span class="ptile">${esc(x)}</span>`).join("");
+/* 2026-12-07 起：練習（不是正式評量）、有教育部筆畫、部件表第二層有筆畫範圍的字，部件卡改用筆畫切出來（Strokes.parts），看得到每塊實際是哪幾筆；
+   名稱部件（井一八這種）也畫得出來。正式評量照舊用文字（畫面要先告訴夥伴再換）；沒有筆畫的字照舊用文字 */
+const regroupStrokes = c => {
+  if(!(G && G.useStrokes && G.kind !== "formal")) return null;
+  const r = Parts.read(c, {from: 2}), ps = partsOf(c), d = Strokes.parts(c, 2);
+  return r && r.layer === 2 && ps && d && d.length === ps.length ? d : null;
+};
+const regroupHtml = c => {
+  const d = regroupStrokes(c);
+  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}">${d ? Strokes.svg(d[i], {cls: "psvg", label: x}) : esc(x)}</span>`).join("");
+};
 
 /* 提示畫面；沒有資料的提示回傳空字串，系統會自動跳到下一個提示 */
 const HINT_LEVEL = {word:1, sent:1, pic:2, parts:3, mask:3};
@@ -429,7 +439,7 @@ const setBar = (sel, n, all) => { const p = all ? Math.round(n / all * 100) : 10
 function prepareThen(go, texts){   /* texts：要用的字（{TWKai, BpmfKai}）；寫字組（writing.js）自己給，識字照這次的課次和選項算 */
   const faces = fontsToLoad(texts || sessionText(state.lessons, state.kind !== "formal" && !!settings.practiceBpmf));
   /* 聽音補部件：教育部筆畫（壓縮後約 1.8 MB）和字型一起在讀取畫面下載，最多等 10 秒（共用的 Strokes.load） */
-  const strokes = !texts && goalCaps().loadStrokes && !Strokes.ready() ? Strokes.load(10000) : null;
+  const strokes = !texts && wantStrokes() && !Strokes.ready() ? Strokes.load(10000) : null;
   if(!faces.length && !strokes) return go();
   const box = $("#loadSheet"), t0 = performance.now();
   $("#ldGo").hidden = true; $("#ldPic").innerHTML = loadPic(state.theme); setBar("#ldBar", 0, 1); box.hidden = false;
@@ -443,11 +453,11 @@ function prepareThen(go, texts){   /* texts：要用的字（{TWKai, BpmfKai}）
 
 function startSession(){
   if(goalCaps().loadMaskFix && typeof MASK_FIX === "undefined" && !maskFixTried) return void loadMaskFix().then(startSession);   /* 聽音補部件：先載入遮擋調整資料再開始 */
-  if(goalCaps().loadStrokes && !Strokes.tried) return void Strokes.load(6000).then(startSession);   /* 聽音補部件：教育部筆畫通常在讀取畫面已經下載（prepareThen、平板的 tablet.js）；沒經過讀取畫面時在這裡最多等 6 秒，載不到就用色塊遮擋 */
+  if(wantStrokes() && !Strokes.tried) return void Strokes.load(6000).then(startSession);   /* 聽音補部件：教育部筆畫通常在讀取畫面已經下載（prepareThen、平板的 tablet.js）；沒經過讀取畫面時在這裡最多等 6 秒，載不到就用色塊遮擋 */
   const c = current(), q = quizPlan(), list = selKids();
   G = {
     session: Date.now(), cfg: c, q, kids: list,
-    useStrokes: !!goalCaps().loadStrokes && Strokes.ready(),   /* 聽音補部件依筆畫畫字（整次作答一致：開始時載到了才用） */
+    useStrokes: wantStrokes() && Strokes.ready(),   /* 聽音補部件依筆畫畫字（整次作答一致：開始時載到了才用） */
     goal: state.goal, kind: state.kind, mode: state.mode, answer: state.answer,
     /* 前後測（A8）：只有正式評量才標；練習一律不標 */
     prepost: state.kind === "formal" ? state.prepost : "",
@@ -698,7 +708,7 @@ function newItem(it){
       <div class="prompt${pickParts ? " pick" : ""}${fillPart ? " fill" : ""}">
         ${fillPart ? maskedCharHtml(it.c, maskAt) : ""}
         ${regroup ? `<div class="pieces big" aria-label="拆開的部件">${regroupHtml(it.c)}</div>
-        <span class="note" style="margin:0">這些部件組成哪一個字？</span>`
+        <span class="note" style="margin:0">這些部件組成哪一個字？${regroupStrokes(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}</span>`
         : `<button class="speaker"${speakerStyle()} id="speaker" aria-label="再聽一次">${speakerSvg()}</button>
         <span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」${G.cur.opts.some(o => o.src) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : fillPart ? `聽聽看，被遮住的是哪一個部件？${G.useStrokes && strokeMaskOf(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : "聽聽看，是哪一個字？"}</span>
         ${pickParts ? `<div class="submitrow"><button class="submit" id="submitParts" disabled>送出</button><span class="note" id="pickNote" style="margin:0" aria-live="polite"></span></div>` : ""}`}
