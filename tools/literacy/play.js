@@ -263,10 +263,11 @@ function strokeMaskedHtml(sp, idx){
 }
 
 /* 部件重組的題目：部件打亂成一塊一塊（拆不開的字這個目標不出，見 data.js 的 goalSkips） */
-/* 2026-12-07 起：練習（不是正式評量）、有教育部筆畫、部件表第二層有筆畫範圍的字，部件卡改用筆畫切出來（Strokes.parts），看得到每塊實際是哪幾筆；
-   名稱部件（井一八這種）也畫得出來。正式評量照舊用文字（畫面要先告訴夥伴再換）；沒有筆畫的字照舊用文字 */
+/* 2026-12-07 起：有教育部筆畫、部件表第二層有筆畫範圍的字，部件卡改用筆畫切出來（Strokes.parts），看得到每塊實際是哪幾筆；
+   名稱部件（井一八這種）也畫得出來。練習和正式評量都用（正式評量 2026-12-07 維護者決定，docs/decisions/2026-12-07-r4-formal-stroke-tiles.md）；
+   沒有筆畫的字、或筆畫檔載不到時照舊用文字（整次作答一致，見 startSession 的 useStrokes） */
 const regroupStrokes = c => {
-  if(!(G && G.useStrokes && G.kind !== "formal")) return null;
+  if(!(G && G.useStrokes)) return null;
   const r = Parts.read(c, {from: 2}), ps = partsOf(c), d = Strokes.parts(c, 2);
   return r && r.layer === 2 && ps && d && d.length === ps.length ? d : null;
 };

@@ -116,7 +116,7 @@ const GOAL_CAPS = {
   R1: {hintUnfit: {pic:"答案就是圖片", mask:"會直接看到字"}},
   R2: {hintUnfit: {pic:"答案就是圖片", mask:"會直接看到字"}},
   R3: {},
-  R4: {loadStrokes:"practice", skip: c => !partsOf(c), hintUnfit: {parts:"題目本身就是部件"}},
+  R4: {loadStrokes:true, skip: c => !partsOf(c), hintUnfit: {parts:"題目本身就是部件"}},
   R5: {loadMaskFix:true, loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => !fillIdxs(c).length,
        hintUnfit: {parts:"答案就是部件之一", mask:"畫面已經是遮住的字"}},
   R6: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => !partsOf(c) || partsOf(c).length > R6_MAX_PARTS || !pickShowable(c),
