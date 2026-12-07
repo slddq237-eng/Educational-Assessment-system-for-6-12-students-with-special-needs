@@ -203,7 +203,7 @@ function wrShow(fresh = true){
   const mid = cell("word", W.goal === "W2" && it.w ? `<button class="ghost whint" data-wh="word" ${W.wordOn ? "disabled" : ""}>語詞提示</button>
       ${W.wordOn ? `<div class="wword bpmf whword">${esc(Bpmf.blank(it.w, it.c, "○"))}</div>` : ""}` : "");
   const right = cell("part", ps.length ? `<button class="ghost whint" data-wh="part" ${W.partN >= ps.length ? "disabled" : ""}>${W.partN ? `再多一個部件（${W.partN}/${ps.length}）` : "部件提示"}</button>
-      ${shown.length ? `<div class="pieces wparts" aria-label="部件提示">${shown.map(tileHtml).join("")}</div>${shown[0].stk ? STROKE_SRC() : ""}` : ""}` : "");
+      ${shown.length ? `<div class="pieces wparts" aria-label="部件提示">${shown.map(tileHtml).join("")}</div>` : ""}` : "");   /* 部件提示不標筆畫出處（2026-12-07 維護者要求：提示要讓學生看清楚，出處在平台上已標示） */
   $("#wStage").innerHTML = `<div class="wnum">${W.pos + 1}</div>${body}<div class="whints">${left}${mid}${right}</div>`;
   $("#wStage").hidden = false; $("#wAns").hidden = true; $("#wNavQ").hidden = false;
   $("#wSay").hidden = true;   /* 「再唸一次」改放在提示的左格 */
