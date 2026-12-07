@@ -270,9 +270,17 @@ const regroupStrokes = c => {
   const r = Parts.read(c, {from: 2}), ps = partsOf(c), d = Strokes.parts(c, 2);
   return r && r.layer === 2 && ps && d && d.length === ps.length ? d : null;
 };
+/* 同一個字的部件用同一個比例畫（2026-12-07 維護者決定）：最大的部件高或寬是 1em，其他照它在字中的大小，看得出部件真正的大小和胖瘦；
+   卡片跟著部件大小變。位置不畫出來（不提示部件在字的哪裡） */
+const PT_PAD = 6;   /* 部件外框四周多留的空白（教育部筆畫座標，0～512） */
+function regroupTile(d, x, m){
+  const [x0, y0, x1, y1] = Strokes.box(d), w = x1 - x0 + PT_PAD * 2, h = y1 - y0 + PT_PAD * 2;
+  return `<svg class="psvg" viewBox="${x0 - PT_PAD} ${y0 - PT_PAD} ${w} ${h}" style="width:${(w / m).toFixed(3)}em;height:${(h / m).toFixed(3)}em" role="img" aria-label="${esc(x)}"><path d="${d}"/></svg>`;
+}
 const regroupHtml = c => {
   const d = regroupStrokes(c);
-  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}">${d ? Strokes.svg(d[i], {cls: "psvg", label: x}) : esc(x)}</span>`).join("");
+  const m = d ? Math.max(...d.map(p => { const [x0, y0, x1, y1] = Strokes.box(p); return Math.max(x1 - x0, y1 - y0) + PT_PAD * 2; })) : 0;
+  return shuffle((partsOf(c) || []).map((x, i) => [x, i])).map(([x, i]) => `<span class="ptile${d ? " pstk" : ""}"${d ? ` data-i="${i}"` : ""}>${d ? regroupTile(d[i], x, m) : esc(x)}</span>`).join("");
 };
 
 /* 提示畫面；沒有資料的提示回傳空字串，系統會自動跳到下一個提示 */
@@ -890,7 +898,38 @@ function charPop(c){
   el.style.cssText = `left:${box === st ? 0 : pr.offsetLeft}px;top:${box === st ? 0 : pr.offsetTop}px;width:${w}px;height:${h}px;--ps:${Math.max(80, Math.min(w, h) * 0.62)}px`;
   el.innerHTML = `<span class="pch">${esc(c)}</span>`;
   st.appendChild(el);
-  return true;
+  return G.goal === "R4" && assemblePop(c, el, pr) || true;
+}
+/* 部件重組練習答對：部件從部件卡飛回它在字裡的位置（每塊不同顏色），拼好後變成單色的完整字（2026-12-07 維護者選的做法，同給教育部的附件五）。
+   部件用教育部筆畫（regroupStrokes，和部件卡同一份），每塊照原本的座標畫在字格裡，所以拼回去的位置、大小就是它在字中的樣子；
+   照書寫順序一塊一塊飛（2026-12-07 維護者決定）：每塊比前一塊晚 ASM_GAP 毫秒出發、飛 ASM_FLY 毫秒，全部到位後變單色 0.4 秒；
+   字卡至少停 CHARPOP_MS（2 秒），部件多的字（例如齊 5 塊）停到拼好再多 0.5 秒（回傳要停幾毫秒）。
+   沒有筆畫的字照舊是楷書字卡；系統設定「減少動態效果」時直接顯示拼好的字 */
+const ASM_GAP = 300, ASM_FLY = 600;
+const ASM_COLORS = ["#2f7fd0", "#e07b28", "#2a9d6b", "#a259c4", "#d64b6a", "#8a7a1c"];
+function assemblePop(c, el, pr){
+  const d = regroupStrokes(c); if(!d) return;
+  const card = el.querySelector(".pch");
+  card.classList.add("asm"); card.textContent = "";
+  card.innerHTML = d.map((p, i) => `<svg class="asmp" viewBox="0 0 512 512" aria-hidden="true" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"><path d="${p}"/></svg>`).join("") + `<small class="msrc asrc">筆畫：${Strokes.SOURCE}</small>`;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ card.classList.add("ink"); return 0; }
+  const parts = [...card.querySelectorAll(".asmp")];
+  const rg = Strokes.ranges(c, 2) || parts.map((_, i) => [i]);
+  const order = parts.map((_, i) => i).sort((a, b) => Math.min(...rg[a]) - Math.min(...rg[b]));   /* 書寫順序：每塊第一筆的先後 */
+  order.forEach((i, k) => { parts[i].style.transitionDelay = `${k * ASM_GAP}ms`; parts[i].style.opacity = "0"; });
+  parts.forEach((s, i) => {
+    const t = pr.querySelector(`.ptile.pstk[data-i="${i}"] path`); if(!t) return;
+    const a = s.querySelector("path").getBoundingClientRect(), b = t.getBoundingClientRect(), r = s.getBoundingClientRect();
+    if(!a.width || !b.width) return;
+    const k = Math.max(b.width, b.height) / Math.max(a.width, a.height);
+    s.style.transformOrigin = `${a.left - r.left}px ${a.top - r.top}px`;
+    s.style.transform = `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${k})`;
+  });
+  card.getBoundingClientRect();   /* 先排版好起點，再加上動畫回到原位 */
+  requestAnimationFrame(() => { card.classList.add("go"); parts.forEach(s => { s.style.transform = ""; s.style.opacity = ""; }); });
+  const done = (parts.length - 1) * ASM_GAP + ASM_FLY;
+  setTimeout(() => { parts.forEach(s => s.style.transitionDelay = "0ms"); card.classList.add("ink"); }, done + 150);
+  return Math.max(CHARPOP_MS, done + 150 + 400 + 500);
 }
 
 /* 一題結束：存紀錄，然後進下一題 */
@@ -944,7 +983,7 @@ function endItem(passed, correctSec, revealed){
   G.pos++;
   const g = G;
   setTimeout(() => { if(G !== g || g.over) return; if(g.game && g.pos < g.queue.length && g.doneN % sceneEvery() === 0) sceneBeat(it.kid, nextItem); else nextItem(); },
-    passed ? Math.max(cur.line ? 1800 : 900, popped ? CHARPOP_MS : 0) : revealed ? 2200 : 1000);
+    passed ? Math.max(cur.line ? 1800 : 900, popped ? (popped === true ? CHARPOP_MS : popped) : 0) : revealed ? 2200 : 1000);
 }
 
 /* ---------- 3-3 打怪獸 ----------

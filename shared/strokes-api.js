@@ -11,7 +11,7 @@
    Strokes.tried：試過了沒（載好、載不到、或等超過 waitMs 都算）；還沒試過時，呼叫的程式可以先當作「載得到」
    Strokes.of(c)：這個字的部件筆畫（相容 2026-12-07 以前的格式）：{b, p 每塊的路徑（照 g）, l, o, q 第二層每塊的路徑（照 r2）}；沒有 g 的字回傳 null
    Strokes.part(c, 層, i)：第一層（1）或第二層（2）第 i 塊（0 起算）的筆畫路徑，沒有就 null；Strokes.parts(c, 層)：每塊的路徑陣列，沒有就 null
-   Strokes.whole(c)：整個字的筆畫路徑，沒有就 null
+   Strokes.whole(c)：整個字的筆畫路徑，沒有就 null；Strokes.ranges(c, 層)：每塊是第幾筆（0 起算的陣列），沒有就 null
    Strokes.box(d)：一段 SVG 路徑的外框 [x0,y0,x1,y1]
    Strokes.fit(box, ratio, minSide)：把外框等比例縮放到長邊占 ratio、放在 0～1 的格子正中間的 transform（只縮放、不變形）；
      minSide：外框太小時至少當作這麼大（例如單一個點不要被放到滿格）
@@ -53,6 +53,7 @@ window.Strokes = (() => {
   function parts(c, layer){ const e = raw(c), rg = e && e["r" + layer]; return rg ? join(e.s, rg) : null; }
   const part = (c, layer, i) => (parts(c, layer) || [])[i] || null;
   const whole = c => { const e = raw(c); return e ? e.s.join("") : null; };
+  const ranges = (c, layer) => { const e = raw(c), rg = e && e["r" + layer]; return rg ? idx(rg) : null; };
 
   /* 外框：M 是絕對座標，l、q 是相對座標（q 的控制點也算進去，比實際曲線略大一點，夠用） */
   function box(d){
@@ -75,5 +76,5 @@ window.Strokes = (() => {
     return `<svg class="${cls}" viewBox="0 0 1 1"${style ? ` style="${attr(style)}"` : ""}${label ? ` role="img" aria-label="${attr(label)}"` : ""}><path d="${d}" transform="${tf}"${fill ? ` fill="${fill}"` : ""}/></svg>`;
   }
 
-  return {load, ready, get tried(){ return tried; }, of, part, parts, whole, box, fit, svg, SOURCE};
+  return {load, ready, get tried(){ return tried; }, of, part, parts, whole, ranges, box, fit, svg, SOURCE};
 })();
