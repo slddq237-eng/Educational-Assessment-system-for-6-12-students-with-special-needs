@@ -102,7 +102,7 @@ const WSTEPS_W = ["選目標", "選課次和題數", "出題設定"];
 const wsteps = () => isWriting() ? WSTEPS_W : WSTEPS;
 let wstep = 1;
 /* 每一步還缺什麼（空字串＝可以往下） */
-/* 聽音補部件（R5）、聽音選部件（R6）先只開放練習的正確率模式（2026-10-31 維護者決定，等 A3 再開放正式評量；流暢性要連續快點，複選不適合） */
+/* 聽音補部件（R5）、聽音選部件（R6）、部件拼圖（R8，2026-12-07）先只開放練習的正確率模式（2026-10-31 維護者決定，等 A3 再開放正式評量；流暢性要連續快點，複選不適合） */
 const step1Miss = () => { if(isWriting()) return ""; const g = GOALS.find(x => x.id === state.goal), c = goalCaps(); return g && c.formal === false && state.kind === "formal" ? `「${g.name}」先只能用在練習，請改選「練習」或換評量目標` : g && c.flu === false && state.mode === "flu" ? `「${g.name}」還不能用在流暢性模式，請改選「正確率」` : ""; };
 /* 寫字評量一次只能選同一本課本（2026-11-10 維護者決定：考卷表頭、課別才寫得清楚）；從識字評量換過來時可能已選了好幾本 */
 const manyBooksSel = () => new Set(state.lessons.map(k => splitKey(k)[0])).size > 1;
@@ -201,7 +201,9 @@ function renderKind(){
     $("#choiceArea").innerHTML = `<div class="group">${CHOICES.map(([v,t]) => `<button class="chip ${state.pChoices===v?"on":""}" data-c="${v}">${t}</button>`).join("")}</div>
       ${c.choices === "bingo" ? `<p class="note">第 4 步的玩法選了「生字賓果」，這次用賓果卡作答，選項數不適用。</p>` : ""}`;
     if(state.goal === "R5") $("#choiceArea").innerHTML = `<div class="locked"><span class="lock">固定</span><span>4 個選項（1 個答案、3 個干擾部件）。</span></div>`;
-    if(c.choices === "parts") $("#choiceArea").innerHTML = `<div class="locked"><span class="lock">固定</span><span>${choiceText("parts")}。學生選取、再按「送出」。</span></div>`;
+    if(c.choices === "parts") $("#choiceArea").innerHTML = state.goal === "R8"
+      ? `<div class="locked"><span class="lock">固定</span><span>部件卡＝這個字第一層的部件加 3 個干擾部件（2 塊的字 5 張、3 塊的字 6 張）。學生把部件拖進字格裡對的位置，或點部件再點格子；放錯會彈回。</span></div>`
+      : `<div class="locked"><span class="lock">固定</span><span>${choiceText("parts")}。學生選取、再按「送出」。</span></div>`;
     $("#choiceArea").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { state.pChoices = b.dataset.c; render(); });
   }
 }
@@ -411,7 +413,7 @@ const extraNote = q => (q.shared ? `大家共用一張賓果卡，最多 36 格�
 /* 這個評量目標不出題的字（部件重組：獨體字等沒有部件可重組），要告訴老師，不能悄悄少題（docs/code/refactor.md 規則 8） */
 function skipNote(){
   const skip = [...new Set(state.lessons.flatMap(k => wsPick(k)))].filter(c => goalSkips(c));
-  const why = state.goal === "R6" ? `沒有部件可以選（獨體字等）、部件超過 ${R6_MAX_PARTS} 個，或部件顯示不出來（字型沒有、也切不出筆畫）` : state.goal === "R5" ? "沒有第一層部件或沒有遮擋位置（獨體字、第一層拆不出來等）" : "沒有部件可以重組（獨體字等）";
+  const why = state.goal === "R8" ? "第一層拆不開（獨體字等），或教育部沒有這個字的筆畫（切不出部件）" : state.goal === "R6" ?`沒有部件可以選（獨體字等）、部件超過 ${R6_MAX_PARTS} 個，或部件顯示不出來（字型沒有、也切不出筆畫）` : state.goal === "R5" ? "沒有第一層部件或沒有遮擋位置（獨體字、第一層拆不出來等）" : "沒有部件可以重組（獨體字等）";
   return skip.length ? `${goalName(state.goal)}：所選課次有 ${skip.length} 個字${why}，不出題：${skip.join("")}。` : "";
 }
 const methodName = m => m === "all" ? "全部出題" : METHODS.find(x => x.id === m).name;

@@ -415,6 +415,25 @@ details.howto{margin:10px 0 0}
 .opt-big.wrong::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:var(--red);font-family:var(--ui);font-size:.9em}
 .opt-big.right{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 6px 0 #1c5246}
 .opt-big.show{outline:6px solid var(--green);outline-offset:4px}
+/* 部件拼圖（R8，play.js 的 puzzleBoardHtml、puzzleDrop，2026-12-07）：字格、虛線框、拖拉中的卡片 */
+.prompt.puzzle .pzboard{width:min(52vh,34vw,460px);height:min(52vh,34vw,460px);flex:none;background:#fff;border:4px solid var(--green);border-radius:14px;box-sizing:border-box}
+.pzsvg{display:block;width:100%;height:100%;overflow:visible}
+.pzguide{fill:none;stroke:#cfe3da;stroke-width:3;stroke-dasharray:12 10}
+.pzslot{fill:rgba(42,125,100,.05);stroke:var(--green);stroke-width:5;stroke-dasharray:16 12;cursor:pointer}
+.pzboard.ruler .pzslot{fill:var(--tint)}   /* 用字形尺分區時，每格塗字形尺的淡色（同生字簿、寫字考卷） */
+.pzboard.picking .pzslot:not(.filled){fill:rgba(42,125,100,.16)}
+.pzslot.filled{fill:none;stroke-opacity:.25;cursor:default}
+.pzpart{fill:var(--pc);opacity:0;pointer-events:none;transition:opacity .25s,fill .4s}
+.pzpart.on{opacity:1}
+.pzpart.shown{fill:#8fa59c}
+.pzboard.done .pzpart{fill:var(--ink)}
+.pzboard.done .pzslot,.pzboard.done .pzguide{opacity:0;transition:opacity .4s}
+.pzopts .opt-big{touch-action:none}
+.pzopts .opt-big.used{visibility:hidden}
+.pzopts .opt-big.lifted .och{opacity:.25}
+.pzghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;color:var(--ink);filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.pzghost svg{display:block;width:100%;height:100%;fill:currentColor}
+@media (prefers-reduced-motion:no-preference){.pzopts .opt-big.shake{animation:shake .35s}}
 /* 答對：選項彈一下＋一圈小星星；答錯：搖一搖、閃紅色再變淡。都只發生在被點的那個選項上，不改版面、不延後下一題 */
 .burst{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
 .burst i{position:absolute;font-style:normal;color:#ffc93c;font-size:calc(var(--cell) * .14);opacity:0;text-shadow:0 0 6px rgba(255,255,255,.8)}

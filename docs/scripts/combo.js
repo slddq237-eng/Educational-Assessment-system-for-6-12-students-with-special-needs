@@ -78,6 +78,13 @@ const IN_PAGE = async ({goal, kind, mode, play, answer}) => {
         if(snd.right) bad.push("A3-8 正式評量沒有答對音效，卻播了");
       }
     }
+  } else if(G.goal === "R8"){
+    /* 部件拼圖：先把一個干擾部件放進第 1 格（應該彈回、不算放好），再把每一塊放進對的格子 */
+    const c = cur(), w = c.opts.findIndex(o => o.type !== "答案");
+    if(w >= 0 && puzzleDrop(w, 0)) bad.push("部件拼圖把干擾部件放進格子，卻算放對了");
+    await wait(100);
+    if(cur() === c && !c.done) c.opts.forEach((o, i) => { if(o.type === "答案" && !c.done) puzzleDrop(i, o.slot); });
+    if(!c.done) bad.push("部件拼圖每一塊都放進對的格子，這題卻沒有結束");
   } else if(G.goal === "R6"){
     const need = {}; answerParts().forEach(p => need[p] = (need[p] || 0) + 1);
     const c = cur();

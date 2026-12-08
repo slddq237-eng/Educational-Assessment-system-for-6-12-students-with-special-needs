@@ -102,6 +102,8 @@ const fillIdxs = c => {
   const strokes = Strokes.ready() ? !!strokeMaskOf(c) : !Strokes.tried;
   return maskIdxs(c).filter(i => strokes || partShowable(ps[i - 1]));
 };
+/* 部件拼圖（R8，2026-12-07）：第一層 2 塊以上、而且有教育部筆畫可以切出每一塊（strokeMaskOf）的字才出；筆畫還沒試過時先當作載得到 */
+const puzzleSkip = c => { const r = Parts.read(c, {from: 1}), ps = r && r.layer === 1 ? r.parts : null; return !ps || ps.length < 2 || (Strokes.tried && !strokeMaskOf(c)); };
 const R6_MAX_PARTS = 5;   /* 聽音選部件：部件超過 5 個的字不出（要選的部件太多，選項會擠不下；2026-10-31 課本生字有 36 個） */
 /* 評量目標能力表（B12，2026-10-31）：每個目標的特性只在這裡宣告，其他程式（設定畫面、玩法、提示、備課分析）都讀這張表，不再各自寫「if 目標是 R5 或 R6」。
    新增評量目標時在這裡加一列。欄位：
@@ -122,6 +124,9 @@ const GOAL_CAPS = {
   R6: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => !partsOf(c) || partsOf(c).length > R6_MAX_PARTS || !pickShowable(c),
        hintUnfit: {parts:"答案就是部件"}},
   R7: {},
+  /* 部件拼圖（2026-12-07 維護者提出）：聽音，把對的部件拖進字格裡對的位置；選項和聽音補部件一樣用第一層＋甲乙干擾部件；先只開放練習 */
+  R8: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => puzzleSkip(c),
+       hintUnfit: {parts:"答案就是部件"}},
   W1: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
   W2: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
   W3: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !partsOf(c)}
@@ -146,15 +151,16 @@ const GOALS = [
      代號（2026-10-26 A1）：識字 R、寫字 W，一律「字母＋數字」，只是永久識別、不代表難度順序（排列順序用這個陣列的順序）；group 決定畫面左右欄；off 有字＝還沒開放（預設收起來）。舊代號 3、4-1 的紀錄不轉換 */
   {id:"R1", group:"識字", name:"聽音選圖",  what:"聽語詞，點出正確的圖片（音 ↔ 義）", off:"準備中"},
   {id:"R2", group:"識字", name:"看字選圖",  what:"看字或語詞，點出正確的圖片（形 ↔ 義）", off:"準備中"},
-  {id:"R3", group:"識字", name:"聽音選字",  what:"聽「努力的努」，從形近字、同音字、同詞字中選出目標字（形 ↔ 音）", img:"img/goal-3.jpg"},
-  {id:"R4", group:"識字", name:"部件重組",  what:"看拆開的部件，選出組成的字", img:"img/goal-4-1.jpg"},
-  {id:"R5", group:"識字", name:"聽音補部件", what:"聽音，畫面上的字被遮住一塊部件，選出被遮的部件（4 選 1）"},
-  {id:"R6", group:"識字", name:"聽音選部件", what:"聽音，從一堆部件中選出這個字的全部部件，再按「送出」（複選）"},
+  {id:"R3", group:"識字", name:"聽音選字",  what:"聽「努力的努」，從形近字、同音字、同詞字中選出目標字（形 ↔ 音）", img:"img/goal-R3.jpg"},
+  {id:"R4", group:"識字", name:"部件重組",  what:"看拆開的部件，選出組成的字", img:"img/goal-R4.jpg"},
+  {id:"R5", group:"識字", name:"聽音補部件", what:"聽音，畫面上的字被遮住一塊部件，選出被遮的部件（4 選 1）", img:"img/goal-R5.jpg"},
+  {id:"R6", group:"識字", name:"聽音選部件", what:"聽音，從一堆部件中選出這個字的全部部件，再按「送出」（複選）", img:"img/goal-R6.jpg"},
+  {id:"R8", group:"識字", name:"部件拼圖", what:"聽音，把對的部件拖進字格裡對的位置（點部件再點格子也可以）", img:"img/goal-R8.jpg"},
   {id:"R7", group:"識字", name:"看句子選字", what:"看句子，選出適合的字；「念句子」放在提示", off:"準備中"},
   /* 寫字組第 1 版（E3，2026-11-10）：大螢幕出題、學生寫在紙上，老師自己改；不留成績、不記紀錄（writing.js；規則見 docs/plans/writing-discussion.md） */
-  {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，在紙上寫出國字（螢幕出題，不留成績）"},
-  {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，在紙上寫出國字（螢幕出題，不留成績）"},
-  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，在紙上寫出組成的字（螢幕出題，不留成績）"}
+  {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，在紙上寫出國字（螢幕出題，不留成績）", img:"img/goal-W1.jpg"},
+  {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，在紙上寫出國字（螢幕出題，不留成績）", img:"img/goal-W2.jpg"},
+  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，在紙上寫出組成的字（螢幕出題，不留成績）", img:"img/goal-W3.jpg"}
 ];
 /* 紀錄裡的 goal 值換成畫面和 Excel 上的目標名稱（2026-10-25 起不寫「目標 3」）；沒有這個目標就照寫原值 */
 const goalName = id => { const g = GOALS.find(x => x.id === id); return g ? g.name : `目標 ${id}`; };
@@ -476,7 +482,7 @@ function current(){
   const noHelp = flu || formal;
   return {
     formal, flu, noHelp,
-    choices: state.goal === "R6" ? "parts" : state.goal === "R5" ? "4" : formal || flu ? settings.choices : playNow() === "bingo" ? "bingo" : state.pChoices,   /* 聽音選部件的選項數由部件數決定 */
+    choices: state.goal === "R6" || state.goal === "R8" ? "parts" : state.goal === "R5" ? "4" : formal || flu ? settings.choices : playNow() === "bingo" ? "bingo" : state.pChoices,   /* 聽音選部件的選項數由部件數決定 */
     hints: noHelp ? [] : fitHints(state.goal, HINT_ORDER.filter(h => state.pHints.has(h))),
     rule: noHelp ? null : state.pRule
   };
