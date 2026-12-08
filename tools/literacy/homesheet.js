@@ -7,11 +7,11 @@
 const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6;
 let homeGoals = new Set(HOME_GOALS);
 const homeMsg = t => { const m = $("#homeMsg"); m.textContent = t; m.hidden = !t; };
-/* 一個目標的 QR code 網址：暫時把設定改成這個目標（全部生字、隨機主題），打包後還原 */
-function homeUrl(code, goal){
-  const was = {goal:state.goal, qCount:state.qCount, themePick:state.themePick};
+/* 一課、一個目標的 QR code 網址：暫時把設定改成這一課、這個目標（全部生字、隨機主題），打包後還原 */
+function homeUrl(code, goal, lesson){
+  const was = {goal:state.goal, qCount:state.qCount, themePick:state.themePick, lessons:state.lessons};
   try {
-    state.goal = goal; state.qCount = "all";
+    state.goal = goal; state.qCount = "all"; state.lessons = [lesson];
     const games = willFight() ? GAME_CARDS.map(c => c.theme) : Themes.ids;
     state.themePick = games[Math.floor(Math.random() * games.length)];
     return {url:location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(tabletPack([code], true))), count:quizPlan().count};
@@ -23,14 +23,19 @@ function homeRender(){
   if(!goals.length){ $("#hmPages").innerHTML = `<p style="text-align:center">請至少勾一個評量目標。</p>`; return; }
   $("#hmPages").innerHTML = codes.map(c => {
     const k = kidBy(c);
-    const cells = goals.map((id, i) => { const {url, count} = homeUrl(c, id), qr = qrcode(0, "L"); qr.addData(url); qr.make();
-      return `<figure class="hmcell"><figcaption><b>${i + 1}. ${esc(GOALS.find(x => x.id === id).name)}</b></figcaption><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:2, scalable:true, alt:"回家練習的 QR code"})}</div><small>${count} 題</small></figure>`; }).join("");
+    /* 表格：橫列是評量目標、直行是課別，每格一個 QR code（一課、一個目標） */
+    const books = new Set(state.lessons.map(l => splitKey(l)[0])), lname = l => { const [b, n] = splitKey(l); return (books.size > 1 ? bookName(b) + " " : "") + lessonName(b, n); };
+    const head = `<tr><th></th>${state.lessons.map(l => `<th>${esc(lname(l))}</th>`).join("")}</tr>`;
+    const body = goals.map(id => `<tr><th>${esc(GOALS.find(x => x.id === id).name)}</th>${state.lessons.map(l => {
+      const {url, count} = homeUrl(c, id, l), qr = qrcode(0, "L"); qr.addData(url); qr.make();
+      return `<td><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:1, scalable:true, alt:"回家練習的 QR code"})}</div><small>${count} 題</small></td>`; }).join("")}</tr>`).join("");
+    const cells = `<table class="hmtab" style="--n:${state.lessons.length}">${head}${body}</table>`;
     return `<section class="hmpage">
       <h1>回家練習單</h1>
       <div class="hmwho">${Rewards.avatarHtml(c)}<span>${esc(kidShow(k))}</span></div>
-      <p class="hmwhat">${esc(lessonsText())}（全部生字）</p>
-      <div class="hmgrid">${cells}</div>
-      <ol class="hmsteps"><li>用平板或手機的相機對準想玩的 QR code，點出現的網址。</li><li>點自己的頭像，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪個都可以。</li></ol>
+      <p class="hmwhat">${esc([...books].map(bookName).join("、"))}</p>
+      ${cells}
+      <ol class="hmsteps"><li>對照左邊的目標和上面的課，用平板或手機的相機對準想玩的那一格 QR code，點出現的網址。</li><li>點自己的頭像，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪格都可以。</li></ol>
       <p class="hmnote">這是練習，不會打分數，也不會傳給老師。要有網路才打得開。</p>
       <p class="hmfoot">${esc(today)}</p></section>`; }).join("");
   $("#hmCount").textContent = `${codes.length} 張（每位學生一張）`;
