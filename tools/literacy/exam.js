@@ -12,7 +12,7 @@
      沒有分區的字（獨體字、交疊）照樣用十字格。黑白印表機印不出底色，虛線還在。
    - 題目欄：W1 語詞，題目的空格就是答案格（右邊直排注音），同一個語詞的字合併成一題；W2 只有題號（老師唸題），
      老師選考國字（1 格）或語詞（格子照字數）；
-     W3 拆開的部件。可以另印一張答案頁給老師（W2 唸題用）。
+     W3 拆開的部件；W4 被遮住一部分的字（遮擋方式、遮哪一塊和大螢幕一樣，writing.js 的 wrMaskHtml，2026-12-08）。可以另印一張答案頁給老師（W2 唸題用）。
    - 不留成績、不存紀錄（同第 1 版）。題目和螢幕出題用同一套抽字（play.js 的 pickItems、setup.js 的 quizPlan）。
    用到 writing.js 的 wrZhuyinHtml、wrTarget、wrParts、WRITE_HOW；play.js 的 prepareThen、showScreen。
    ========================================================= */
@@ -24,12 +24,13 @@ const EXAM_HOW_FIX = () => `<b class="exhowtitle">訂正方法</b><span><b>1. �
 const EXAM_METHOD = {
   W1: "看注音，在格子裡寫出國字。",
   W2: "聽老師唸，在格子裡寫出國字。",
-  W3: "把部件組合起來，在格子裡寫出國字。"
+  W3: "把部件組合起來，在格子裡寫出國字。",
+  W4: "看被遮住一部分的字，在格子裡寫出完整的國字。"
 };
 const examOpt = {size: "m", ruler: false, vers: [{size: "m", ruler: false}], w2: "char", key: null, times: "", teach: false};   /* vers：要印的版本（格子大小＋有沒有字型尺），可以好幾個；size、ruler 是排版時「這一個版本」用的 */   /* 這次打開網頁時記得（不存起來）；key：null＝照預設（聽音寫字預設要印答案頁） */
 const examKey = (g = state.goal) => examOpt.key ?? g === "W2";
 /* 老師寫正確答案的格子只給「一題一個字」的功能：聽音寫字考國字、看部件寫字（2026-11-11 維護者決定）；考語詞、看注音寫國字沒有，老師寫在空白處 */
-const examTeachOk = (g = state.goal) => g === "W3" || (g === "W2" && examOpt.w2 === "char");
+const examTeachOk = (g = state.goal) => g === "W3" || g === "W4" || (g === "W2" && examOpt.w2 === "char");
 let EX = null;   /* 這次的考卷：goal、items */
 
 /* ---------- 第 3 步：考卷設定（writing.js 的 renderWriting 呼叫） ---------- */
@@ -72,10 +73,11 @@ function examStart(){
   const items = set.items;
   EX = {goal: state.goal, raw: items};
   examBuild(); wrSave();
-  const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("") + "正確答案老師寫題號單元課別班級座號姓名日期答案訂正摺線看注音聽老師唸把部件組合起來在格子裡寫出國字一二三四五六七八九十";
+  const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("") + "正確答案老師寫題號單元課別班級座號姓名日期答案訂正摺線看注音聽老師唸把部件組合起來在格子裡寫出國字被遮住一部分的完整一二三四五六七八九十";
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
   const only = EX.goal === "W1" ? items.map(wrTarget).join("") : "";   /* 要寫的字的注音（只有注音的字型） */
-  prepareThen(() => { showScreen("#wexam"); $("#exAdj").open = false; examRender(); examAdjRender(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, EX.goal === "W3");
+  const go = () => prepareThen(() => { showScreen("#wexam"); $("#exAdj").open = false; examRender(); examAdjRender(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, EX.goal === "W3" || EX.goal === "W4");
+  if(EX.goal === "W4") loadMaskFix().then(go); else go();
 }
 
 /* ---------- 太長的語詞不出題、調整題目（2026-11-10 維護者決定） ----------
@@ -132,6 +134,7 @@ function examAdjRender(){
   const okChar = ch => {
     if([...ch].length !== 1 || !/\p{Script=Han}/u.test(ch)) return msg("請輸入一個國字。"), false;
     if(g === "W3" && !wrParts(ch).length) return msg(`「${ch}」拆不開部件，看部件寫字沒辦法出這個字。`), false;
+    if(g === "W4" && !maskIdxs(ch).length) return msg(`「${ch}」拆不開部件，看遮擋寫國字沒辦法出這個字。`), false;
     msg(hasKai(ch) ? "" : `「${ch}」不在網站的楷書字型裡，沒有字形可以顯示，題目和答案頁可能不是楷書。`);
     return true;
   };
@@ -214,6 +217,7 @@ function examAsk(it){
     const rows = ps.length > 1 ? [ps.slice(0, k), ps.slice(k)] : [ps];
     return `<span class="pieces exq">${rows.map(r => `<span class="prow">${r.map(tile).join("")}</span>`).join("")}</span>`;
   }
+  if(EX.goal === "W4") return `<span class="exq exw4">${wrMaskHtml(it.c, wrMi(it), true, "exmask")}</span>`;   /* 看遮擋寫國字：一個字格大小（2026-12-08） */
   return "";   /* 聽音寫字只印題號（2026-11-10 維護者決定） */
 }
 const nb = t => t.replace(/ /g, "\u00a0");   /* 表頭太長要換行時，只在「、」後面換，「第 1 課」「康軒 五上」不拆開 */
@@ -391,6 +395,7 @@ function examRenderOne(land = false){   /* land：這一版橫排（只有大格
     over = m.some(w => w > cap3 + .5);
     P.style.setProperty("--qw", Math.min(Math.ceil(Math.max(...m)) + 1, cap3) + "mm");
   }
+  if(g === "W4") P.style.setProperty("--qw", (mm + 3) + "mm");   /* 看遮擋寫國字：題目是一個字格大小的字（左邊留 2mm） */
   P.style.setProperty("--fixn", fixN);
   const html = pagesHtml(fixN);
   const vars = ["--cell", "--aw", "--qw", "--fixn"].map(k => [k, P.style.getPropertyValue(k)]).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";");
