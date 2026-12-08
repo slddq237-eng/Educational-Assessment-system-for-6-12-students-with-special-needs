@@ -169,7 +169,9 @@ function renderGoals(){
     return `<div class="gcol"><h3>${grp}</h3><div class="goals">${list.length ? list.map(btn).join("") : `<p class="note" style="margin:0">還沒有開放的目標</p>`}</div></div>`;
   };
   const offN = GOALS.filter(g => g.off && g.group === AREA).length;   /* 只看這張卡片（識字或寫字，data.js 的 AREA）的目標 */
-  $("#goals").innerHTML = `<div class="goalcols one">${col(AREA)}</div>
+  /* 回家學習單（homesheet.js）：識字評量最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗 */
+  const hwBox = AREA === "識字" ? `<div class="goals" style="margin-top:12px"><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">選好評量目標、版本課別、出題方式，一鍵輸出 A4 的 QR code 學習單，印給學生回家掃描練習</span><span class="pill">練習・不傳回老師</span></button></div>` : "";
+  $("#goals").innerHTML = `<div class="goalcols one">${col(AREA)}</div>${hwBox}
     ${offN ? `<button class="linkbtn" id="goalOff" aria-expanded="${showOffGoals}">${showOffGoals ? "收起準備中的功能" : `顯示準備中的功能（${offN} 個）`}</button>` : ""}`;
   $("#goals").querySelectorAll("button.goal:not(:disabled)").forEach(b => b.onclick = () => {
     /* 寫字組一律是練習、沒有流暢性；換回識字時，還原老師原本選的正式／練習、正確率／流暢性 */
@@ -178,6 +180,7 @@ function renderGoals(){
     if(!isWriting() && was && wrBack){ Object.assign(state, wrBack); wrBack = null; }
     render(); if(goalCaps().loadMaskFix) loadMaskFix().then(render);
   });
+  if($("#hwCard")) $("#hwCard").onclick = () => hwOpen();
   if($("#goalOff")) $("#goalOff").onclick = () => { showOffGoals = !showOffGoals; renderGoals(); };
   if(AREA === "寫字" && typeof renderWrRecent === "function") renderWrRecent();   /* 寫字評量：最近的題目（writing.js） */
 }

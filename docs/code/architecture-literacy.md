@@ -22,6 +22,7 @@
 | `teacher.js` | 15～20 | 老師專區：一位學生的圖表、全班總表、逐字學習紀錄 | `renderTeacher`、`openCharLog` |
 | `pivot.js` | 21～23 | 進階分析（樞紐分析表）。**2026-11-11 起暫時隱藏**：`data.js` 的 `ADVANCED_ANALYSIS = false` 時不顯示分頁、`app.js` 的 `loadTeacher` 不下載它，程式還在 | `renderPivot` |
 | `tablet.js` | — | 平板作答（F2）：表單網址設定、產生 QR code、平板點代號與送出、匯入 Google 試算表的 Excel | `tabletQr`、`tabletStart`、`tabletSend`（`finish` 呼叫）、`tabletSheet`（`records.js` 的匯入檔案呼叫） |
+| `homesheet.js` | — | 回家學習單（2026-12-08）：第 1 步目標畫面的一張卡片（`setup.js` 的 `renderGoals`）開啟視窗，選目標、課別、出題方式、主題，輸出 A4 的 QR code 學習單（依課別分區塊，每個 QR code 上方標玩法，一頁最多 3×4）；QR code 用 `tabletPack([], true)`（h:1，沒有表單、不指定學生，平板上只有「我」），只能用在練習 | `hwOpen`（`setup.js` 呼叫）、`homeUrl`（用到 `tablet.js` 的 `tabletPack`、`loadQr`） |
 | `app.js` | — | 全部載入後畫出第一個畫面（平板作答時改成點代號的畫面）、過夜換日提醒 | — |
 
 ### 一次評量的流程（從設定到存紀錄）
