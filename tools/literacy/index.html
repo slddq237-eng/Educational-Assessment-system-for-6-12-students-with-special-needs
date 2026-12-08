@@ -1185,32 +1185,34 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
 .exkeytab td:first-child{width:8mm}
 .exkeytab td.a{font-size:15pt;white-space:nowrap}
 @page{size:A4 portrait;margin:0}
-/* 回家練習單（homesheet.js）：畫面上是蓋住整頁的預覽，列印時只印 #hmPages */
+/* 回家學習單（homesheet.js）：畫面上是蓋住整頁的視窗，列印時只印 #hmPages（A4，邊界各 10mm，一頁最多 3 欄×4 列＝12 個 QR code） */
 #hmPrint{position:fixed;inset:0;z-index:60;background:#e8e8e8;overflow:auto}
-.hmbar{position:sticky;top:0;display:flex;gap:12px;align-items:center;padding:10px 16px;background:#fff;box-shadow:0 1px 4px #0003}
-.hmpage{box-sizing:border-box;width:210mm;height:297mm;margin:12px auto;padding:10mm 8mm;background:#fff;text-align:center;overflow:hidden;box-shadow:0 1px 6px #0003;break-after:page;page-break-after:always}
-.hmpage h1{margin:0 0 4mm;font-size:24pt}
-.hmwho{display:flex;align-items:center;justify-content:center;gap:5mm;font-size:30pt;font-weight:700}
-.hmwho .av{--s:18mm}
-.hmwhat{font-size:14pt;margin:3mm 0}
-.hmgoals{display:flex;gap:10px;flex-wrap:wrap}
-.hmtab{border-collapse:collapse;margin:3mm auto;table-layout:fixed;width:100%}
-.hmtab th{font-size:13pt;padding:1mm;line-height:1.2}
+.hmbar{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;padding:10px 16px;background:#fff;box-shadow:0 1px 4px #0003}
+.hmbar strong{font-size:18px;margin-right:auto}
+.hmopts{max-width:900px;margin:12px auto;padding:16px 20px;background:#fff;border-radius:12px;display:grid;gap:14px}
+.hmopts h3{margin:0 0 6px;font-size:16px}
+.hmopts .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hmopts label.chip{cursor:pointer}
+.hmpage{box-sizing:border-box;width:210mm;height:297mm;margin:12px auto;padding:10mm;background:#fff;text-align:center;overflow:hidden;box-shadow:0 1px 6px #0003;break-after:page;page-break-after:always;color:#000}
+.hmpage h1{margin:0;font-size:20pt}
+.hmwhat{font-size:12pt;margin:1mm 0 3mm}
+.hmtab{border-collapse:collapse;margin:0 auto;table-layout:fixed;width:190mm}
+.hmtab th{font-size:11pt;padding:1mm;line-height:1.2;overflow:hidden}
 .hmtab thead th,.hmtab tr:first-child th{border-bottom:2px solid #000}
-.hmtab th:first-child{width:25mm;text-align:right;padding-right:2mm}
-.hmtab td{padding:1mm;text-align:center;border:1px solid #bbb;width:calc((100% - 25mm) / var(--n))}
-.hmtab small{font-size:11pt}
-.hmqr{border:1px solid #000;padding:0}
+.hmtab th:first-child{width:22mm;text-align:right;padding-right:2mm}
+.hmtab td{padding:1mm 0;text-align:center;border:1px solid #bbb;width:56mm;height:50mm;vertical-align:middle}
+.hmtab small{display:block;font-size:10pt;line-height:1.2;margin-top:.5mm}
+.hmqr{width:42mm;margin:0 auto;border:1px solid #000;box-sizing:content-box}
 .hmqr svg{display:block;width:100%;height:auto}
-.hmsteps{display:inline-block;text-align:left;font-size:12pt;line-height:1.5;margin:2mm 0 0;padding-left:8mm}
-.hmnote{font-size:11pt;margin:2mm 0 0}
-.hmfoot{font-size:11pt;color:#555;margin:0}
+.hmsteps{display:inline-block;text-align:left;font-size:11pt;line-height:1.4;margin:3mm 0 0;padding-left:7mm}
+.hmnote{font-size:10pt;margin:1mm 0 0}
 @media print{
   body.hm-on > *:not(#hmPrint){display:none!important}
   body.hm-on > #hmPrint{display:block!important;position:static;background:none;overflow:visible}
   body.hm-on .hmpage{margin:0;box-shadow:none}
   body.hm-on .hmpage:last-child{break-after:auto;page-break-after:auto}
 }
+
 .exsheet.land{width:297mm;min-height:210mm}
 @media print{
   body{background:#fff!important}
@@ -1369,8 +1371,6 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
       <span id="kindBadge"></span>
       <dl id="sum"></dl>
       <button class="go" id="go">開始評量</button>
-      <button class="ghost" id="homeBtn" style="width:100%;margin-top:8px">列印回家練習單（QR code）</button>
-      <p class="note" id="homeMsg" role="status" hidden></p>
       
       <details class="records adv-only">
         <summary>每一題會記錄哪些資料？</summary>
@@ -1460,9 +1460,10 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
     <p class="note" style="margin:0">圖是 Google 表單的畫面截圖，紅框是要點的地方。Google 改版時按鈕位置可能略有不同。表單和紀錄裡只有學生代號，沒有名字。</p>
   </div>
 </div>
-<!-- 回家練習單：每位學生一張 A4，有 QR code，列印或存成 PDF（homesheet.js） -->
+<!-- 回家學習單：評量目標選擇畫面的一張卡片，選目標、課別、出題方式，輸出 A4 的 QR code 學習單（homesheet.js） -->
 <div id="hmPrint" hidden>
-  <div class="hmbar noprint"><strong>回家練習單</strong><span id="hmCount"></span><span id="hmGoals" class="hmgoals"></span><button class="save" id="hmDo">列印／存成 PDF</button><button class="ghost" id="hmClose">關閉</button></div>
+  <div class="hmbar noprint"><strong>回家學習單</strong><button class="save" id="hmDo" hidden>列印／存成 PDF</button><button class="ghost" id="hmClose">關閉</button></div>
+  <div class="hmopts noprint" id="hmOpts"></div>
   <div id="hmPages"></div>
 </div>
 <!-- 平板作答的 QR code（tablet.js） -->

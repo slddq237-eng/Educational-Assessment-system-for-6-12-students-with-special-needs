@@ -114,7 +114,7 @@ function tabletPack(codes = selKids(), home = false){
       /* 正式評量的條件、設定畫面大小、表單網址平板用不到 */
       /* 練習：正式評量的條件用不到、不帶；正式評量：要帶選項數、主題、遊戲、計時（A3-18），平板才和老師電腦同一個條件 */
       [KEYS.settings]: Object.fromEntries(Object.entries(settings).filter(([k]) => !/^(uiScale$|tabletForm$)/.test(k) && (state.kind === "formal" || !/^(formal|clockFormal$)/.test(k)))),
-      [KEYS.kids]: codes.map(c => { const k = kidBy(c), p = planOf(k);
+      [KEYS.kids]: home ? [{code:"home", name:"我", grade:3, sy:114}] : codes.map(c => { const k = kidBy(c), p = planOf(k);   /* 回家學習單不指定學生：平板上只有一個「我」 */
         return {code:k.code, name:home ? "" : k.name || "", grade:k.grade, sy:k.sy, ...(p.adjust ? {plans:{[PLAN_KEY]:{adjust:true, level:p.level}}} : {})}; }),
       [KEYS.teach]: pick(teach, state.lessons),
       [KEYS.wordsets]: pick(wordSets, state.lessons)
@@ -123,8 +123,8 @@ function tabletPack(codes = selKids(), home = false){
       kind:state.kind, prepost:state.prepost || "", goal:state.goal, mode:state.mode, limit:state.limit, lessons:state.lessons,
       pChoices:state.pChoices, pHints:[...state.pHints], pRule:state.pRule, qCount:state.qCount, qMethod:state.qMethod,
       themePick:state.themePick,
-      ow:Object.fromEntries(codes.map(c => [c, ownPack(c)])),   /* 每位學生已收集哪幾張（平板的貼紙簿用） */
-      kidHints:isQuick() ? {} : Object.fromEntries(codes.filter(c => state.kidHints[c]).map(c => [c, {hints:[...state.kidHints[c].hints], rule:state.kidHints[c].rule}]))
+      ow:home ? {} : Object.fromEntries(codes.map(c => [c, ownPack(c)])),   /* 每位學生已收集哪幾張（平板的貼紙簿用） */
+      kidHints:isQuick() || home ? {} : Object.fromEntries(codes.filter(c => state.kidHints[c]).map(c => [c, {hints:[...state.kidHints[c].hints], rule:state.kidHints[c].rule}]))
     }
   };
 }

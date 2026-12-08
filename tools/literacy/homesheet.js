@@ -1,64 +1,98 @@
-/* 回家練習單（2026-12-08 新增）：老師選好學生、課次後，一個按鈕做出「每位學生一張」的 A4，
-   上面有學生名字和每個評量目標一個 QR code，用瀏覽器的列印存成 PDF 或直接印出來。
-   維護者決定：①回家只是練習，結果不傳回老師（不用 Google 表單）；②只開放練習，正式評量留在教室；
-   ③名字只印在紙上，QR code 裡不放名字（每人每個目標一個 QR code，裡面只有這位學生的代號）；
-   ④一次最多 6 課、可選 5 個評量目標（HOME_GOALS），一頁放不下就分成多頁 A4；主題每個 QR code 隨機、玩法照老師設定固定、題數＝所選課的全部生字。
-   QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家練習），所以學生掃了以後的流程一樣。 */
-const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6;
-let homeGoals = new Set(HOME_GOALS);
-const homeMsg = t => { const m = $("#homeMsg"); m.textContent = t; m.hidden = !t; };
-/* 一課、一個目標的 QR code 網址：暫時把設定改成這一課、這個目標（全部生字、隨機主題），打包後還原 */
-function homeUrl(code, goal, lesson){
-  const was = {goal:state.goal, qCount:state.qCount, themePick:state.themePick, lessons:state.lessons};
+/* 回家學習單（2026-12-08 新增，同日改成評量目標選擇畫面的一張卡片）：
+   老師在視窗裡選評量目標、版本課別、出題方式、主題，一鍵輸出 A4 的 QR code 學習單（列印或存成 PDF）。不指定學生、紙上不印學生名字。
+   維護者決定：①回家只是練習，結果不傳回老師（不用 Google 表單）；②只開放練習；③一個 QR code ＝ 一課 × 一個評量目標；
+   ④表格：橫列是評量目標、直行是課別；一橫排最多 3 個、一頁最多 12 個（3 課 × 4 目標），放不下就分成多頁 A4；
+   ⑤出題方式預設全部生字，也可以每課隨機抽幾題；主題預設每個 QR code 隨機，也可以全部一樣。
+   QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單；平板上只有一個「我」可以點）。 */
+const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 4;
+const hw = {goals:new Set(HOME_GOALS), ed:null, book:null, lessons:[], count:"all", n:10, theme:"random"};
+const hwMsg = t => { const m = $("#hwMsg"); if(m){ m.textContent = t; m.hidden = !t; } };
+const hwChunks = (a, n) => Array.from({length:Math.ceil(a.length / n)}, (_, i) => a.slice(i * n, i * n + n));
+const hwThemes = () => settings.practicePlay === "game" ? GAME_CARDS.map(c => c.theme) : Themes.ids;   /* 玩遊戲時主題一定要有遊戲 */
+
+/* 一課、一個目標的 QR code 網址：暫時把設定改成這一課、這個目標（練習、題數、主題），打包後還原 */
+function homeUrl(goal, lesson){
+  const was = {goal:state.goal, qCount:state.qCount, qMethod:state.qMethod, themePick:state.themePick, lessons:state.lessons, kind:state.kind, mode:state.mode, prepost:state.prepost, kids:state.kids};
   try {
-    state.goal = goal; state.qCount = "all"; state.lessons = [lesson];
-    const games = willFight() ? GAME_CARDS.map(c => c.theme) : Themes.ids;
-    state.themePick = games[Math.floor(Math.random() * games.length)];
-    return {url:location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(tabletPack([code], true))), count:quizPlan().count};
+    Object.assign(state, {goal, lessons:[lesson], kind:"practice", mode:"acc", prepost:"", kids:new Set(), qMethod:"even", qCount:hw.count === "all" ? "all" : hw.n});
+    const pool = hw.theme === "random" ? hwThemes() : [hw.theme];
+    state.themePick = pool[Math.floor(Math.random() * pool.length)];
+    return {url:location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(tabletPack([], true))), count:quizPlan().count};
   } finally { Object.assign(state, was); }
 }
-/* 一頁最多 3 課 × 3 個目標（每格 QR code 約 5 公分，學生好掃）；超過就分成好幾頁 A4：先分目標、再分課別 */
-const HOME_COLS = 3, HOME_ROWS = 3;
-const homeChunks = (a, n) => Array.from({length:Math.ceil(a.length / n)}, (_, i) => a.slice(i * n, i * n + n));
-function homeRender(){
-  const codes = selKids(), today = new Date().toLocaleDateString("zh-TW");
-  const goals = HOME_GOALS.filter(id => homeGoals.has(id));
-  if(!goals.length){ $("#hmPages").innerHTML = `<p style="text-align:center">請至少勾一個評量目標。</p>`; return; }
-  const books = new Set(state.lessons.map(l => splitKey(l)[0])), lname = l => { const [b, n] = splitKey(l); return (books.size > 1 ? bookName(b) + " " : "") + lessonName(b, n); };
-  const lc = homeChunks(state.lessons, HOME_COLS), gc = homeChunks(goals, HOME_ROWS), total = lc.length * gc.length;
-  let n = 0, pages = 0;
-  $("#hmPages").innerHTML = codes.map(c => {
-    const k = kidBy(c);
-    return gc.map(gs => lc.map(ls => {
-      /* 表格：橫列是評量目標、直行是課別，每格一個 QR code（一課、一個目標） */
-      const head = `<tr><th></th>${ls.map(l => `<th>${esc(lname(l))}</th>`).join("")}</tr>`;
-      const body = gs.map(id => `<tr><th>${esc(GOALS.find(x => x.id === id).name)}</th>${ls.map(l => {
-        const {url, count} = homeUrl(c, id, l), qr = qrcode(0, "L"); qr.addData(url); qr.make();
-        return `<td><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:1, scalable:true, alt:"回家練習的 QR code"})}</div><small>${count} 題</small></td>`; }).join("")}</tr>`).join("");
-      pages++; n++;
-      return `<section class="hmpage">
-        <h1>回家練習單</h1>
-        <div class="hmwho">${Rewards.avatarHtml(c)}<span>${esc(kidShow(k))}</span></div>
-        <p class="hmwhat">${esc([...books].map(bookName).join("、"))}${total > 1 ? `　（第 ${(n - 1) % total + 1} / ${total} 張）` : ""}</p>
-        <table class="hmtab" style="--n:${ls.length}">${head}${body}</table>
-        <ol class="hmsteps"><li>對照左邊的目標和上面的課，用平板或手機的相機對準想玩的那一格 QR code，點出現的網址。</li><li>點自己的頭像，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪格都可以。</li></ol>
-        <p class="hmnote">這是練習，不會打分數，也不會傳給老師。要有網路才打得開。（${esc(today)}）</p></section>`; }).join("")).join("");
-  }).join("");
-  $("#hmCount").textContent = `${codes.length} 位學生，共 ${pages} 張 A4`;
+
+function hwRenderOpts(){
+  const books = BOOK_ORDER.filter(b => BOOKS[b].edition === hw.ed), L = BOOKS[hw.book].lessons;
+  const chk = (id, name, ok) => `<label class="chip"><input type="checkbox" data-g="${id}" ${ok ? "checked" : ""}> ${esc(name)}</label>`;
+  $("#hmOpts").innerHTML = `
+    <div><h3>1. 評量目標（可複選）</h3><div class="row">${HOME_GOALS.map(id => chk(id, GOALS.find(x => x.id === id).name, hw.goals.has(id))).join("")}</div></div>
+    <div><h3>2. 版本和課別（最多 ${HOME_MAX_LESSONS} 課，可以跨冊）</h3>
+      <div class="row" id="hwEds">${EDITIONS.map(e => `<button class="opt ${hw.ed === e ? "on" : ""}" data-e="${esc(e)}">${esc(e)}</button>`).join("")}</div>
+      <div class="row" id="hwBooks" style="margin-top:6px">${books.map(b => `<button class="chip ${hw.book === b ? "on" : ""}" data-b="${b}">${esc(gradeTerm(b))}</button>`).join("")}</div>
+      <div class="row" id="hwLessons" style="margin-top:6px">${Object.keys(L).map(n => { const k = key(hw.book, n);
+        return `<button class="chip ${hw.lessons.includes(k) ? "on" : ""}" data-k="${k}">${esc(lessonName(hw.book, n))}（${lessonSize(k)} 字）</button>`; }).join("")}</div>
+      <p class="note" style="margin:6px 0 0">已選：${hw.lessons.length ? esc(hw.lessons.map(k => { const [b, n] = splitKey(k); return bookName(b) + " " + lessonName(b, n); }).join("、")) : "還沒選"}</p></div>
+    <div><h3>3. 出題方式</h3><div class="row">
+      <label class="chip"><input type="radio" name="hwc" value="all" ${hw.count === "all" ? "checked" : ""}> 每課全部生字（預設）</label>
+      <label class="chip"><input type="radio" name="hwc" value="n" ${hw.count === "n" ? "checked" : ""}> 每課隨機抽 <input type="number" id="hwN" min="1" max="60" value="${hw.n}" style="width:4.5em"> 題</label></div></div>
+    <div><h3>4. 主題</h3><div class="row"><select id="hwTheme"><option value="random" ${hw.theme === "random" ? "selected" : ""}>每個 QR code 隨機（預設）</option>
+      ${hwThemes().map(t => `<option value="${t}" ${hw.theme === t ? "selected" : ""}>全部都用「${esc(themeName(t))}」</option>`).join("")}</select></div></div>
+    <div class="row"><button class="save" id="hwMake">產生學習單</button><span class="note" id="hmCount" style="margin:0"></span></div>
+    <p class="warn" id="hwMsg" role="status" hidden></p>`;
+  const o = $("#hmOpts");
+  o.querySelectorAll("[data-g]").forEach(i => i.onchange = () => { i.checked ? hw.goals.add(i.dataset.g) : hw.goals.delete(i.dataset.g); });
+  o.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { hw.ed = b.dataset.e; hw.book = BOOK_ORDER.find(x => BOOKS[x].edition === hw.ed); hwRenderOpts(); });
+  o.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { hw.book = b.dataset.b; hwRenderOpts(); });
+  o.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    if(hw.lessons.includes(k)) hw.lessons = hw.lessons.filter(x => x !== k);
+    else if(hw.lessons.length >= HOME_MAX_LESSONS){ hwRenderOpts(); return hwMsg(`一次最多 ${HOME_MAX_LESSONS} 課。`); }
+    else hw.lessons = [...hw.lessons, k];
+    hwRenderOpts();
+  });
+  o.querySelectorAll("[name=hwc]").forEach(r => r.onchange = () => { hw.count = r.value; });
+  $("#hwN").onchange = e => { hw.n = Math.max(1, Math.min(60, +e.target.value || 10)); e.target.value = hw.n; hw.count = "n"; o.querySelector("[name=hwc][value=n]").checked = true; };
+  $("#hwTheme").onchange = e => { hw.theme = e.target.value; };
+  $("#hwMake").onclick = hwMake;
 }
-function homeSheet(){
-  if(state.kind === "formal") return homeMsg("回家練習單只能用在練習。請先把「練習／正式評量」改成練習。");
-  if(!selKids().length) return homeMsg("請先選學生。");
-  if(!state.lessons.length) return homeMsg("請先選課次。");
-  if(state.lessons.length > HOME_MAX_LESSONS) return homeMsg(`回家練習單一次最多 ${HOME_MAX_LESSONS} 課，目前選了 ${state.lessons.length} 課。`);
-  if(location.protocol === "file:") return homeMsg("這個網頁是從電腦裡的檔案打開的，學生掃了打不開。請用網站網址打開識字評量，再產生。");
-  homeMsg("");
-  $("#hmGoals").innerHTML = HOME_GOALS.map(id => `<label><input type="checkbox" value="${id}" ${homeGoals.has(id) ? "checked" : ""}> ${esc(GOALS.find(x => x.id === id).name)}</label>`).join("");
-  $("#hmGoals").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? homeGoals.add(i.value) : homeGoals.delete(i.value); try { homeRender(); } catch(e){ homeMsg("QR code 放不下，請少選幾課或少選幾個目標。"); } });
-  loadQr().then(() => { homeRender(); $("#hmPrint").hidden = false; })
-    .catch(e => homeMsg(/overflow/.test(e && e.message || e) ? "QR code 放不下，請少選幾課。" : "QR code 元件載入失敗，請重新整理網頁再試。"));
+
+/* 一頁：標題＋表格（直行最多 3 課、橫列最多 4 個目標）＋說明 */
+function hwPages(goals, lessons){
+  const books = new Set(lessons.map(l => splitKey(l)[0])), lname = l => { const [b, n] = splitKey(l); return (books.size > 1 ? bookName(b) + " " : "") + lessonName(b, n); };
+  const lc = hwChunks(lessons, HOME_COLS), gc = hwChunks(goals, HOME_ROWS), total = lc.length * gc.length, today = new Date().toLocaleDateString("zh-TW");
+  let n = 0;
+  return gc.flatMap(gs => lc.map(ls => {
+    const head = `<tr><th></th>${ls.map(l => `<th>${esc(lname(l))}</th>`).join("")}</tr>`;
+    const body = gs.map(id => `<tr><th>${esc(GOALS.find(x => x.id === id).name)}</th>${ls.map(l => {
+      const {url, count} = homeUrl(id, l), qr = qrcode(0, "L"); qr.addData(url); qr.make();
+      return `<td><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:1, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></td>`; }).join("")}</tr>`).join("");
+    n++;
+    return `<section class="hmpage"><h1>回家學習單</h1>
+      <p class="hmwhat">${esc([...books].map(bookName).join("、"))}${total > 1 ? `　第 ${n} / ${total} 頁` : ""}</p>
+      <table class="hmtab" style="width:${22 + ls.length * 56}mm">${head}${body}</table>
+      <ol class="hmsteps"><li>對照左邊的目標和上面的課，用平板或手機的相機對準想玩的那一格 QR code，點出現的網址。</li><li>點「我」，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪格都可以。</li></ol>
+      <p class="hmnote">這是練習，不會打分數，也不會傳給老師。要有網路才打得開。（${esc(today)}）</p></section>`; }));
 }
-$("#homeBtn").onclick = homeSheet;
+function hwMake(){
+  const goals = HOME_GOALS.filter(id => hw.goals.has(id));
+  if(!goals.length) return hwMsg("請至少勾一個評量目標。");
+  if(!hw.lessons.length) return hwMsg("請先選課別。");
+  if(location.protocol === "file:") return hwMsg("這個網頁是從電腦裡的檔案打開的，學生掃了打不開。請用網站網址打開識字評量，再產生。");
+  hwMsg("");
+  loadQr().then(() => {
+    const pages = hwPages(goals, hw.lessons);
+    $("#hmPages").innerHTML = pages.join("");
+    $("#hmCount").textContent = `共 ${pages.length} 頁 A4，${goals.length * hw.lessons.length} 個 QR code`;
+    $("#hmDo").hidden = false;
+    $("#hmPages").scrollIntoView();
+  }).catch(e => hwMsg(/overflow/.test(e && e.message || e) ? "QR code 放不下，請少選幾課。" : "QR code 元件載入失敗，請重新整理網頁再試。"));
+}
+function hwOpen(){
+  if(!hw.ed){ const b = BOOKS[state.book] ? state.book : BOOK_ORDER[0]; hw.book = b; hw.ed = BOOKS[b].edition; }
+  if(hw.theme !== "random" && !hwThemes().includes(hw.theme)) hw.theme = "random";
+  $("#hmPages").innerHTML = ""; $("#hmDo").hidden = true;
+  hwRenderOpts(); $("#hmPrint").hidden = false;
+}
 $("#hmClose").onclick = () => { $("#hmPrint").hidden = true; document.body.classList.remove("hm-on"); };
 $("#hmDo").onclick = () => { document.body.classList.add("hm-on"); print(); };
 addEventListener("afterprint", () => document.body.classList.remove("hm-on"));
