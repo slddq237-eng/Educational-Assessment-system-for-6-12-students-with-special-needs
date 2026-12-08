@@ -26,7 +26,7 @@ const WRITE_HOW = {
   W1: "螢幕顯示語詞，要寫的字換成空白方格，旁邊直排注音（像國語考卷）；學生在紙上寫出國字。",
   W2: "電腦唸出「蜜蜂的蜂」，學生在紙上寫出國字；可以按「再唸一次」。",
   W3: "螢幕顯示拆開的部件，學生在紙上寫出組成的字（拆不開的字不出題）。",
-  W4: "螢幕顯示被遮住一部分的字，學生在紙上寫出完整的字（拆不開的字不出題）。"
+  W4: "螢幕顯示被遮住一部分的字，右邊有注音；學生在紙上寫出完整的字（拆不開的字不出題）。"
 };
 /* ---------- W4 看遮擋寫國字（2026-12-08 E16，維護者決定：遮擋方式讓老師選，兩種分開）----------
    遮擋方式存在「這份題目」（WS.mask），大螢幕出題和考卷一樣。
@@ -56,6 +56,8 @@ function wrMaskHtml(c, mi, strokes, cls = ""){
   const holes = circ ? "" : (maskShapes(c, mi) || []).map(s => `<span class="wmhole" style="left:${pct(s[0])};top:${pct(s[1])};width:${pct(s[2] - s[0])};height:${pct(s[3] - s[1])}${s[4] ? `;transform:rotate(${s[4]}deg)` : ""}"></span>`).join("");
   return `<span class="wmask ${cls}" ${label}><span class="wmg" aria-hidden="true">${esc(c)}</span><span class="wmholes" aria-hidden="true">${holes}</span>${ring ? `<svg viewBox="0 0 1 1" aria-hidden="true">${ring}</svg>` : ""}</span>`;
 }
+/* 題目右邊加直排注音當提示（2026-12-08 維護者要求：只看遮住的字太難）；注音字型同 W1（BpmfOnly），破音字照語詞的讀音（wrTarget） */
+const wrMaskZy = (it, strokes, cls) => `<span class="wmzy ${cls}">${wrMaskHtml(it.c, wrMi(it), strokes)}<span class="zyonly">${esc(wrTarget(it))}</span></span>`;
 const wrMaskOptsHtml = () => `<div class="group" role="group" aria-label="遮擋方式"><span>遮擋方式</span>${WR_MASK_HOW.map(([id, t]) => `<button class="chip ${wrMaskOpt.how === id ? "on" : ""}" data-wmh="${id}" aria-pressed="${wrMaskOpt.how === id}">${t}</button>`).join("")}</div>
     ${wrMaskOpt.how === "circle" ? `<div class="group" role="group" aria-label="圓圈大小"><span>圓圈大小</span>${WR_CIRCLE_NAME.map(([id, t]) => `<button class="chip ${wrMaskOpt.size === id ? "on" : ""}" data-wms="${id}" aria-pressed="${wrMaskOpt.size === id}">${t}</button>`).join("")}</div>` : ""}
     <p class="note" style="margin:2px 0 8px">${wrMaskOpt.how === "circle" ? "圓圈固定在字格正中間，越大蓋住的越多。" : "每題隨機遮第一層的一塊部件（包圍字只遮裡面），那幾筆不畫、只留虛線框；大螢幕出題和考卷遮的位置一樣。"}</p>
@@ -200,7 +202,7 @@ function writingStart(){
   /* 先下載這次要用的字型：部件、答案頁的字用楷書，語詞（W1、W2 的提示）用注音字型 */
   const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("");   /* 部件提示、W3 的部件也要楷書 */
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
-  const only = state.goal === "W1" ? items.map(wrTarget).join("") : "";   /* W1 要寫的字（只有注音的字型） */
+  const only = state.goal === "W1" || state.goal === "W4" ? items.map(wrTarget).join("") : "";   /* W1 要寫的字、W4 題目旁邊的注音（只有注音的字型） */
   /* 教育部筆畫（2026-12-07）：看部件寫字的部件卡、部件提示用；和字型一起在讀取畫面下載，載不到就照舊用文字（整次一致） */
   const go = () => prepareThen(() => { W.useStrokes = Strokes.ready(); wrMakeTiles(); showScreen("#wplay"); wrShow(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, true);
   if(W.goal === "W4") loadMaskFix().then(go); else go();   /* 看遮擋寫國字：沒有筆畫的字用聽音補部件的遮擋位置（含人工調整 mask-fix.js） */
@@ -234,7 +236,7 @@ function wrShow(fresh = true){
   if(W.goal === "W1") body = `<div class="wword zy">${wrZhuyinHtml(it)}</div>`;
   if(W.goal === "W2") body = `<button class="wspk"${speakerStyle()} id="wSpk" aria-label="再唸一次">${speakerSvg()}</button>`;
   if(W.goal === "W3") body = `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>${it.tiles.includes("pstk") ? STROKE_SRC() : ""}`;
-  if(W.goal === "W4") body = `<div class="wmaskq">${wrMaskHtml(it.c, wrMi(it), W.useStrokes, "big")}</div>${W.useStrokes && strokeMaskOf(it.c) ? STROKE_SRC() : ""}`;
+  if(W.goal === "W4") body = `<div class="wmaskq">${wrMaskZy(it, W.useStrokes, "big")}</div>${W.useStrokes && strokeMaskOf(it.c) ? STROKE_SRC() : ""}`;
   /* 提示按鈕（老師點了才出現提示） */
   const ps = W.goal === "W3" ? [] : wrHintTiles(it.c);
   const shown = ps.slice(0, W.partN);
@@ -272,7 +274,7 @@ function wrAnswers(){
   const list = W.items.slice(0, W.seen);
   const ask = it => W.goal === "W1" ? `<span class="wword zy small">${wrZhuyinHtml(it)}</span>`
     : W.goal === "W3" ? `<span class="pieces">${partTiles(it.c, W.useStrokes).map(tileHtml).join("")}</span>`
-    : W.goal === "W4" ? wrMaskHtml(it.c, wrMi(it), W.useStrokes, "small")
+    : W.goal === "W4" ? wrMaskZy(it, W.useStrokes, "small")
     : esc(it.w ? `${it.w}的${it.c}` : it.c);
   $("#wProg").textContent = `答案（${list.length} 題）`;
   $("#wStage").hidden = true; $("#wNavQ").hidden = true; $("#wEnd").hidden = true;

@@ -75,7 +75,7 @@ function examStart(){
   examBuild(); wrSave();
   const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("") + "正確答案老師寫題號單元課別班級座號姓名日期答案訂正摺線看注音聽老師唸把部件組合起來在格子裡寫出國字被遮住一部分的完整一二三四五六七八九十";
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
-  const only = EX.goal === "W1" ? items.map(wrTarget).join("") : "";   /* 要寫的字的注音（只有注音的字型） */
+  const only = EX.goal === "W1" || EX.goal === "W4" ? items.map(wrTarget).join("") : "";   /* 要寫的字的注音（只有注音的字型） */
   const go = () => prepareThen(() => { showScreen("#wexam"); $("#exAdj").open = false; examRender(); examAdjRender(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, EX.goal === "W3" || EX.goal === "W4");
   if(EX.goal === "W4") loadMaskFix().then(go); else go();
 }
@@ -217,7 +217,7 @@ function examAsk(it){
     const rows = ps.length > 1 ? [ps.slice(0, k), ps.slice(k)] : [ps];
     return `<span class="pieces exq">${rows.map(r => `<span class="prow">${r.map(tile).join("")}</span>`).join("")}</span>`;
   }
-  if(EX.goal === "W4") return `<span class="exq exw4">${wrMaskHtml(it.c, wrMi(it), true, "exmask")}</span>`;   /* 看遮擋寫國字：一個字格大小（2026-12-08） */
+  if(EX.goal === "W4") return `<span class="exq exw4">${wrMaskZy(it, true, "exmask")}</span>`;   /* 看遮擋寫國字：一個字格大小，右邊直排注音（2026-12-08） */
   return "";   /* 聽音寫字只印題號（2026-11-10 維護者決定） */
 }
 const nb = t => t.replace(/ /g, "\u00a0");   /* 表頭太長要換行時，只在「、」後面換，「第 1 課」「康軒 五上」不拆開 */
@@ -395,7 +395,7 @@ function examRenderOne(land = false){   /* land：這一版橫排（只有大格
     over = m.some(w => w > cap3 + .5);
     P.style.setProperty("--qw", Math.min(Math.ceil(Math.max(...m)) + 1, cap3) + "mm");
   }
-  if(g === "W4") P.style.setProperty("--qw", (mm + 3) + "mm");   /* 看遮擋寫國字：題目是一個字格大小的字（左邊留 2mm） */
+  if(g === "W4") P.style.setProperty("--qw", Math.ceil(mm * 1.55 + 4) + "mm");   /* 看遮擋寫國字：一個字格大小的字＋右邊直排注音（約半格寬），左邊留 2mm */
   P.style.setProperty("--fixn", fixN);
   const html = pagesHtml(fixN);
   const vars = ["--cell", "--aw", "--qw", "--fixn"].map(k => [k, P.style.getPropertyValue(k)]).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";");
