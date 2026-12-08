@@ -27,7 +27,7 @@
 | 有人提出新想法、要排優先順序 | `plans/roadmap.md`、`plans/idea-triage.md`、`plans/pending.md`；還沒做的計畫細節在 `plans/roadmap-plans.md` |
 | 數學工具、國語數學共用的遊戲玩法（闖關大地圖、攻城對抗、組合拖曳）、AI 出題 | `plans/math-and-games.md`（2026-11-06 討論稿） |
 | 直式生字練習簿（`tools/practice/`）、筆順圖、用教育部筆順資料做新功能 | `design/practice-design.md`（現況）；筆順資料的內容、教育部回信、授權要遵守什麼讀 `materials/stroke-data.md`；部件切分做法讀 `design/parts-strokes.md` |
-| 寫字評量（W1～W3）、寫字入口、螢幕出題、考卷 | `design/writing-design.md`（現況）、`plans/writing-discussion.md`（2026-11-07 討論稿） |
+| 寫字評量（W1～W4）、寫字入口、螢幕出題、考卷 | `design/writing-design.md`（現況）、`plans/writing-discussion.md`（2026-11-07 討論稿） |
 | 要討論、還沒決定的事 | `plans/pending.md`；A3 正式評量條件讀 `plans/a3-conditions.md`；老師專區簡潔畫面讀 `design/analysis-page-draft.md` |
 | 查「當初為什麼這樣決定」、已完成的實作細節 | `glossary.md` | 詞彙表：A1～A9、B*、C*、D*、E*、R*、W* 代號和常見名詞的白話解釋（2026-11-02 新增） | （新） |
 | `decisions/README.md`（2026-11-02 起的決策紀錄索引）；舊的在 `history/history.md`（2026-10-24 起的新歷史在 `history/history-2026-10-24.md`；A8 原文在 `history/history-2026-10-25.md` 和 `history-2026-10-25-a8-2.md`；2026-10-25 已刪除或取消的舊設計在 `history-2026-10-25-old-design.md`、老師專區簡潔畫面第一版草稿在 `history-2026-10-25-teacher-draft.md`、教學日期／平板正式評量／分區輪流改掉的舊說法在 `history-2026-10-25-later.md`）；教材、讀音的歷史在 `history/history-materials.md`；路線圖已完成項目做了什麼在 `history/history-roadmap.md` |
@@ -74,7 +74,7 @@
 | `materials/ruler-review.md` | 字形尺不確定的字（先不畫字型尺）清單、怎麼手動揪錯、老師回報格式（2026-11-14） |
 | `materials/stroke-data.md` | 教育部筆順資料：手上有什麼（6,063 張圖、沒有座標）、教育部回信重點、維護者的理解、信的原文與判斷分開寫、要遵守的條件和出處標在哪裡、之後要做的事（2026-11-13） |
 | `design/practice-design.md` | 直式生字練習簿現況：版面（欄由右到左、看／筆順示範／描／褪除／摺線／獨立練習）、格子大小、筆順圖來源與授權、部件褪除的限制、注音、還沒做的事（2026-11-12） |
-| `design/writing-design.md` | 寫字評量（W1～W3）的現況：螢幕出題（第 1 版）、考卷格式（第 2 版：表頭、格子大小、字型尺、版本、調整題目）（2026-11-10 從 literacy-design.md 搬出） | （新） |
+| `design/writing-design.md` | 寫字評量（W1～W4）的現況：螢幕出題（第 1 版）、考卷格式（第 2 版：表頭、格子大小、字型尺、版本、調整題目）（2026-11-10 從 literacy-design.md 搬出） | （新） |
 | `design/surround-ruler.md` | 包圍字（辶、走、广、囗…）的字形尺方框和筆畫褪除：做到哪、沒做的字和原因（2026-11-18 從 `plans/pending.md` 拆出） | 做包圍字、交疊字的字形尺時 |
 | `plans/writing-discussion.md` | 寫字評量開工前要決定的事：入口、出題的版本路線、紙本不登錄、設定步驟已定案；每題記什麼、紀錄放哪、正式評量移到第 3 版再定（2026-11-07） | （新） |
 | `plans/a3-conditions.md` | A3 正式評量標準條件表（草案）：已定案項目、待決項目與 Claude 的建議，回答用題號（2026-10-25 新增） | （新） |

@@ -30,7 +30,7 @@ const WRITE_HOW = {
 };
 /* ---------- W4 看遮擋寫國字（2026-12-08 E16，維護者決定：遮擋方式讓老師選）----------
    遮擋方式存在「這份題目」（WS.mask），大螢幕出題和考卷一樣；每題遮哪一塊（第一層第幾塊，1 起算）抽題時決定、存在題目裡（it.mi），也是兩邊一樣。
-   遮部件：有教育部筆畫的字（data.js 的 strokeMaskOf）被遮部件那幾筆不畫、改成灰色方塊；沒有筆畫的字用楷書字型，灰色方塊蓋在聽音補部件同樣的位置（data.js 的 maskShapes）。
+   遮部件：有教育部筆畫的字（data.js 的 strokeMaskOf）被遮部件那幾筆不畫、改成灰色方塊（畫在其他筆畫下面，包圍字的外框不會被蓋掉）；沒有筆畫的字用楷書字型，灰色方塊蓋在聽音補部件同樣的位置（data.js 的 maskShapes）。
    圓圈：整個字都畫，被遮部件的中心放一個黑色圓圈，直徑占字格的 WR_CIRCLE 倍（小、中、大）；圓圈可以蓋到旁邊的部件，所以大小讓老師調。 */
 const wrMaskOpt = {how: "part", size: "m"};
 const WR_CIRCLE = {s: .32, m: .45, l: .6};
@@ -46,8 +46,8 @@ function wrMaskHtml(c, mi, strokes, cls = ""){
     const X = x => .5 + (x - (x0 + x1) / 2) * k, Y = y => .5 + (y - (y0 + y1) / 2) * k;
     const [bx0, by0, bx1, by1] = Strokes.box(sp.p[mi - 1]), pad = 14;
     return `<span class="wmask ${cls}" ${label}><svg viewBox="0 0 1 1" aria-hidden="true"><g transform="${Strokes.fit(sp.b)}">
-      ${sp.p.map((p, i) => circ || i !== mi - 1 ? `<path class="wmstk" d="${p}"/>` : "").join("")}
-      ${circ ? "" : `<rect class="wmbox" x="${bx0 - pad}" y="${by0 - pad}" width="${bx1 - bx0 + pad * 2}" height="${by1 - by0 + pad * 2}" rx="14"/>`}</g>
+      ${circ ? "" : `<rect class="wmbox" x="${bx0 - pad}" y="${by0 - pad}" width="${bx1 - bx0 + pad * 2}" height="${by1 - by0 + pad * 2}" rx="14"/>`}
+      ${sp.p.map((p, i) => circ || i !== mi - 1 ? `<path class="wmstk" d="${p}"/>` : "").join("")}</g>
       ${circ ? `<circle class="wmcirc" cx="${X((bx0 + bx1) / 2).toFixed(4)}" cy="${Y((by0 + by1) / 2).toFixed(4)}" r="${d / 2}"/>` : ""}</svg></span>`;
   }
   const sh = maskShapes(c, mi) || [];
