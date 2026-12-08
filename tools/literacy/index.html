@@ -1029,7 +1029,10 @@ table.pivot tr.tot th,table.pivot tr.tot td{border-top:2px solid var(--ink)}
 .rcard .sm{color:var(--muted);font-size:15px}
 .tablewrap{overflow-x:auto}
 .homeday{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px 16px}
-.homeday table.rec{table-layout:fixed}
+.homeday table.rec{table-layout:fixed;margin-top:8px}
+.homeday summary{cursor:pointer;font-size:1.17em;list-style:none}.homeday summary::-webkit-details-marker{display:none}
+.homeday summary::before{content:"▶ ";font-size:.8em;color:var(--muted)}.homeday[open] summary::before{content:"▼ "}
+.homeday summary small{font-size:.8em;font-weight:400;color:var(--muted)}
 .hchip{display:inline-flex;align-items:baseline;gap:2px;border:1.5px solid var(--ink);border-radius:999px;padding:0 8px;margin:2px 4px 2px 0;background:var(--mint);white-space:nowrap}
 .hchip .hc{font-size:1.35em;line-height:1.2}
 table.rec{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
