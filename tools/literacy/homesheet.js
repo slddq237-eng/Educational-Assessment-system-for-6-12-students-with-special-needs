@@ -1,7 +1,7 @@
 /* 回家學習單（2026-12-08 新增，同日改成評量目標選擇畫面的一張卡片）：
    老師在視窗裡選評量目標、版本課別、出題方式、主題，一鍵輸出 A4 的 QR code 學習單（列印或存成 PDF）。不指定學生、紙上不印學生名字。
    維護者決定：①回家只是練習，結果不傳回老師（不用 Google 表單）；②只開放練習；③一個 QR code ＝ 一課 × 一個評量目標；
-   ④表格：橫列是評量目標、直行是課別；一橫排最多 3 個、一頁最多 12 個（4 列），列依序排滿、放不下就分成多頁 A4，最後一頁不會只剩幾個；
+   ④依課別分區塊（每課一塊，區塊不跨頁），每個 QR code 上方標玩法（評量目標）名稱；一橫排最多 3 個、一頁最多 12 個（4 橫排），放不下就分成多頁 A4；
    ⑤出題方式預設全部生字，也可以每課隨機抽幾題；主題預設每個 QR code 隨機，也可以全部一樣。
    QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單；平板上只有一個「我」可以點）。 */
 const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 4;
@@ -56,20 +56,25 @@ function hwRenderOpts(){
   $("#hwMake").onclick = hwMake;
 }
 
-/* 一頁：標題＋表格＋說明。每一「列」是一個評量目標＋最多 3 課（一橫排最多 3 個 QR code）；
-   所有列依序排進頁面，一頁 4 列（最多 12 個），最後一頁沒填滿也不會多出只有幾個的空白頁。每格自己標課別，所以列可以接在任何位置 */
+/* 一頁：標題＋依課別分區塊＋說明。每一課一個區塊（標題是課別），裡面每個評量目標一個 QR code，上方標目標（玩法）名稱，
+   一橫排最多 3 個；一頁最多 4 橫排（12 個）。區塊不拆開跨頁（一課最多 5 個目標＝2 橫排），一頁放不下下一個區塊就換頁 */
 function hwPages(goals, lessons){
   const books = new Set(lessons.map(l => splitKey(l)[0])), lname = l => { const [b, n] = splitKey(l); return (books.size > 1 ? bookName(b) + " " : "") + lessonName(b, n); };
-  const rows = hwChunks(lessons, HOME_COLS).flatMap(ls => goals.map(id => ({id, ls})));   /* 先排同一批課的所有目標，再排下一批課 */
-  const pages = hwChunks(rows, HOME_ROWS), today = new Date().toLocaleDateString("zh-TW");
-  return pages.map((rs, i) => {
-    const body = rs.map(({id, ls}) => `<tr><th>${esc(GOALS.find(x => x.id === id).name)}</th>${ls.map(l => {
+  const blocks = lessons.map(l => ({l, rows:hwChunks(goals, HOME_COLS)}));
+  const pages = [[]]; let used = 0;
+  for(const bl of blocks){
+    if(used && used + bl.rows.length > HOME_ROWS){ pages.push([]); used = 0; }
+    pages[pages.length - 1].push(bl); used += bl.rows.length;
+  }
+  const today = new Date().toLocaleDateString("zh-TW");
+  return pages.map((bs, i) => {
+    const body = bs.map(({l, rows}) => `<div class="hmblock"><div class="hmbh">${esc(lname(l))}</div>${rows.map(row => `<div class="hmrow">${row.map(id => {
       const {url, count} = homeUrl(id, l), qr = qrcode(0, "L"); qr.addData(url); qr.make();
-      return `<td><b class="lbl">${esc(lname(l))}</b><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:1, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></td>`; }).join("")}</tr>`).join("");
+      return `<div class="hmcell"><b class="lbl">${esc(GOALS.find(x => x.id === id).name)}</b><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:1, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></div>`; }).join("")}</div>`).join("")}</div>`).join("");
     return `<section class="hmpage"><h1>回家學習單</h1>
       <p class="hmwhat">${esc([...books].map(bookName).join("、"))}${pages.length > 1 ? `　第 ${i + 1} / ${pages.length} 頁` : ""}</p>
-      <table class="hmtab">${body}</table>
-      <ol class="hmsteps"><li>找到想玩的評量目標（左邊）和課別（格子上方），用平板或手機的相機對準那一格 QR code，點出現的網址。</li><li>點「我」，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪格都可以。</li></ol>
+      ${body}
+      <ol class="hmsteps"><li>找到這一課的區塊，選一個想玩的玩法（QR code 上方的名字），用平板或手機的相機對準它，點出現的網址。</li><li>點「我」，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪個都可以。</li></ol>
       <p class="hmnote">這是練習，不會打分數，也不會傳給老師。要有網路才打得開。（${esc(today)}）</p></section>`; });
 }
 function hwMake(){

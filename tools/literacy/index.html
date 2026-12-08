@@ -1196,14 +1196,15 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
 .hmpage{box-sizing:border-box;width:210mm;height:297mm;margin:12px auto;padding:10mm;background:#fff;text-align:center;overflow:hidden;box-shadow:0 1px 6px #0003;break-after:page;page-break-after:always;color:#000}
 .hmpage h1{margin:0;font-size:20pt}
 .hmwhat{font-size:12pt;margin:1mm 0 3mm}
-.hmtab{border-collapse:collapse;margin:0 auto;table-layout:fixed;width:190mm}
-.hmtab .lbl{display:block;font-size:10pt;line-height:1.2;margin-bottom:.5mm}
-.hmtab th{font-size:11pt;padding:1mm;line-height:1.2;overflow:hidden}
-.hmtab th:first-child{width:22mm;text-align:right;padding-right:2mm}
-.hmtab td{padding:1mm 0;text-align:center;border:1px solid #bbb;width:56mm;height:50mm;vertical-align:middle}
-.hmtab tr{height:50mm}
-.hmtab small{display:block;font-size:10pt;line-height:1.2;margin-top:.5mm}
-.hmqr{width:39mm;margin:0 auto;border:1px solid #000;box-sizing:content-box}
+.hmblock{margin:0 0 3mm;border:1.5px solid #000;border-radius:2mm;overflow:hidden}
+.hmbh{background:#000;color:#fff;font-size:13pt;font-weight:700;line-height:1;padding:1.6mm 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.hmrow{display:flex;justify-content:flex-start}
+.hmcell{box-sizing:border-box;width:33.333%;height:47mm;padding:1mm 0;text-align:center;border-top:1px solid #bbb;border-right:1px solid #bbb}
+.hmrow:first-of-type .hmcell{border-top:0}
+.hmcell:nth-child(3n){border-right:0}
+.hmcell .lbl{display:block;font-size:12pt;line-height:1.2;margin-bottom:.8mm}
+.hmcell small{display:block;font-size:10pt;line-height:1.2;margin-top:.6mm}
+.hmqr{width:36mm;margin:0 auto;border:1px solid #000;box-sizing:content-box}
 .hmqr svg{display:block;width:100%;height:auto}
 .hmsteps{display:inline-block;text-align:left;font-size:11pt;line-height:1.4;margin:3mm 0 0;padding-left:7mm}
 .hmnote{font-size:10pt;margin:1mm 0 0}
