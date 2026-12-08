@@ -28,7 +28,7 @@ function pickItems(code, q){
     /* 常錯優先：依這位學生過去的紀錄，錯得多、反應慢的字先出；沒考過的字排中間。
        全部紀錄只掃一次、每個字的分數先算好（2026-11-06：以前排序時每比較一次就重掃全部紀錄，紀錄多了按「開始」會卡） */
     const byChar = new Map();
-    for(const r of records) if(r.kid === code && r.goal === state.goal && !r.quit){ if(!byChar.has(r.char)) byChar.set(r.char, []); byChar.get(r.char).push(r); }
+    for(const r of records) if(r.kid === code && r.goal === state.goal && !r.quit && !isHome(r)){ if(!byChar.has(r.char)) byChar.set(r.char, []); byChar.get(r.char).push(r); }
     const scoreOf = c => {
       const rs = byChar.get(c);
       if(!rs) return 0.5;
@@ -1073,6 +1073,7 @@ function endItem(passed, correctSec, revealed){
   const it = cur.it, [b, n] = splitKey(it.k), k = kidBy(it.kid) || {};
   const sysLevel = Math.max(0, ...cur.shown.map(id => HINT_LEVEL[id]));
   const rec = {
+    place: TABLET && TABLET.h ? "home" : "",   /* 作答地點：回家學習單（tablet.js 的 h:1）記 home，其他不記（空白＝學校） */
     fmt: RECORD_FORMAT, device: deviceType(),   /* 紀錄格式版本、作答的裝置類型（見 data.js） */
     session: G.session, at: new Date().toISOString(), kid: it.kid, kidName: k.name || "",
     grade: k.code ? kidGrade(k) : "", studyGrade: k.code ? studyGrade(k) : "",
@@ -1385,7 +1386,7 @@ function cheerLine(g, code){
   const mine = records.filter(r => r.session === g.session && r.kid === code);
   const now = sessionStats(mine), chars = charsOf(mine);
   const past = {};
-  for(const r of records) if(r.kid === code && r.session !== g.session && !r.quit && r.kind === "practice" && r.goal === g.goal && r.mode === g.mode) (past[r.session] = past[r.session] || []).push(r);
+  for(const r of records) if(r.kid === code && r.session !== g.session && !r.quit && !isHome(r) && r.kind === "practice" && r.goal === g.goal && r.mode === g.mode) (past[r.session] = past[r.session] || []).push(r);
   const prev = Object.values(past).filter(rs => charsOf(rs) === chars).sort((a, b) => a[0].at < b[0].at ? 1 : -1)[0];
   if(prev){
     const p = sessionStats(prev);

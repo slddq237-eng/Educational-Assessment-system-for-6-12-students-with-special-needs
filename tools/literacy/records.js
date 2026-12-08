@@ -132,7 +132,9 @@ const COLS = [
   /* 聽音補部件（R5，2026-10-31）：只加在最後面，舊紀錄沒有這些欄位（空白） */
   ["聽音補部件：被遮的是第幾塊", r => r.maskIdx || ""], ["聽音補部件：字的結構", r => r.maskStruct || ""],
   /* 部件拼圖（R8，2026-12-07）：只加在最後面，舊紀錄沒有這些欄位（空白）；A8 第 24 點：只加欄位，紀錄格式不升版 */
-  ["部件拼圖：每一格第一次放的部件", r => r.placeFirst || ""], ["部件拼圖：放的順序（部件→第幾格，✗＝放錯）", r => r.dropLog || ""]
+  ["部件拼圖：每一格第一次放的部件", r => r.placeFirst || ""], ["部件拼圖：放的順序（部件→第幾格，✗＝放錯）", r => r.dropLog || ""],
+  /* 作答地點（2026-12-08）：回家學習單做的記「回家」，其他空白（學校）；只加欄位，紀錄格式不升版 */
+  ["作答地點", r => r.place === "home" ? "回家" : ""]
 ];
 const fileDate = t => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`; };
 /* Excel 元件按匯出時才載入（見 shared/common.js 的 loadXlsx） */

@@ -284,6 +284,8 @@ const GRADES = ["一","二","三","四","五","六"];
    3＝2026-10-25 A8（見 docs/design/a8-terms.md）：刪掉 phase（評量時機），加上 prepost（前後測）、planId／planVer／rphase（研究計畫與研究時期，研究計畫做出來前都是空白）。
    第 3 版直接改格式、不處理舊紀錄的對應（維護者決定：現在幾乎無人使用） */
 const RECORD_FORMAT = 3;
+/* 回家學習單做的紀錄（2026-12-08，欄位 place＝"home"；只加欄位、格式不升版）：回家可能有大人幫忙，不算進任何統計、出題排序和比較，只在老師專區的回家作業欄位看（見 docs/design/records.md） */
+const isHome = r => r.place === "home";
 /* 作答的裝置類型：觸控而且螢幕短邊小於 600 像素＝手機；主要靠手指點（沒有滑鼠）＝平板；其他＝電腦 */
 function deviceType(){
   const touch = navigator.maxTouchPoints > 0, coarse = matchMedia("(pointer: coarse)").matches;
