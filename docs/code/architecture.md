@@ -40,7 +40,7 @@
 
 | 頁面 | 載入順序 |
 |---|---|
-| `tools/literacy/index.html` | lessons → bpmf → freq → parts → common → sticker-art → themes → rewards → data → setup → records → wordsets → play → collect → gacha → scenes → tablet → app → tour（平板作答不載入 tour，見下方）；teacher → pivot 不在網頁一打開時載入，設定畫面出現後由 `app.js` 的 `loadTeacher` 在背景依序下載（按「老師專區」時還沒好就當場下載，2026-11-06） |
+| `tools/literacy/index.html` | lessons → bpmf → freq → parts → common → sticker-art → themes → rewards → data → setup → records → wordsets → play → collect → gacha → tablet → app → tour（平板作答不載入 tour）；teacher、pivot 和寫字、scenes 等用到才下載，見 architecture-literacy.md「用到才下載」 |
 | `tools/prep/index.html` | lessons → parts → freq → common → prep |
 | `tools/practice/index.html` | lessons → bpmf → parts → parts-layers → parts-api → ruler → ruler-cell → common（一個檔案，程式寫在頁面裡；2026-11-12 雛形） |
 

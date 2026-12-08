@@ -203,9 +203,10 @@ function tabletStart(){
     setTimeout(() => { $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); tpList(); }, Math.max(300, TAB_MIN_LOAD - performance.now())); };
   /* 聽音補部件：教育部筆畫（壓縮後約 1.8 MB）和字型一起下載，最多等 10 秒，學生點名字前就準備好（共用的 Strokes.load） */
   const strokes = wantStrokes() ? Strokes.load(10000) : null;
-  if(!faces.length && !strokes) return ready();
+  const lazy = lazyNeeded().length ? loadLazy(lazyNeeded()).catch(() => {}) : null;   /* 主題遊戲的場景、部件拼圖的字形尺（2026-12-08 起用到才下載） */
+  if(!faces.length && !strokes && !lazy) return ready();
   $("#tpPic").innerHTML = loadPic(state.themePick);   /* 讀取中（#tabPick 一開始就有 loading）：只看得到圖片和讀取條 */
-  Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#tpBar", n, all)) : true, strokes]).then(ready);
+  Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#tpBar", n, all)) : true, strokes, lazy]).then(ready);
 }
 /* 顯示名字清單（收起確認畫面） */
 function tpList(){ if($("#tpLoad").hidden){ $("#tpList").hidden = false; $("#tpConfirm").hidden = true; $("#tabPick").classList.remove("confirming"); } }

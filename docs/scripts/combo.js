@@ -25,7 +25,9 @@ const IN_PAGE = async ({goal, kind, mode, play, answer}) => {
   const miss = step1Miss() || step2Miss() || step3Miss();
   const formal = kind === "formal", bad = [];   /* bad：正式評量違反 A3 條件的地方 */
   /* 正式評量選了遊戲、賓果不略過：照樣開始，確認程式自己改回一般選項卡（A3-16） */
-  if(miss || (!formal && playWhy(play)) || (play === "game" && !window.Scenes)) return {skip: miss || playWhy(play)};
+  if(play === "game" && !formal && !playWhy(play)) await loadLazy(["scenes.js"]).catch(() => {});   /* 遊戲場景 2026-12-08 起用到才下載 */
+  /* 遊戲場景載不到才略過練習的遊戲；正式評量選了遊戲照樣開始（不需要場景，程式會改回一般選項卡） */
+  if(miss || (!formal && playWhy(play)) || (play === "game" && !formal && !window.Scenes)) return {skip: miss || playWhy(play) || "遊戲場景載不到"};
   const snd = {right:0, wrong:0};   /* 數對錯音效被叫了幾次（A3-8）；音效關著時 sfx 也會被呼叫，所以設定怎麼開都數得到 */
   if(formal) for (const k of ["right", "wrong"]){ const f = sfx[k]; sfx[k] = (...a) => { snd[k]++; return f(...a); }; }
   /* 要先下載資料的目標（聽音補部件、聽音選部件的教育部筆畫，聽音補部件的遮擋調整）：真的作答時在開始前的讀取畫面就下載好了（play.js 的 prepareThen），

@@ -84,7 +84,7 @@ const maskIdxs = c => { const r = Parts.read(c, {from: 1}); return r && r.layer 
 /* 聽音補部件能遮哪幾塊（2026-11-21）：被遮的部件要能當選項顯示。用筆畫畫的字（strokeMaskOf）每一塊都可以；
    不然部件要是一個字、楷書字型有收（「上半」「龸口」這種部件表的名稱、龶這種字型沒收的部件，用文字顯示不出來）。
    筆畫還沒下載時（設定畫面算題數）先當作載得到；下載失敗才只算文字顯示得出來的 */
-const partShowable = p => [...p].length === 1 && (typeof hasKai !== "function" || hasKai(p));
+const partShowable = p => [...p].length === 1 && (typeof hasKai !== "function" || hasKai(p));   /* hasKai 在 play.js */
 /* 聽音選部件能不能出（2026-11-21）：答案部件（第二層）都要能當選項顯示：都是字型有收的字，或都切得出教育部筆畫（play.js 的 partSources）。
    筆畫還沒下載時（設定畫面算題數）先當作載得到；下載失敗才只算文字顯示得出來的 */
 const pickShowable = c => {

@@ -130,7 +130,7 @@ function partDistractors(c, k, ans, need, visible = [], srcs = null, lead = []){
   const b = splitKey(k)[0], [, shape = ""] = confOf(c, b) || [];
   /* 這個字自己三層的部件都不放（2026-11-21 修：表的第一層是「上半 下半」，第二層的龶就是上半，放進選項會有兩個對的）；看起來一樣的寫法也不放（PART_SAME） */
   const bad = new Set([c, ...ans, ...visible, ...[1, 2, 3].flatMap(n => (Parts.layer(c, n) || {parts: []}).parts)].map(partKey));
-  /* 楷書字型沒收的部件不放（例如龶、𧘇：會借用裝置的字型，位置跑掉或顯示不出來；hasKai 在 exam.js） */
+  /* 楷書字型沒收的部件不放（例如龶、𧘇：會借用裝置的字型，位置跑掉或顯示不出來；hasKai 在 play.js） */
   const inKai = p => typeof hasKai !== "function" || hasKai(p);
   /* srcs：聽音補部件用筆畫畫選項時，干擾部件要找得到筆畫來源（字型有沒有收就不重要了） */
   const ok = p => [...p].length === 1 && isHan(p) && p.codePointAt(0) < 0x20000 && (srcs ? srcs(p).length > 0 : inKai(p)) && !ONE_STROKE_PARTS.has(p) && !bad.has(partKey(p)) && !((partsOf(p) || []).length && partsOf(p).every(q => ans.includes(q)));
@@ -433,6 +433,8 @@ function rangeHits(range, need){
   }
   return false;
 }
+/* 字有沒有收在網站的楷書字型裡（2026-12-08 從 exam.js 搬來：聽音選部件、聽音補部件挑選項也用，exam.js 改成用到才下載） */
+const hasKai = ch => !document.fonts || ![...document.fonts].some(f => f.family.replace(/["']/g, "") === "TWKai") || [...document.fonts].some(f => f.family.replace(/["']/g, "") === "TWKai" && rangeHits(f.unicodeRange, new Set([ch.codePointAt(0)])));
 /* 還沒下載、又會用到的字型檔（瀏覽器不支援 document.fonts 就當作不用等） */
 function fontsToLoad(texts){
   const list = [];
@@ -460,14 +462,17 @@ function loadPic(theme){
 const setBar = (sel, n, all) => { const p = all ? Math.round(n / all * 100) : 100; $(sel + " i").style.width = p + "%"; $(sel).setAttribute("aria-valuenow", p); };
 /* 電腦：按「開始」後先下載；都下載過就直接開始。等超過 3 秒的，讀完要再按一次「開始」
    （瀏覽器要「使用者剛點過」才肯唸題目，等太久就不算剛點過） */
+/* 這次作答要先下載的程式（2026-12-08，app.js 的 loadLazy）：練習玩主題遊戲要場景（scenes.js），部件拼圖要字形尺分區（shared/ruler.js、ruler-cell.js） */
+const lazyNeeded = () => [...(state.kind !== "formal" && playNow() === "game" ? ["scenes.js"] : []), ...(state.goal === "R8" ? RULER_FILES : [])].filter(n => !LAZY.done.has(n));
 function prepareThen(go, texts, withStrokes){   /* withStrokes：寫字組（看部件寫字、部件提示、考卷）也要先下載教育部筆畫 */   /* texts：要用的字（{TWKai, BpmfKai}）；寫字組（writing.js）自己給，識字照這次的課次和選項算 */
   const faces = fontsToLoad(texts || sessionText(state.lessons, state.kind !== "formal" && !!settings.practiceBpmf));
   /* 聽音補部件：教育部筆畫（壓縮後約 1.8 MB）和字型一起在讀取畫面下載，最多等 10 秒（共用的 Strokes.load） */
   const strokes = (texts ? !!withStrokes : wantStrokes()) && !Strokes.ready() ? Strokes.load(10000) : null;
-  if(!faces.length && !strokes) return go();
+  const lazy = !texts && lazyNeeded().length ? loadLazy(lazyNeeded()).catch(() => {}) : null;   /* 載不到：遊戲改成一般玩法、部件拼圖用筆畫外框當格子 */
+  if(!faces.length && !strokes && !lazy) return go();
   const box = $("#loadSheet"), t0 = performance.now();
   $("#ldGo").hidden = true; $("#ldPic").innerHTML = loadPic(state.theme); setBar("#ldBar", 0, 1); box.hidden = false;
-  Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#ldBar", n, all)) : true, strokes]).then(() => {
+  Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#ldBar", n, all)) : true, strokes, lazy]).then(() => {
     const start = () => { box.hidden = true; go(); };
     if(performance.now() - t0 < 3000) return start();
     setBar("#ldBar", 1, 1);   /* 沒下載完（網路很慢）也先讓老師開始，字會慢慢出現 */
@@ -477,6 +482,7 @@ function prepareThen(go, texts, withStrokes){   /* withStrokes：寫字組（看
 
 function startSession(){
   if(goalCaps().loadMaskFix && typeof MASK_FIX === "undefined" && !maskFixTried) return void loadMaskFix().then(startSession);   /* 聽音補部件：先載入遮擋調整資料再開始 */
+  if(lazyNeeded().some(n => !LAZY.tried.has(n))) return void loadLazy(lazyNeeded()).catch(() => {}).then(startSession);   /* 沒經過讀取畫面時（例如組合測試）在這裡下載，試過一次就不再等 */
   if(wantStrokes() && !Strokes.tried) return void Strokes.load(6000).then(startSession);   /* 聽音補部件：教育部筆畫通常在讀取畫面已經下載（prepareThen、平板的 tablet.js）；沒經過讀取畫面時在這裡最多等 6 秒，載不到就用色塊遮擋 */
   if(state.kind !== "formal" && !goalCaps().hintUnfit?.parts && !Strokes.ready()) Strokes.load();   /* 練習的部件提示用教育部筆畫：背景下載、不等（載好之後的提示才用筆畫） */
   const c = current(), q = quizPlan(), list = selKids();

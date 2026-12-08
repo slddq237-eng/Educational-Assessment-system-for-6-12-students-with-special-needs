@@ -18,7 +18,7 @@
 | `exam.js` | — | 寫字組第 2 版考卷（E3／E10，2026-11-10）：第 3 步考卷設定（格子大小、字型尺提示、W2 挖空語詞、答案頁）、A4 考卷預覽與列印（`@media print`）；字型尺格子由 `shared/ruler-cell.js` 的 `RulerCell` 畫（2026-11-12 搬出去，`exam.js` 的 `cellHtml` 只傳進「要不要字型尺」）；**不存作答紀錄** | `renderExamOpts`（`writing.js` 的 `renderWriting` 呼叫）、`examStart`、`examOpt`、`EX` |
 | `collect.js` | 11～14 | 選主題、頭像、得到貼紙、貼紙簿 | `chooseTheme`、`drawStickers`、`giveStickers`、`importStickers` |
 | `gacha.js` | — | 扭蛋機：拉拉桿揭曉貼紙、各星等特效與聲音 | `showGacha`（`collect.js` 的 `showReveals` 呼叫） |
-| `scenes.js` | — | 打怪獸的四個場景動畫 | 由 `play.js` 的 3-3 呼叫 |
+| `scenes.js` | — | 打怪獸的四個場景動畫（用到才下載） | 由 `play.js` 的 3-3 呼叫 |
 | `teacher.js` | 15～20 | 老師專區：一位學生的圖表、全班總表、逐字學習紀錄 | `renderTeacher`、`openCharLog` |
 | `pivot.js` | 21～23 | 進階分析（樞紐分析表）。**2026-11-11 起暫時隱藏**：`data.js` 的 `ADVANCED_ANALYSIS = false` 時不顯示分頁、`app.js` 的 `loadTeacher` 不下載它，程式還在 | `renderPivot` |
 | `tablet.js` | — | 平板作答（F2）：表單網址設定、產生 QR code、平板點代號與送出、匯入 Google 試算表的 Excel | `tabletQr`、`tabletStart`、`tabletSend`（`finish` 呼叫）、`tabletSheet`（`records.js` 的匯入檔案呼叫） |
@@ -37,3 +37,16 @@
 ## 喇叭按鈕的圖案（2026-11-21）
 
 有學生怕喇叭符號，老師可以在「畫面與聲音」設定的「喇叭按鈕的圖案」換成笑臉、小貓、小兔、星星、愛心（預設還是喇叭）。圖案清單 `SPEAKER_ICONS` 和畫圖用的 `speakerSvg()` 在 `data.js`；`play.js`（題目喇叭、提示小喇叭）和 `writing.js`（寫字評量的喇叭）都呼叫它；選項在 `setup.js` 的 `renderView`（`index.html` 的 `#vSpk`）。設定存在 `settings.speakerIcon`（平板會跟著設定一起帶過去）。只換按鈕裡的圖，大小、位置、樣式（`.speaker`、`.hspk`、`.wspk`、`.whint`）都沒改，不影響作答紀錄。每個圖案有自己的配色（`c` 底色、`d` 立體陰影），用 CSS 變數 `--spk`、`--spk-d` 由 `speakerStyle()` 帶進按鈕，`index.html` 的 `.speaker`、`.hspk`、`.wspk`、`.whint` 讀（沒帶變數就是原本的紅色、綠色）。新增圖案：在 `SPEAKER_ICONS` 加一筆 24×24 的 SVG（用 `currentColor`）和兩個顏色。
+
+## 用到才下載（2026-11-06、2026-12-08）
+
+網頁一打開只下載作答一定會用到的程式，其他的等用到才下載（`app.js` 的 `loadLazy`，同一個檔案只下載一次，失敗下次再試）：
+
+| 檔案 | 什麼時候下載 |
+|---|---|
+| `teacher.js`、`pivot.js` | 設定畫面出現後在背景下載（`loadTeacher`），按「老師專區」時還沒好就當場下載 |
+| `writing.js`、`exam.js`、`shared/ruler.js`、`shared/ruler-cell.js` | 選「寫字」時（`app.js` 的 `WRITE_FILES`） |
+| `scenes.js` | 練習選打怪獸遊戲、開始作答前（`play.js` 的 `lazyNeeded`） |
+| `shared/ruler.js`、`shared/ruler-cell.js` | R8 部件拼圖開始作答前（格子依字形尺分割） |
+
+開始作答前由 `prepareThen`（平板是 `tablet.js`）和朗讀預載一起等；下載失敗時遊戲照「沒有場景」的方式跳過動畫，R8 改用部件筆畫的外框當格子（原本的做法）。`exam.js` 原本的 `hasKai`（楷體字型偵測）搬到 `play.js`，因為識字評量也會用。

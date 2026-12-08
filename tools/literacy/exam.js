@@ -100,7 +100,7 @@ function examCands(it){
 /* 語詞裡的字有沒有注音字型（自己輸入的字可能不在網站的注音字型裡，就不會有注音） */
 const hasBpmf = ch => document.fonts && [...document.fonts].some(f => f.family.replace(/["']/g, "") === "BpmfKai" && rangeHits(f.unicodeRange, new Set([ch.codePointAt(0)])));
 /* 楷書字型（題目、答案頁的字）有沒有收這個字；沒收的字會顯示成系統預設字型，字形可能不對 */
-const hasKai = ch => !document.fonts || ![...document.fonts].some(f => f.family.replace(/["']/g, "") === "TWKai") || [...document.fonts].some(f => f.family.replace(/["']/g, "") === "TWKai" && rangeHits(f.unicodeRange, new Set([ch.codePointAt(0)])));
+/* hasKai（字有沒有收在楷書字型裡）2026-12-08 搬到 play.js：聽音選部件也用，考卷程式改成用到才下載 */
 function examAdjRender(){
   const box = $("#exAdjBody"), sum = $("#exAdj summary");
   if(!box || !EX) return;
