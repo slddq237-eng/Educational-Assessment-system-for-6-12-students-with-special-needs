@@ -28,40 +28,37 @@ const WRITE_HOW = {
   W3: "螢幕顯示拆開的部件，學生在紙上寫出組成的字（拆不開的字不出題）。",
   W4: "螢幕顯示被遮住一部分的字，學生在紙上寫出完整的字（拆不開的字不出題）。"
 };
-/* ---------- W4 看遮擋寫國字（2026-12-08 E16，維護者決定：遮擋方式讓老師選）----------
-   遮擋方式存在「這份題目」（WS.mask），大螢幕出題和考卷一樣；每題遮哪一塊（第一層第幾塊，1 起算）抽題時決定、存在題目裡（it.mi），也是兩邊一樣。
-   遮部件：有教育部筆畫的字（data.js 的 strokeMaskOf）被遮部件那幾筆不畫、改成灰色方塊（畫在其他筆畫下面，包圍字的外框不會被蓋掉）；沒有筆畫的字用楷書字型，灰色方塊蓋在聽音補部件同樣的位置（data.js 的 maskShapes）。
-   圓圈：整個字都畫，被遮部件的中心放一個黑色圓圈，直徑占字格的 WR_CIRCLE 倍（小、中、大）；圓圈可以蓋到旁邊的部件，所以大小讓老師調。 */
+/* ---------- W4 看遮擋寫國字（2026-12-08 E16，維護者決定：遮擋方式讓老師選，兩種分開）----------
+   遮擋方式存在「這份題目」（WS.mask），大螢幕出題和考卷一樣。
+   遮部件：每題遮第一層的哪一塊（1 起算）抽題時決定、存在題目裡（it.mi）。被遮部件那幾筆不畫，只留虛線框標出位置（和聽音補部件 R5 一樣，維護者 2026-12-08 要求）；
+     沒有教育部筆畫的字用楷書字型，被遮的地方蓋白底虛線框（位置用聽音補部件的 maskShapes）。
+   圓圈：整個字都畫，黑色圓圈固定在字格正中間（維護者 2026-12-08 決定，不跟著部件），直徑占字格的 WR_CIRCLE 倍（小、中、大）。 */
 const wrMaskOpt = {how: "part", size: "m"};
 const WR_CIRCLE = {s: .32, m: .45, l: .6};
-const WR_MASK_HOW = [["part", "遮住一個部件"], ["circle", "圓圈遮住"]], WR_CIRCLE_NAME = [["s", "小"], ["m", "中"], ["l", "大"]];
+const WR_MASK_HOW = [["part", "遮住一個部件（虛線框）"], ["circle", "圓圈遮住正中間"]], WR_CIRCLE_NAME = [["s", "小"], ["m", "中"], ["l", "大"]];
 const wrPickMi = c => { const l = maskIdxs(c); return l.length ? l[Math.floor(Math.random() * l.length)] : 0; };
 const wrMi = it => maskIdxs(it.c).includes(it.mi) ? it.mi : (it.mi = wrPickMi(it.c));   /* 舊的題目、老師在考卷換的字：還沒抽或那一塊不能遮就重抽 */
 function wrMaskHtml(c, mi, strokes, cls = ""){
-  const o = wrMaskOpt, circ = o.how === "circle", d = WR_CIRCLE[o.size] || WR_CIRCLE.m;
+  const circ = wrMaskOpt.how === "circle", d = WR_CIRCLE[wrMaskOpt.size] || WR_CIRCLE.m;
   const sp = strokes && Strokes.ready() ? strokeMaskOf(c) : null;
   const label = `role="img" aria-label="被遮住一部分的字"`;
-  if(sp && sp.p[mi - 1]){
-    const [x0, y0, x1, y1] = sp.b, k = .88 / Math.max(x1 - x0, y1 - y0);
-    const X = x => .5 + (x - (x0 + x1) / 2) * k, Y = y => .5 + (y - (y0 + y1) / 2) * k;
-    const [bx0, by0, bx1, by1] = Strokes.box(sp.p[mi - 1]), pad = 14;
-    return `<span class="wmask ${cls}" ${label}><svg viewBox="0 0 1 1" aria-hidden="true"><g transform="${Strokes.fit(sp.b)}">
-      ${circ ? "" : `<rect class="wmbox" x="${bx0 - pad}" y="${by0 - pad}" width="${bx1 - bx0 + pad * 2}" height="${by1 - by0 + pad * 2}" rx="14"/>`}
-      ${sp.p.map((p, i) => circ || i !== mi - 1 ? `<path class="wmstk" d="${p}"/>` : "").join("")}</g>
-      ${circ ? `<circle class="wmcirc" cx="${X((bx0 + bx1) / 2).toFixed(4)}" cy="${Y((by0 + by1) / 2).toFixed(4)}" r="${d / 2}"/>` : ""}</svg></span>`;
+  const ring = circ ? `<circle class="wmcirc" cx=".5" cy=".5" r="${d / 2}"/>` : "";   /* 圓圈固定在字格正中間 */
+  if(sp && (circ || sp.p[mi - 1])){
+    let frame = "", body = sp.p.map(p => `<path class="wmstk" d="${p}"/>`).join("");
+    if(!circ){
+      const [bx0, by0, bx1, by1] = Strokes.box(sp.p[mi - 1]), pad = 14;
+      frame = `<rect class="wmframe" x="${bx0 - pad}" y="${by0 - pad}" width="${bx1 - bx0 + pad * 2}" height="${by1 - by0 + pad * 2}" rx="18"/>`;
+      body = sp.p.map((p, i) => i === mi - 1 ? "" : `<path class="wmstk" d="${p}"/>`).join("");
+    }
+    return `<span class="wmask ${cls}" ${label}><svg viewBox="0 0 1 1" aria-hidden="true"><g transform="${Strokes.fit(sp.b)}">${frame}${body}</g>${ring}</svg></span>`;
   }
-  const sh = maskShapes(c, mi) || [];
   const pct = v => (v * 100).toFixed(2) + "%";
-  let holes = "";
-  if(circ && sh.length){
-    const cx = (Math.min(...sh.map(s => s[0])) + Math.max(...sh.map(s => s[2]))) / 2, cy = (Math.min(...sh.map(s => s[1])) + Math.max(...sh.map(s => s[3]))) / 2;
-    holes = `<span class="wmcirc" style="left:${pct(cx - d / 2)};top:${pct(cy - d / 2)};width:${pct(d)};height:${pct(d)}"></span>`;
-  } else holes = sh.map(s => `<span class="wmbox" style="left:${pct(s[0])};top:${pct(s[1])};width:${pct(s[2] - s[0])};height:${pct(s[3] - s[1])}${s[4] ? `;transform:rotate(${s[4]}deg)` : ""}"></span>`).join("");
-  return `<span class="wmask ${cls}" ${label}><span class="wmg" aria-hidden="true">${esc(c)}</span><span class="wmholes" aria-hidden="true">${holes}</span></span>`;
+  const holes = circ ? "" : (maskShapes(c, mi) || []).map(s => `<span class="wmhole" style="left:${pct(s[0])};top:${pct(s[1])};width:${pct(s[2] - s[0])};height:${pct(s[3] - s[1])}${s[4] ? `;transform:rotate(${s[4]}deg)` : ""}"></span>`).join("");
+  return `<span class="wmask ${cls}" ${label}><span class="wmg" aria-hidden="true">${esc(c)}</span><span class="wmholes" aria-hidden="true">${holes}</span>${ring ? `<svg viewBox="0 0 1 1" aria-hidden="true">${ring}</svg>` : ""}</span>`;
 }
 const wrMaskOptsHtml = () => `<div class="group" role="group" aria-label="遮擋方式"><span>遮擋方式</span>${WR_MASK_HOW.map(([id, t]) => `<button class="chip ${wrMaskOpt.how === id ? "on" : ""}" data-wmh="${id}" aria-pressed="${wrMaskOpt.how === id}">${t}</button>`).join("")}</div>
     ${wrMaskOpt.how === "circle" ? `<div class="group" role="group" aria-label="圓圈大小"><span>圓圈大小</span>${WR_CIRCLE_NAME.map(([id, t]) => `<button class="chip ${wrMaskOpt.size === id ? "on" : ""}" data-wms="${id}" aria-pressed="${wrMaskOpt.size === id}">${t}</button>`).join("")}</div>` : ""}
-    <p class="note" style="margin:2px 0 8px">每題隨機遮第一層的一塊部件（包圍字只遮裡面）；大螢幕出題和考卷遮的位置一樣。圓圈越大，蓋到旁邊部件的地方越多。</p>
+    <p class="note" style="margin:2px 0 8px">${wrMaskOpt.how === "circle" ? "圓圈固定在字格正中間，越大蓋住的越多。" : "每題隨機遮第一層的一塊部件（包圍字只遮裡面），那幾筆不畫、只留虛線框；大螢幕出題和考卷遮的位置一樣。"}</p>
     <div class="wmprev" aria-label="遮擋方式預覽">${(() => { const c = [...(wrCur() ? wrCur().items.map(it => it.c) : []), "語", "明"].find(x => maskIdxs(x).length); return c ? wrMaskHtml(c, maskIdxs(c)[0], true, "small") : ""; })()}</div>`;
 /* 第 3 步「調整題目」拿掉的字（2026-11-10 維護者決定：預設所選的課全部出題，老師可以拿掉不考的字）：
    「課次|字」，螢幕出題和考卷都照這個；抽好題目後跟著「這份題目」存起來（下面 WS） */

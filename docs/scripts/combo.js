@@ -123,7 +123,7 @@ const WRITING_PAGE = async goal => {
   for(let i = 0; i < total; i++){
     if(!document.querySelector("#wStage").textContent.trim() && !document.querySelector("#wStage .ptile")) bad.push(`第 ${i + 1} 題沒有題目`);
     if(goal === "W1" && !document.querySelector("#wStage .zyonly")) bad.push(`第 ${i + 1} 題「${W.items[i].c}」沒有注音`);
-    if(goal === "W4" && !document.querySelector("#wStage .wmask .wmbox, #wStage .wmask .wmcirc")) bad.push(`第 ${i + 1} 題「${W.items[i].c}」沒有遮擋`);
+    if(goal === "W4" && !document.querySelector("#wStage .wmask .wmframe, #wStage .wmask .wmhole, #wStage .wmask .wmcirc")) bad.push(`第 ${i + 1} 題「${W.items[i].c}」沒有遮擋`);
     document.querySelector("#wNextQ").click(); await wait(30);
   }
   if(!W.answers) bad.push("出完全部題目沒有出現答案頁");
@@ -146,7 +146,7 @@ const WRITING_PAGE = async goal => {
     if(goal === "W1" && [...rows].some(r => !r.querySelectorAll(".exhole").length)) bad.push("看注音寫國字：題目裡沒有空格");
     if(goal === "W2" && [...rows].some(r => !r.querySelectorAll(".exans .excell").length)) bad.push("聽音寫字：沒有答案格");
     if(goal === "W3" && [...rows].some(r => r.querySelectorAll(".exans .excell").length !== 1)) bad.push("看部件寫字：每題應該有 1 格答案");
-    if(goal === "W4" && [...rows].some(r => r.querySelectorAll(".exans .excell").length !== 1 || !r.querySelector(".exask .wmask .wmbox, .exask .wmask .wmcirc"))) bad.push("看遮擋寫國字：每題應該有遮住的字和 1 格答案");
+    if(goal === "W4" && [...rows].some(r => r.querySelectorAll(".exans .excell").length !== 1 || !r.querySelector(".exask .wmask .wmframe, .exask .wmask .wmhole, .exask .wmask .wmcirc"))) bad.push("看遮擋寫國字：每題應該有遮住的字和 1 格答案");
     if(document.querySelector("#exPages .exteach")) bad.push("沒勾「老師寫正確答案」時考卷不應該有老師格");
     /* 每一題都是一行（2026-11-10）：題目、答案格都不換行、不超出紙張 */
     const kOf = sh => sh.getBoundingClientRect().width / (sh.classList.contains("land") ? 297 : 210);   /* 大格橫印（2026-11-10） */
