@@ -1188,14 +1188,19 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
 /* 回家練習單（homesheet.js）：畫面上是蓋住整頁的預覽，列印時只印 #hmPages */
 #hmPrint{position:fixed;inset:0;z-index:60;background:#e8e8e8;overflow:auto}
 .hmbar{position:sticky;top:0;display:flex;gap:12px;align-items:center;padding:10px 16px;background:#fff;box-shadow:0 1px 4px #0003}
-.hmpage{box-sizing:border-box;width:210mm;height:297mm;margin:12px auto;padding:16mm 18mm;background:#fff;text-align:center;overflow:hidden;box-shadow:0 1px 6px #0003;break-after:page;page-break-after:always}
-.hmpage h1{margin:0 0 6mm;font-size:26pt}
+.hmpage{box-sizing:border-box;width:210mm;height:297mm;margin:12px auto;padding:12mm 12mm;background:#fff;text-align:center;overflow:hidden;box-shadow:0 1px 6px #0003;break-after:page;page-break-after:always}
+.hmpage h1{margin:0 0 4mm;font-size:24pt}
 .hmwho{display:flex;align-items:center;justify-content:center;gap:5mm;font-size:30pt;font-weight:700}
 .hmwho .av{--s:22mm}
-.hmwhat{font-size:15pt;margin:5mm 0}
-.hmqr{width:95mm;margin:0 auto;border:2px solid #000;padding:2mm}
+.hmwhat{font-size:14pt;margin:3mm 0}
+.hmgoals{display:flex;gap:10px;flex-wrap:wrap}
+.hmgrid{display:grid;grid-template-columns:repeat(3,58mm);gap:4mm 6mm;justify-content:center;margin:4mm 0}
+.hmcell{margin:0}
+.hmcell figcaption{font-size:12pt;margin-bottom:1mm}
+.hmcell small{font-size:11pt}
+.hmqr{border:2px solid #000;padding:1mm}
 .hmqr svg{display:block;width:100%;height:auto}
-.hmsteps{display:inline-block;text-align:left;font-size:14pt;line-height:1.7;margin:6mm 0 2mm;padding-left:8mm}
+.hmsteps{display:inline-block;text-align:left;font-size:13pt;line-height:1.6;margin:3mm 0 1mm;padding-left:8mm}
 .hmnote{font-size:12pt;margin:3mm 0}
 .hmfoot{font-size:11pt;color:#555;margin:0}
 @media print{
@@ -1455,7 +1460,7 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
 </div>
 <!-- 回家練習單：每位學生一張 A4，有 QR code，列印或存成 PDF（homesheet.js） -->
 <div id="hmPrint" hidden>
-  <div class="hmbar noprint"><strong>回家練習單</strong><span id="hmCount"></span><button class="save" id="hmDo">列印／存成 PDF</button><button class="ghost" id="hmClose">關閉</button></div>
+  <div class="hmbar noprint"><strong>回家練習單</strong><span id="hmCount"></span><span id="hmGoals" class="hmgoals"></span><button class="save" id="hmDo">列印／存成 PDF</button><button class="ghost" id="hmClose">關閉</button></div>
   <div id="hmPages"></div>
 </div>
 <!-- 平板作答的 QR code（tablet.js） -->
