@@ -73,9 +73,9 @@ function examStart(){
   const items = set.items;
   EX = {goal: state.goal, raw: items};
   examBuild(); wrSave();
-  const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("") + "正確答案老師寫題號單元課別班級座號姓名日期答案訂正摺線看注音聽老師唸把部件組合起來在格子裡寫出國字被遮住一部分的完整一二三四五六七八九十";
+  const kai = items.map(it => it.c + it.w + wrParts(it.c).join("") + (it.zyx || "")).join("") + "正確答案老師寫題號單元課別班級座號姓名日期答案訂正摺線看注音聽老師唸把部件組合起來在格子裡寫出國字被遮住一部分的完整一二三四五六七八九十";
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
-  const only = EX.goal === "W1" || EX.goal === "W4" ? items.map(wrTarget).join("") : "";   /* 要寫的字的注音（只有注音的字型） */
+  const only = EX.goal === "W1" ? items.map(wrTarget).join("") : EX.goal === "W4" ? items.map(wrZyChar).join("") : "";   /* 要寫的字的注音（只有注音的字型） */
   const go = () => prepareThen(() => { showScreen("#wexam"); $("#exAdj").open = false; examRender(); examAdjRender(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, EX.goal === "W3" || EX.goal === "W4");
   if(EX.goal === "W4") loadMaskFix().then(go); else go();
 }
@@ -395,7 +395,7 @@ function examRenderOne(land = false){   /* land：這一版橫排（只有大格
     over = m.some(w => w > cap3 + .5);
     P.style.setProperty("--qw", Math.min(Math.ceil(Math.max(...m)) + 1, cap3) + "mm");
   }
-  if(g === "W4") P.style.setProperty("--qw", Math.ceil(mm * 1.55 + 4) + "mm");   /* 看遮擋寫國字：一個字格大小的字＋右邊直排注音（約半格寬），左邊留 2mm */
+  if(g === "W4") P.style.setProperty("--qw", Math.ceil(mm * (wrMaskOpt.zy === false ? 1 : 1.55) + 4) + "mm");   /* 看遮擋寫國字：一個字格大小的字＋右邊直排注音（約半格寬），左邊留 2mm */
   P.style.setProperty("--fixn", fixN);
   const html = pagesHtml(fixN);
   const vars = ["--cell", "--aw", "--qw", "--fixn"].map(k => [k, P.style.getPropertyValue(k)]).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";");
