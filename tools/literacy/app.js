@@ -35,7 +35,8 @@ const loadScript = name => new Promise((res, rej) => {
    writing.js、exam.js＝寫字評量和考卷（從首頁「寫字評量」進來，下面的 WRITE_FILES） */
 const LAZY = {done: new Set(), tried: new Set(), p: {}};
 const loadLazy = names => names.reduce((pr, n) => pr.then(() => LAZY.p[n] = LAZY.p[n] ||
-  loadScript(n).then(() => { LAZY.done.add(n); }, e => { delete LAZY.p[n]; throw e; }).finally(() => LAZY.tried.add(n))), Promise.resolve());
+  loadScript(n).then(() => { LAZY.done.add(n); }, e => { delete LAZY.p[n]; throw e; }).finally(() => LAZY.tried.add(n))), Promise.resolve())
+  .catch(e => { names.forEach(n => LAZY.tried.add(n)); throw e; });   /* 前一個失敗，後面的也算試過，不然 startSession 會一直重試 */
 const RULER_FILES = ["../../shared/ruler.js", "../../shared/ruler-cell.js"];
 const WRITE_FILES = [...RULER_FILES, "writing.js", "exam.js"];
 /* 全部準備好後，畫出設定畫面（依上次用的模式） */
