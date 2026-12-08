@@ -577,28 +577,29 @@ function renderSimple(){
 function renderTeacher(){
   /* 四個分頁：個人、多位學生（都只看聽音選字）、評量目標比較（一次看一位學生、可選目標，2026-11-11）、進階分析。進階分析裡有兩部分：更多圖表與明細（原本「一位學生」下面的選單）、樞紐分析 */
   if(!ADVANCED_ANALYSIS && T.tab === "pivot") T.tab = "one";   /* 進階分析暫時隱藏（data.js 的 ADVANCED_ANALYSIS，2026-11-11）：以前停在進階分析的老師回到個人 */
-  $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
+  $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],["home","回家作業"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
   renderTabHelp();
   $("#tTabs").querySelectorAll("[data-ttab]").forEach(b => b.onclick = () => { T.tab = b.dataset.ttab; saveT(); renderTeacher(); });
   const withData = kidsWithData();
   if(!kidBy(T.kid) && withData.length) T.kid = withData[0].code;
   const isOne = T.tab === "one" || T.tab === "goal", isAdv = T.tab === "pivot", charts = isAdv && T.adv !== "pivot";
-  const sideTab = isOne || T.tab === "class";   /* 個人、評量目標比較、多位學生：選學生放左側欄 */
+  const sideTab = isOne || T.tab === "class";   /* 回家作業：自己有學生表，不用左側欄 */   /* 個人、評量目標比較、多位學生：選學生放左側欄 */
   $("#tBody").classList.toggle("hasside", sideTab);
   $("#tSide").hidden = !sideTab;
-  $("#tResult").classList.toggle("tflat", T.tab === "class");   /* 多位學生：每個項目各自一張卡片，外層不再包一張大卡片 */
+  $("#tResult").classList.toggle("tflat", T.tab === "class" || T.tab === "home");   /* 多位學生：每個項目各自一張卡片，外層不再包一張大卡片 */
   $("#tMore").hidden = isOne;   /* 個人、評量目標比較：只有上面的簡潔畫面 */
   $("#tAdvTabs").hidden = !isAdv;
   if(isAdv){
     $("#tAdvTabs").innerHTML = chipRow([["charts","更多圖表與明細"],["pivot","樞紐分析（自己決定怎麼分組比較）"]], charts ? "charts" : "pivot", "tadv");
     $("#tAdvTabs").querySelectorAll("[data-tadv]").forEach(b => b.onclick = () => { T.adv = b.dataset.tadv; saveT(); renderTeacher(); });
   }
-  $("#tMenu").parentElement.hidden = T.tab === "class";   /* 多位學生：和個人畫面一樣，不用範圍選單 */
+  $("#tMenu").parentElement.hidden = T.tab === "class" || T.tab === "home";   /* 多位學生：和個人畫面一樣，不用範圍選單 */
   $("#tRangeBox").hidden = isAdv && !charts;   /* 範圍選單：全班和「更多圖表與明細」用，樞紐分析有自己的篩選 */
   renderRangeMenu();
   renderSimple();
   if(isOne) return;
   if(T.tab === "class") renderClass();
+  else if(T.tab === "home") renderHome();
   else if(charts) renderOne();
   else renderPivot();
 }
@@ -627,6 +628,11 @@ const TAB_HELP = {
     "這頁和「個人」一樣只看聽音選字；其他目標到「評量目標比較」，一次看一位學生。",
     "「特別容易搞混」「忘記部件」「被干擾」這類判斷，要統計上顯著（p 值小於 0.05）才寫；沒有達到時，會依情況寫「接近亂猜」「資料不夠」「沒有特定偏向」，不是系統壞了。",
     "組別只存在這台電腦的瀏覽器裡，不會進作答紀錄。"], "class"],
+  home: ["看學生回家用「回家學習單」做練習的狀況：誰有做、做了幾次、答對多少。", [
+    "<b>這裡的資料不算進其他任何頁的統計</b>（個人、多位學生、評量目標比較、進階分析、常錯優先出題都不含）：回家可能有大人幫忙，數字只當作「有沒有練習」的參考，不拿來和課堂成績比。",
+    "每一天一張卡片（新的在上面）：當天每位學生玩了哪一課（版本課別）、幾點玩、玩什麼（評量目標）、題數、正確率；<b>每一次練習一列</b>，最右邊是<b>這一次答錯的字</b>（第一次沒點對的次數，×2 表示錯了 2 次；沒有答錯寫「全對」）。",
+    "<b>正確率</b>＝第一次就點對的比例，算法和其他頁一樣；沒做完就離開的練習不列入。",
+    "學生要用印出來的 QR code 掃描作答，做完紀錄送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入，這裡才看得到。"], "home"],
   pivot: ["自己決定怎麼分組比較，做法像 Excel 的樞紐分析表：先選要算的數字（指標），再選怎麼分組（列、欄）。", [
     "不知道怎麼選？先按上方的<b>範例</b>，每個範例都附「這在回答什麼、怎麼看」。",
     "<b>列</b>＝表格每一橫列是一組；<b>欄</b>＝每一直欄是一組（可以不選）；每一格是那一組的數字，小字是用了幾筆紀錄。",
@@ -1365,6 +1371,43 @@ function openCharLog(kid, c){
   $("#cExport").onclick = () => exportRows(cols, rows, `「${c}」學習紀錄`, "#cMsg");
   $("#cMsg").textContent = "";
   openSheet("#charSheet");
+}
+
+/* =========================================================
+   回家作業（2026-12-08）：只看 place＝home 的紀錄（回家學習單，見 homesheet.js），其他頁一律不含（okRec）。
+   依日期顯示，一個日期一張卡片（新的在上）：當天每位學生玩了幾次、玩什麼（評量目標）、題數、正確率，
+   每一次練習一列（學生、版本課別、時間、玩什麼、題數、正確率、這次答錯的字）；老師一眼看得到每天的遊玩狀況。上面另列這段時間完全沒玩的學生
+   ========================================================= */
+const HOME_RANGES = [["7","近 7 天"], ["30","近 30 天"], ["all","全部"]];
+const WEEK = "日一二三四五六";
+function renderHome(){
+  const box = $("#tResult"), hid = archivedCodes(), range = T.homeRange || "30";
+  const cut = range === "all" ? "" : iso(new Date(Date.now() - (+range) * 864e5));
+  const mine = records.filter(r => isHome(r) && !r.quit && !hid.has(r.kid) && (!cut || dayOf(r) >= cut));
+  const accOf = rs => rs.length ? pct(rs.filter(r => r.firstCorrect).length, rs.length) + "%" : "—";
+  const gname = id => (GOALS.find(g => g.id === id) || {}).name || id;
+  const who = code => kidShow(kidBy(code) || kidsArchived.find(k => k.code === code) || {code});
+  const days = [...groupBy(mine, dayOf)].sort((a, b) => a[0] < b[0] ? 1 : -1);
+  const played = new Set(mine.map(r => r.kid)), none = kids.filter(k => !hid.has(k.code) && !played.has(k.code));
+  const card = ([day, rs]) => {
+    /* 一位學生一組；組內每一次練習（session）一列，照課別、時間排（2026-12-08） */
+    const hm = at => { const t = new Date(at); return isNaN(t) ? "" : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; };
+    const byKid = [...groupBy(rs, r => r.kid)].map(([code, list]) => ({code, list,
+      rows:sessionsOf(list).map(ss => ({lk:key(ss.rs[0].book, ss.rs[0].lesson), at:ss.at, list:ss.rs, goal:gname(ss.rs[0].goal),
+        wrong:[...groupBy(ss.rs.filter(r => !r.firstCorrect), r => r.char)].map(([c, w]) => [c, w.length])}))   /* 這一次第一次沒點對的字，同一個字出現幾次標 ×n */
+        .sort((a, b) => lessonOrder(a.lk, b.lk) || (a.at < b.at ? -1 : 1))}))
+      .sort((a, b) => who(a.code).localeCompare(who(b.code), "zh-Hant"));
+    const d = new Date(day + "T00:00:00");
+    return `<section class="homeday"><h3 style="margin:0 0 8px">${esc(day)}（星期${WEEK[d.getDay()]}）<small style="font-weight:400;color:var(--muted)">　${byKid.length} 位學生、${sessionsOf(rs).length} 次練習、${rs.length} 題、正確率 ${accOf(rs)}</small></h3>
+      <table class="rec"><colgroup><col style="width:10%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:7%"><col style="width:9%"><col style="width:32%"></colgroup><thead><tr><th>學生</th><th>版本課別</th><th>時間</th><th>玩了什麼</th><th>題數</th><th>正確率</th><th>這次答錯的字</th></tr></thead><tbody>
+      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${hm(y.at)}</td><td>${esc(y.goal)}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></section>`;
+  };
+  box.innerHTML = `<div class="row" id="homeRange" style="margin-bottom:10px"><b>看哪段時間：</b>${chipRow(HOME_RANGES, range, "hrange")}</div>
+    <p class="note" style="margin:0 0 10px">回家可能有大人幫忙，這裡的數字不算進其他頁的統計，只當作有沒有在練習的參考。</p>
+    ${days.length ? `<p style="margin:0 0 10px"><b>${days.length} 天有回家練習，${played.size} 位學生玩過${none.length ? `；這段時間沒玩的：${none.map(k => esc(kidLabel(k))).join("、")}` : "，全部的學生都有玩"}。</b></p>`
+      : `<p class="note">${range === "all" ? "還沒有回家練習的紀錄。" : "這段時間沒有回家練習的紀錄，可以改選「全部」。"}學生用回家學習單做完後，紀錄會送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入。</p>`}
+    <div class="homedays" style="display:grid;gap:12px">${days.map(card).join("")}</div>`;
+  box.querySelectorAll("[data-hrange]").forEach(b => b.onclick = () => { T.homeRange = b.dataset.hrange; saveT(); renderHome(); });
 }
 
 /* 「老師專區」按鈕在 app.js（按了才下載這個檔和 pivot.js，2026-11-06） */
