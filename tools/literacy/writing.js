@@ -6,6 +6,7 @@
    - 老師按「下一題」換題（學生寫得快慢不同）；出完題出現答案頁，帶學生對答案。
    - W1 看注音寫國字：語詞裡要寫的字換成虛線方格，右邊直排注音（像國語考卷；注音用「字嗨注音而已」字型，2026-11-10 維護者決定），其他字照常加注音。
      W2 聽音寫字：唸「蜜蜂的蜂」，可以按「再唸一次」。W3 看部件寫字：顯示拆開的部件（和部件重組 R4 一樣，拆不開的字不出）。
+     W4 看遮擋寫國字（2026-12-08 E16）：顯示被遮住一部分的字，學生寫出完整的字；老師選遮擋方式（遮一個部件／圓圈＋大小），每題隨機遮第一層的一塊（包圍字只遮裡面）。
    - 提示都是題目畫面上的按鈕，老師點了才出現（見下面 WRITE_HINT）；W2 一出題就唸，W1、W3 要按「唸題目」。
    用到 play.js 的 pickItems（抽字）、promptOf（唸的文字）、speak、partTiles、tileHtml（部件卡，2026-12-07 起有教育部筆畫就用筆畫）、prepareThen（先下載字型）、showScreen；
    setup.js 的 quizPlan（題數、出題方式）。
@@ -18,13 +19,79 @@ let W = null;   /* 這次出題的狀態：goal、items（每題的字、課次�
 const WRITE_HINT = {
   W1: "題目畫面上有「唸題目」「部件提示」按鈕，老師要用再點。",
   W2: "題目畫面上有「語詞提示」（要寫的字挖空，例如「蜜○」）「部件提示」按鈕，老師要用再點。",
-  W3: "題目畫面上有「唸題目」按鈕，老師要用再點。"
+  W3: "題目畫面上有「唸題目」按鈕，老師要用再點。",
+  W4: "題目畫面上有「唸題目」「部件提示」按鈕，老師要用再點。"
 };
 const WRITE_HOW = {
   W1: "螢幕顯示語詞，要寫的字換成空白方格，旁邊直排注音（像國語考卷）；學生在紙上寫出國字。",
   W2: "電腦唸出「蜜蜂的蜂」，學生在紙上寫出國字；可以按「再唸一次」。",
-  W3: "螢幕顯示拆開的部件，學生在紙上寫出組成的字（拆不開的字不出題）。"
+  W3: "螢幕顯示拆開的部件，學生在紙上寫出組成的字（拆不開的字不出題）。",
+  W4: "螢幕顯示被遮住一部分的字，右邊有注音；學生在紙上寫出完整的字（拆不開的字不出題）。"
 };
+/* ---------- W4 看遮擋寫國字（2026-12-08 E16，維護者決定：遮擋方式讓老師選，兩種分開）----------
+   遮擋方式存在「這份題目」（WS.mask），大螢幕出題和考卷一樣。
+   遮部件：每題遮第一層的哪一塊（1 起算）抽題時決定、存在題目裡（it.mi）。被遮部件那幾筆不畫，只留虛線框標出位置（和聽音補部件 R5 一樣，維護者 2026-12-08 要求）；
+     沒有教育部筆畫的字用楷書字型，被遮的地方蓋白底虛線框（位置用聽音補部件的 maskShapes）。
+   圓圈：整個字都畫，黑色圓圈固定在字格正中間（維護者 2026-12-08 決定，不跟著部件），直徑占字格的 WR_CIRCLE 倍（小、中、大）。 */
+const wrMaskOpt = {how: "part", size: "m", zy: true};   /* zy：題目旁邊要不要注音（2026-12-08） */
+const WR_CIRCLE = {s: .32, m: .45, l: .6};
+const WR_MASK_HOW = [["part", "遮住一個部件（虛線框）"], ["circle", "圓圈遮住正中間"]], WR_CIRCLE_NAME = [["s", "小"], ["m", "中"], ["l", "大"]];
+const wrPickMi = c => { const l = maskIdxs(c); return l.length ? l[Math.floor(Math.random() * l.length)] : 0; };
+const wrMi = it => maskIdxs(it.c).includes(it.mi) ? it.mi : (it.mi = wrPickMi(it.c));   /* 舊的題目、老師在考卷換的字：還沒抽或那一塊不能遮就重抽 */
+function wrMaskHtml(c, mi, strokes, cls = ""){
+  const circ = wrMaskOpt.how === "circle", d = WR_CIRCLE[wrMaskOpt.size] || WR_CIRCLE.m;
+  const sp = strokes && Strokes.ready() ? strokeMaskOf(c) : null;
+  const label = `role="img" aria-label="被遮住一部分的字"`;
+  const ring = circ ? `<circle class="wmcirc" cx=".5" cy=".5" r="${d / 2}"/>` : "";   /* 圓圈固定在字格正中間 */
+  if(sp && (circ || sp.p[mi - 1])){
+    let frame = "", body = sp.p.map(p => `<path class="wmstk" d="${p}"/>`).join("");
+    if(!circ){
+      const [bx0, by0, bx1, by1] = Strokes.box(sp.p[mi - 1]), pad = 14;
+      frame = `<rect class="wmframe" x="${bx0 - pad}" y="${by0 - pad}" width="${bx1 - bx0 + pad * 2}" height="${by1 - by0 + pad * 2}" rx="18"/>`;
+      body = sp.p.map((p, i) => i === mi - 1 ? "" : `<path class="wmstk" d="${p}"/>`).join("");
+    }
+    return `<span class="wmask ${cls}" ${label}><svg viewBox="0 0 1 1" aria-hidden="true"><g transform="${Strokes.fit(sp.b)}">${frame}${body}</g>${ring}</svg></span>`;
+  }
+  const pct = v => (v * 100).toFixed(2) + "%";
+  const holes = circ ? "" : (maskShapes(c, mi) || []).map(s => `<span class="wmhole" style="left:${pct(s[0])};top:${pct(s[1])};width:${pct(s[2] - s[0])};height:${pct(s[3] - s[1])}${s[4] ? `;transform:rotate(${s[4]}deg)` : ""}"></span>`).join("");
+  return `<span class="wmask ${cls}" ${label}><span class="wmg" aria-hidden="true">${esc(c)}</span><span class="wmholes" aria-hidden="true">${holes}</span>${ring ? `<svg viewBox="0 0 1 1" aria-hidden="true">${ring}</svg>` : ""}</span>`;
+}
+/* 題目右邊加直排注音當提示（2026-12-08 維護者要求：只看遮住的字太難）。第 3 步可以關掉，也可以每題調整（同日維護者要求）：
+   優先順序：老師自己輸入的注音（it.zyx，文字直排）→ 老師點的讀音（it.vs[字]，破音字）→ 照語詞判斷的讀音（wrTarget）。
+   後兩種用 W1 的注音字型（BpmfOnly，只畫注音、聲調位置排好）；都跟著「這份題目」存起來，大螢幕和考卷一樣。 */
+const ZY_OK = /^[\u3105-\u3129\u02CA\u02C7\u02CB\u02D9]{1,6}$/;
+const wrZyChar = it => it.vs && it.c in it.vs ? it.c + wrVs(it.vs[it.c]) : wrTarget(it);
+/* 自己輸入的注音照國語課本排：符號由上往下、二三四聲標在最後一個符號右邊、輕聲（˙）在最上面 */
+function zyFreeHtml(t){
+  const light = t.includes("˙"), tone = (t.match(/[ˊˇˋ]/) || [""])[0], base = [...t.replace(/[ˊˇˋ˙]/g, "")];
+  return `<span class="zyfree" aria-label="${esc(t)}"><span class="zyb">${light ? `<i class="zyl">˙</i>` : ""}${base.map(ch => `<i>${esc(ch)}</i>`).join("")}</span>${tone ? `<i class="zyt">${esc(tone)}</i>` : ""}</span>`;
+}
+const wrZyHtml = it => it.zyx ? zyFreeHtml(it.zyx) : `<span class="zyonly">${esc(wrZyChar(it))}</span>`;
+const wrMaskZy = (it, strokes, cls) => `<span class="wmzy ${cls}">${wrMaskHtml(it.c, wrMi(it), strokes)}${wrMaskOpt.zy === false ? "" : wrZyHtml(it)}</span>`;
+let wrZyOpen = false;
+/* 第 3 步「調整注音」：這份題目每個字一列；破音字可以點讀音，每個字都可以自己輸入（只收注音符號和聲調） */
+function wrZyAdjHtml(){
+  const cur = wrCur();
+  if(!cur) return `<p class="note" style="margin:0 0 8px">要調整每個字的注音，請先 <button class="linkbtn" id="wrZyDraw">抽題</button>（抽好的題目會存起來，大螢幕和考卷用同一份）。</p>`;
+  const rows = cur.items.map((it, i) => {
+    if(it.drop) return "";
+    const rs = typeof BPMF_READ !== "undefined" && BPMF_READ[it.c] ? BPMF_READ[it.c].split("|") : [];
+    const m = !it.zyx && rs.length ? wrZyChar(it).match(/[\u{E01E0}-\u{E01EF}]/u) : null, on = it.zyx ? -1 : m ? m[0].codePointAt(0) - 0xE01E0 : 0;
+    return `<tr><td class="c">${esc(it.c)}</td><td>${esc(it.w || "")}</td><td class="zy">${wrZyHtml(it)}</td>
+      <td>${rs.length > 1 ? rs.map((r, n) => `<button class="chip ${n === on ? "on" : ""}" data-zyr="${i}|${n}">${esc(r)}</button>`).join("") : ""}
+        <input type="text" data-zyi="${i}" value="${esc(it.zyx || "")}" placeholder="自己輸入" maxlength="6" style="width:6em" aria-label="「${esc(it.c)}」自己輸入注音">
+        ${it.zyx || (it.vs && it.c in it.vs) ? `<button class="linkbtn" data-zyc="${i}">還原</button>` : ""}</td></tr>`;
+  }).join("");
+  return `<details class="wradj" id="wrZyAdj" ${wrZyOpen ? "open" : ""}><summary>調整注音（破音字點讀音，或自己輸入）</summary>
+    <table class="wrzytab"><tr><th>字</th><th>語詞</th><th>注音</th><th>改成</th></tr>${rows}</table>
+    <p class="note" id="wrZyMsg" style="margin:6px 0 0">自己輸入只收注音符號和聲調（例如 ㄓㄨㄥˋ、˙ㄉㄜ），一聲不用打；跟著這份題目存起來。</p></details>`;
+}
+const wrMaskOptsHtml = () => `<div class="group" role="group" aria-label="遮擋方式"><span>遮擋方式</span>${WR_MASK_HOW.map(([id, t]) => `<button class="chip ${wrMaskOpt.how === id ? "on" : ""}" data-wmh="${id}" aria-pressed="${wrMaskOpt.how === id}">${t}</button>`).join("")}</div>
+    ${wrMaskOpt.how === "circle" ? `<div class="group" role="group" aria-label="圓圈大小"><span>圓圈大小</span>${WR_CIRCLE_NAME.map(([id, t]) => `<button class="chip ${wrMaskOpt.size === id ? "on" : ""}" data-wms="${id}" aria-pressed="${wrMaskOpt.size === id}">${t}</button>`).join("")}</div>` : ""}
+    <p class="note" style="margin:2px 0 8px">${wrMaskOpt.how === "circle" ? "圓圈固定在字格正中間，越大蓋住的越多。" : "每題隨機遮第一層的一塊部件（包圍字只遮裡面），那幾筆不畫、只留虛線框；大螢幕出題和考卷遮的位置一樣。"}</p>
+    <div class="group" role="group" aria-label="注音提示"><span>注音提示</span>${[[true, "顯示"], [false, "不顯示"]].map(([v, t]) => `<button class="chip ${(wrMaskOpt.zy !== false) === v ? "on" : ""}" data-wzy="${v ? 1 : 0}" aria-pressed="${(wrMaskOpt.zy !== false) === v}">${t}</button>`).join("")}</div>
+    ${wrMaskOpt.zy !== false ? wrZyAdjHtml() : ""}
+    <div class="wmprev" aria-label="遮擋方式預覽">${(() => { const c = [...(wrCur() ? wrCur().items.map(it => it.c) : []), "語", "明"].find(x => maskIdxs(x).length); return c ? wrMaskHtml(c, maskIdxs(c)[0], true, "small") : ""; })()}</div>`;
 /* 第 3 步「調整題目」拿掉的字（2026-11-10 維護者決定：預設所選的課全部出題，老師可以拿掉不考的字）：
    「課次|字」，螢幕出題和考卷都照這個；抽好題目後跟著「這份題目」存起來（下面 WS） */
 const wrSkip = new Set();
@@ -49,13 +116,14 @@ const wrCur = () => WS && setSig(WS) === wrSig() ? WS : null;
 function wrSave(){
   if(!WS) return;
   WS.used = new Date().toISOString();
+  if(WS.goal === "W4") WS.mask = {...wrMaskOpt};
   if(typeof EX !== "undefined" && EX && EX.raw === WS.items) WS.exam = {vers: examOpt.vers.map(v => ({...v})), w2: examOpt.w2, key: examOpt.key, times: examOpt.times};
   store(KEYS.writingSets, [WS, ...wrSets().filter(s => s.id !== WS.id)].slice(0, WR_MAX));
 }
 function wrDraw(){
   const items = pickItems("", quizPlan()).map(it => {
     const b = splitKey(it.k)[0], w = BOOKS[b].lessons[splitKey(it.k)[1]].sayChar ? "" : wordOf(it.c, b);
-    return {c: it.c, k: it.k, b, w, w0: w, vs: {}};   /* w0：課本的語詞；w：這份題目用的語詞（老師可以在考卷的「調整題目」換）；vs：老師點選的讀音 */
+    return {c: it.c, k: it.k, b, w, w0: w, vs: {}, ...(state.goal === "W4" ? {mi: wrPickMi(it.c)} : {})};   /* mi：W4 遮第幾塊 */   /* w0：課本的語詞；w：這份題目用的語詞（老師可以在考卷的「調整題目」換）；vs：老師點選的讀音 */
   });
   if(!items.length) return null;
   WS = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), goal: state.goal, lessons: [...state.lessons], skip: [...wrSkip], qCount: state.qCount, items};
@@ -72,6 +140,7 @@ function wrOpen(id){
   Object.assign(state, {goal: s.goal, lessons: [...s.lessons], qCount: s.qCount ?? null, book: splitKey(s.lessons[0])[0]});
   state.ed = BOOKS[state.book].edition;
   wrSkip.clear(); (s.skip || []).forEach(x => wrSkip.add(x));
+  if(s.mask) Object.assign(wrMaskOpt, s.mask);
   if(s.exam && typeof examOpt !== "undefined") Object.assign(examOpt, {vers: s.exam.vers && s.exam.vers.length ? s.exam.vers.map(v => ({...v})) : examOpt.vers, w2: s.exam.w2 || examOpt.w2, key: s.exam.key ?? null, times: s.exam.times || ""});
   WS = s; wrSave(); render(); showStep(3);
 }
@@ -132,6 +201,7 @@ function renderWriting(){
     </dl>
     ${state.lessons.length ? wrAdjHtml() : ""}
     <p class="note">${WRITE_HOW[g.id]}</p>
+    ${g.id === "W4" ? wrMaskOptsHtml() : ""}
     <p class="sub">提示</p>
     <p class="note" style="margin-top:0">${WRITE_HINT[g.id]}</p>
     <p class="note">老師看大家寫完，再按「下一題」。出完全部題目會出現答案頁，可以帶學生對答案。<b>系統不留成績，也不存作答紀錄。</b></p>
@@ -140,6 +210,22 @@ function renderWriting(){
     <div id="wrExam" class="wrexam"></div>`;
   $("#wrGo").onclick = () => { unlockSpeech(); writingStart(); };
   bindWrSet(box);
+  box.querySelectorAll("[data-wmh]").forEach(b => b.onclick = () => { wrMaskOpt.how = b.dataset.wmh; wrSave(); render(); });
+  box.querySelectorAll("[data-wms]").forEach(b => b.onclick = () => { wrMaskOpt.size = b.dataset.wms; wrSave(); render(); });
+  box.querySelectorAll("[data-wzy]").forEach(b => b.onclick = () => { wrMaskOpt.zy = b.dataset.wzy === "1"; wrSave(); render(); });
+  if($("#wrZyDraw")) $("#wrZyDraw").onclick = () => { wrDraw(); wrZyOpen = true; render(); };
+  if($("#wrZyAdj")){
+    const it = i => wrCur().items[+i];
+    $("#wrZyAdj").ontoggle = e => { wrZyOpen = e.target.open; };
+    box.querySelectorAll("[data-zyr]").forEach(b => b.onclick = () => { const [i, n] = b.dataset.zyr.split("|"), x = it(i); x.vs = {...(x.vs || {}), [x.c]: +n}; delete x.zyx; wrSave(); render(); });
+    box.querySelectorAll("[data-zyc]").forEach(b => b.onclick = () => { const x = it(b.dataset.zyc); delete x.zyx; if(x.vs) delete x.vs[x.c]; wrSave(); render(); });
+    box.querySelectorAll("[data-zyi]").forEach(inp => inp.onchange = () => {
+      const x = it(inp.dataset.zyi), v = inp.value.replace(/\s+/g, "");
+      if(v && !ZY_OK.test(v)){ $("#wrZyMsg").textContent = `「${v}」不是注音，請只輸入注音符號和聲調（例如 ㄓㄨㄥˋ）。`; return; }
+      if(v) x.zyx = v; else delete x.zyx;
+      wrSave(); render();
+    });
+  }
   if($("#wrAdj")){
     $("#wrAdj").ontoggle = e => { wrAdjOpen = e.target.open; };
     box.querySelectorAll(".wrc").forEach(b => b.onclick = () => { const id = b.dataset.k + "|" + b.dataset.c; wrSkip.has(id) ? wrSkip.delete(id) : wrSkip.add(id); render(); });
@@ -158,11 +244,12 @@ function writingStart(){
   wrSave();
   W = {goal: state.goal, items, pos: 0, seen: 0, answers: false, partN: 0, wordOn: false};
   /* 先下載這次要用的字型：部件、答案頁的字用楷書，語詞（W1、W2 的提示）用注音字型 */
-  const kai = items.map(it => it.c + it.w + wrParts(it.c).join("")).join("");   /* 部件提示、W3 的部件也要楷書 */
+  const kai = items.map(it => it.c + it.w + wrParts(it.c).join("") + (it.zyx || "")).join("");   /* 部件提示、W3 的部件也要楷書 */
   const ruby = items.map(it => it.w ? Bpmf.text(it.w) : "").join("");
-  const only = state.goal === "W1" ? items.map(wrTarget).join("") : "";   /* W1 要寫的字（只有注音的字型） */
+  const only = state.goal === "W1" ? items.map(wrTarget).join("") : state.goal === "W4" ? items.map(wrZyChar).join("") : "";   /* W1 要寫的字、W4 題目旁邊的注音（只有注音的字型） */
   /* 教育部筆畫（2026-12-07）：看部件寫字的部件卡、部件提示用；和字型一起在讀取畫面下載，載不到就照舊用文字（整次一致） */
-  prepareThen(() => { W.useStrokes = Strokes.ready(); wrMakeTiles(); showScreen("#wplay"); wrShow(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, true);
+  const go = () => prepareThen(() => { W.useStrokes = Strokes.ready(); wrMakeTiles(); showScreen("#wplay"); wrShow(); }, {TWKai: kai, BpmfKai: ruby, BpmfOnly: only}, true);
+  if(W.goal === "W4") loadMaskFix().then(go); else go();   /* 看遮擋寫國字：沒有筆畫的字用聽音補部件的遮擋位置（含人工調整 mask-fix.js） */
 }
 /* 部件卡（play.js 的 partTiles）：看部件寫字的題目打亂順序；部件提示照書寫順序（有筆畫時照每塊第一筆的先後，沒有就照部件表順序） */
 const wrMakeTiles = () => W.items.forEach(it => it.tiles = W.goal === "W3" ? shuffle(partTiles(it.c, W.useStrokes)).map(tileHtml).join("") : "");
@@ -193,6 +280,7 @@ function wrShow(fresh = true){
   if(W.goal === "W1") body = `<div class="wword zy">${wrZhuyinHtml(it)}</div>`;
   if(W.goal === "W2") body = `<button class="wspk"${speakerStyle()} id="wSpk" aria-label="再唸一次">${speakerSvg()}</button>`;
   if(W.goal === "W3") body = `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>${it.tiles.includes("pstk") ? STROKE_SRC() : ""}`;
+  if(W.goal === "W4") body = `<div class="wmaskq">${wrMaskZy(it, W.useStrokes, "big")}</div>${W.useStrokes && strokeMaskOf(it.c) ? STROKE_SRC() : ""}`;
   /* 提示按鈕（老師點了才出現提示） */
   const ps = W.goal === "W3" ? [] : wrHintTiles(it.c);
   const shown = ps.slice(0, W.partN);
@@ -230,6 +318,7 @@ function wrAnswers(){
   const list = W.items.slice(0, W.seen);
   const ask = it => W.goal === "W1" ? `<span class="wword zy small">${wrZhuyinHtml(it)}</span>`
     : W.goal === "W3" ? `<span class="pieces">${partTiles(it.c, W.useStrokes).map(tileHtml).join("")}</span>`
+    : W.goal === "W4" ? wrMaskZy(it, W.useStrokes, "small")
     : esc(it.w ? `${it.w}的${it.c}` : it.c);
   $("#wProg").textContent = `答案（${list.length} 題）`;
   $("#wStage").hidden = true; $("#wNavQ").hidden = true; $("#wEnd").hidden = true;

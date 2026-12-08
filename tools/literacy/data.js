@@ -129,7 +129,9 @@ const GOAL_CAPS = {
        hintUnfit: {parts:"答案就是部件"}},
   W1: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
   W2: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
-  W3: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !partsOf(c)}
+  W3: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !partsOf(c)},
+  /* 看遮擋寫國字（2026-12-08 E16）：要有第一層、而且有遮擋位置的字才出（同聽音補部件的 maskIdxs） */
+  W4: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !maskIdxs(c).length}
 };
 const goalCaps = (goal = state.goal) => GOAL_CAPS[goal] || {};
 const wantStrokes = (goal = state.goal, kind = state.kind) => { const v = goalCaps(goal).loadStrokes; return v === true || (v === "practice" && kind !== "formal"); };   /* 這次作答要不要下載教育部筆畫 */
@@ -160,7 +162,8 @@ const GOALS = [
   /* 寫字組第 1 版（E3，2026-11-10）：大螢幕出題、學生寫在紙上，老師自己改；不留成績、不記紀錄（writing.js；規則見 docs/plans/writing-discussion.md） */
   {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，在紙上寫出國字（螢幕出題，不留成績）", img:"img/goal-W1.jpg"},
   {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，在紙上寫出國字（螢幕出題，不留成績）", img:"img/goal-W2.jpg"},
-  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，在紙上寫出組成的字（螢幕出題，不留成績）", img:"img/goal-W3.jpg"}
+  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，在紙上寫出組成的字（螢幕出題，不留成績）", img:"img/goal-W3.jpg"},
+  {id:"W4", group:"寫字", name:"看遮擋寫國字", what:"看被遮住一部分的字，在紙上寫出完整的字（螢幕出題，不留成績）", img:"img/goal-W4.jpg"}
 ];
 /* 紀錄裡的 goal 值換成畫面和 Excel 上的目標名稱（2026-10-25 起不寫「目標 3」）；沒有這個目標就照寫原值 */
 const goalName = id => { const g = GOALS.find(x => x.id === id); return g ? g.name : `目標 ${id}`; };

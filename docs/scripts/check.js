@@ -183,7 +183,7 @@ try {
 const ALLOW_DATA = ['docs/materials/material-review.xlsx', 'docs/materials/parts-table.xlsx', 'docs/materials/custom-parts-draft.xlsx', 'docs/materials/mask-fix.json',
   'docs/materials/stroke-ranges-confirmed.json',   /* 維護者確認的部件筆畫範圍（只有數字，2026-11-23） */
   'package.json', 'package-lock.json'];   /* 教材資料，沒有學生資料 */
-const ALLOW_IMAGES = [...['R3', 'R4', 'R5', 'R6', 'R8', 'W1', 'W2', 'W3'].map(g => `tools/literacy/img/goal-${g}.jpg`),   /* 選評量目標畫面的作答截圖（2026-12-07 全部重截；用假資料「測試一號」截、只截題目和選項區，沒有學生代號和頭像） */
+const ALLOW_IMAGES = [...['R3', 'R4', 'R5', 'R6', 'R8', 'W1', 'W2', 'W3', 'W4'].map(g => `tools/literacy/img/goal-${g}.jpg`),   /* 選評量目標畫面的作答截圖（2026-12-07 全部重截；用假資料「測試一號」截、只截題目和選項區，沒有學生代號和頭像） */
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14].map(n => `tools/literacy/img/guide/g${n}.png`)];   /* 平板教學的 Google 表單操作截圖（2026-11-01 維護者決定放真截圖）；已遮掉帳號頭像、沒有學生資料，逐檔放行 */   /* 選評量目標畫面的遊戲截圖（2026-10-25 維護者要求）；用假資料截的、不套主題背景，已裁掉學生代號和頭像 */
 const ALLOW_IMAGE_DIRS = ['shared/stroke/'];   /* 教育部筆順圖（維護者 2026-11-12 決定放進 repo；只放行這個資料夾裡的 .png，用 docs/scripts/make_stroke.py 產生，不改圖） */
 for (const f of files) {

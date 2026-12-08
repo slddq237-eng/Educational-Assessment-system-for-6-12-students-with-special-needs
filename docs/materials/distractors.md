@@ -13,7 +13,7 @@
 | R5 聽音補部件 | 部件（4 選 1） | ① 甲、同部件形近：留下的部件不變、只換被遮那塊的字（清遮氵 → 晴的日）→ ② 乙、形近部件（清遮青 → 責）；甲最多 2 個、留 1 個給乙 → ③ 形近字的部件 → ④ 同一課字的部件 → ⑤ 全部課本字的部件；排除這個字自己三層的部件、單一筆畫等 | 選到干擾部件 | `play.js` 的 `makeFillOptions`、`fillLead`、`partDistractors`；`design/fill-part-options.md` 第 1～8 節 |
 | R6 聽音選部件 | 部件（複選，6～7 張） | ① 甲：第二層只差一塊的字，取那一塊（清＝氵龶月 → 晴的日、精的米）→ ② 乙：長得像任一個答案部件的部件；甲最多「干擾數－1」個、留 1 個給乙 → ③～⑤ 同 R5；排除規則同 R5 | 選到干擾部件（另外「少選」） | `play.js` 的 `makePartsPickOptions`、`pickLead`、`partDistractors`；`design/fill-part-options.md` 第 9、10 節 |
 | R1、R2（選圖，準備中） | 圖 | 還沒做 | — | `design/literacy-design.md` |
-| W1～W3 寫字 | 沒有選項（紙筆作答） | — | 不留成績 | `design/writing-design.md` |
+| W1～W4 寫字 | 沒有選項（紙筆作答） | — | 不留成績 | `design/writing-design.md` |
 
 共同：生字賓果的格子是這位學生要考的字、這幾課要考的所有字，不夠再用其他課本字補滿，干擾就是其他格（`play.js` 的 `bingoBoard`）；部件題（R4～R6）不能玩賓果。用筆畫畫選項時（R5、R6），干擾部件還要切得出教育部筆畫（`fill-part-options.md` 第 5 節）。
 
