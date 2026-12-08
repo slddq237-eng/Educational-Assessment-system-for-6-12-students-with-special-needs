@@ -115,7 +115,7 @@ function tabletPack(codes = selKids(), home = false){
       /* 練習：正式評量的條件用不到、不帶；正式評量：要帶選項數、主題、遊戲、計時（A3-18），平板才和老師電腦同一個條件 */
       [KEYS.settings]: Object.fromEntries(Object.entries(settings).filter(([k]) => !/^(uiScale$|tabletForm$)/.test(k) && (state.kind === "formal" || !/^(formal|clockFormal$)/.test(k)))),
       [KEYS.kids]: codes.map(c => { const k = kidBy(c), p = planOf(k);
-        return {code:k.code, name:home ? "" : k.name || "", grade:k.grade, sy:k.sy, ...(p.adjust ? {plans:{[PLAN_KEY]:{adjust:true, level:p.level}}} : {})}; }),   /* 回家學習單：QR code 裡不放名字，名字只印在紙上 */
+        return {code:k.code, name:k.name || "", grade:k.grade, sy:k.sy, ...(p.adjust ? {plans:{[PLAN_KEY]:{adjust:true, level:p.level}}} : {})}; }),   /* 回家學習單：一個 QR code 只放這一位學生，平板上顯示他的名字（2026-12-08 維護者決定，不顯示代號） */
       [KEYS.teach]: pick(teach, state.lessons),
       [KEYS.wordsets]: pick(wordSets, state.lessons)
     },
