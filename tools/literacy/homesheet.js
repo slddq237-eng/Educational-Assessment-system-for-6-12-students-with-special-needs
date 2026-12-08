@@ -4,7 +4,7 @@
    ④依課別分區塊（每課一塊，區塊不跨頁），每個 QR code 上方標玩法（評量目標）名稱；一橫排最多 3 個、一頁最多 12 個（4 橫排），放不下就分成多頁 A4；
    ⑤出題方式預設全部生字，也可以每課隨機抽幾題；主題預設每個 QR code 隨機，也可以全部一樣。
    QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單；平板上只有一個「我」可以點）。 */
-const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 4;
+const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 4, HOME_PAGE_MM = 225;
 const hw = {goals:new Set(HOME_GOALS), ed:null, book:null, lessons:[], count:"all", n:10, theme:"random"};
 const hwMsg = t => { const m = $("#hwMsg"); if(m){ m.textContent = t; m.hidden = !t; } };
 const hwChunks = (a, n) => Array.from({length:Math.ceil(a.length / n)}, (_, i) => a.slice(i * n, i * n + n));
@@ -61,10 +61,12 @@ function hwRenderOpts(){
 function hwPages(goals, lessons){
   const books = new Set(lessons.map(l => splitKey(l)[0])), lname = l => { const [b, n] = splitKey(l); return (books.size > 1 ? bookName(b) + " " : "") + lessonName(b, n); };
   const blocks = lessons.map(l => ({l, rows:hwChunks(goals, HOME_COLS)}));
-  const pages = [[]]; let used = 0;
+  /* 一頁可用的高度約 225mm（A4 297mm 扣掉邊界、標題、說明）；一個區塊＝標題 9mm＋每橫排 49mm，另加區塊間距 3mm */
+  const pages = [[]]; let rowsUsed = 0, hUsed = 0;
   for(const bl of blocks){
-    if(used && used + bl.rows.length > HOME_ROWS){ pages.push([]); used = 0; }
-    pages[pages.length - 1].push(bl); used += bl.rows.length;
+    const h = 9 + 49 * bl.rows.length + 3;
+    if(rowsUsed && (rowsUsed + bl.rows.length > HOME_ROWS || hUsed + h > HOME_PAGE_MM)){ pages.push([]); rowsUsed = hUsed = 0; }
+    pages[pages.length - 1].push(bl); rowsUsed += bl.rows.length; hUsed += h;
   }
   const today = new Date().toLocaleDateString("zh-TW");
   return pages.map((bs, i) => {
