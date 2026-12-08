@@ -102,6 +102,8 @@ const fillIdxs = c => {
   const strokes = Strokes.ready() ? !!strokeMaskOf(c) : !Strokes.tried;
   return maskIdxs(c).filter(i => strokes || partShowable(ps[i - 1]));
 };
+/* 部件拼圖（R8，2026-12-07）：第一層 2 塊以上、而且有教育部筆畫可以切出每一塊（strokeMaskOf）的字才出；筆畫還沒試過時先當作載得到 */
+const puzzleSkip = c => { const r = Parts.read(c, {from: 1}), ps = r && r.layer === 1 ? r.parts : null; return !ps || ps.length < 2 || (Strokes.tried && !strokeMaskOf(c)); };
 const R6_MAX_PARTS = 5;   /* 聽音選部件：部件超過 5 個的字不出（要選的部件太多，選項會擠不下；2026-10-31 課本生字有 36 個） */
 /* 評量目標能力表（B12，2026-10-31）：每個目標的特性只在這裡宣告，其他程式（設定畫面、玩法、提示、備課分析）都讀這張表，不再各自寫「if 目標是 R5 或 R6」。
    新增評量目標時在這裡加一列。欄位：
@@ -122,6 +124,9 @@ const GOAL_CAPS = {
   R6: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => !partsOf(c) || partsOf(c).length > R6_MAX_PARTS || !pickShowable(c),
        hintUnfit: {parts:"答案就是部件"}},
   R7: {},
+  /* 部件拼圖（2026-12-07 維護者提出）：聽音，把對的部件拖進字格裡對的位置；選項和聽音補部件一樣用第一層＋甲乙干擾部件；先只開放練習 */
+  R8: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => puzzleSkip(c),
+       hintUnfit: {parts:"答案就是部件"}},
   W1: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
   W2: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
   W3: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !partsOf(c)}
@@ -150,6 +155,7 @@ const GOALS = [
   {id:"R4", group:"識字", name:"部件重組",  what:"看拆開的部件，選出組成的字", img:"img/goal-4-1.jpg"},
   {id:"R5", group:"識字", name:"聽音補部件", what:"聽音，畫面上的字被遮住一塊部件，選出被遮的部件（4 選 1）"},
   {id:"R6", group:"識字", name:"聽音選部件", what:"聽音，從一堆部件中選出這個字的全部部件，再按「送出」（複選）"},
+  {id:"R8", group:"識字", name:"部件拼圖", what:"聽音，把對的部件拖進字格裡對的位置（點部件再點格子也可以）"},
   {id:"R7", group:"識字", name:"看句子選字", what:"看句子，選出適合的字；「念句子」放在提示", off:"準備中"},
   /* 寫字組第 1 版（E3，2026-11-10）：大螢幕出題、學生寫在紙上，老師自己改；不留成績、不記紀錄（writing.js；規則見 docs/plans/writing-discussion.md） */
   {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，在紙上寫出國字（螢幕出題，不留成績）"},
@@ -476,7 +482,7 @@ function current(){
   const noHelp = flu || formal;
   return {
     formal, flu, noHelp,
-    choices: state.goal === "R6" ? "parts" : state.goal === "R5" ? "4" : formal || flu ? settings.choices : playNow() === "bingo" ? "bingo" : state.pChoices,   /* 聽音選部件的選項數由部件數決定 */
+    choices: state.goal === "R6" || state.goal === "R8" ? "parts" : state.goal === "R5" ? "4" : formal || flu ? settings.choices : playNow() === "bingo" ? "bingo" : state.pChoices,   /* 聽音選部件的選項數由部件數決定 */
     hints: noHelp ? [] : fitHints(state.goal, HINT_ORDER.filter(h => state.pHints.has(h))),
     rule: noHelp ? null : state.pRule
   };

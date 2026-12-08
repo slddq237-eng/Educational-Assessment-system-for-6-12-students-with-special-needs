@@ -173,6 +173,16 @@ function makeFillOptions(c, k, idx){
   const pickSrc = p => own.get(p) || (l => l[Math.floor(Math.random() * l.length)])(srcs(p));
   return shuffle([{ch: ans, type:"答案", ...(sp ? {src: [c, idx - 1]} : {})}, ...pool.map(ch => ({ch, type:"選到干擾部件", ...(sp ? {src: pickSrc(ch)} : {})}))]);
 }
+/* 部件拼圖（R8，2026-12-07 維護者提出）的部件卡：答案＝這個字第一層的每一塊（從這個字切，slot＝它在第幾格）；
+   干擾部件和聽音補部件一樣（2026-12-07 維護者決定）：每一格各照 makeFillOptions 找甲、乙，輪流各取一個，共 PUZZLE_DIS 個（不重複、看起來一樣的也不重複） */
+const PUZZLE_DIS = 3;
+function makePuzzleOptions(c, k){
+  const ps = Parts.read(c, {from: 1}).parts, sp = G && G.useStrokes ? strokeMaskOf(c) : null;
+  const per = ps.map((_, i) => makeFillOptions(c, k, i + 1).filter(o => o.type !== "答案"));
+  const pool = [], seen = new Set(ps.map(partKey));
+  for(let r = 0; pool.length < PUZZLE_DIS && r < 3; r++) for(const l of per){ const o = l[r]; if(o && pool.length < PUZZLE_DIS && !seen.has(partKey(o.ch))){ seen.add(partKey(o.ch)); pool.push(o); } }
+  return shuffle([...ps.map((ch, i) => ({ch, type:"答案", slot:i, ...(sp ? {src:[c, i]} : {})})), ...pool]);
+}
 /* 聽音補部件的干擾部件依遮的位置找（2026-11-21 維護者提出，設計見 docs/design/parts-layers.md「部件選項池」；一題的選項從頭到尾怎麼產生見 docs/design/fill-part-options.md）：回傳先試的部件 [{p, from}]，
    甲＝同部件形近：別的課本字第一層塊數、結構一樣，只有被遮的那塊不同（清遮氵 → 晴的日、精的米），學生選了會拼成一個真的字；
      順序：這個字的形近字 → 同一課的字 → 其他課本字（各自打亂）。
@@ -487,7 +497,7 @@ function startSession(){
     /* 主題（設定第 4 步學生點的，""＝不用主題）、要不要給貼紙；遊戲玩法（3-3 打怪獸：solo 自己打、coop 合作，""＝不玩） */
     theme: state.theme || "", rewards: useRewards(), game: "",
     /* 選項加注音（3-4）：只在練習，第 4 步決定；正式評量一律不加 */
-    bpmf: state.kind !== "formal" && !!settings.practiceBpmf && state.goal !== "R6" && state.goal !== "R5",   /* 聽音選部件、聽音補部件的選項是部件，不加注音 */
+    bpmf: state.kind !== "formal" && !!settings.practiceBpmf && !goalCaps().partsAnswer,   /* 聽音選部件、聽音補部件、部件拼圖的選項是部件，不加注音 */
     /* 報讀提示：練習看第 4 步，正式評量看評量設定；部件重組（4-1）沒有題目讀音，報讀會念出答案，所以一律不開 */
     read: state.goal !== "R4" && state.kind !== "formal" && settings.practiceRead !== false,   /* 正式評量不報讀（A3-10） */
     tally: Object.fromEntries(list.map(k => [k, {n:0, first:0, passed:0, secs:[], wrong:0}])),
@@ -638,7 +648,7 @@ function bingoBoard(kid){
    老師專區錯誤類型的「亂猜會佔」也用它替舊紀錄的每個選項重新分類，那時用 goal 傳入紀錄當時的評量目標 */
 function optType(c, x, k, goal = G && G.goal){
   if(goal === "R6") return (partsOf(c) || []).includes(x) ? "答案" : "干擾部件";   /* 聽音選部件：選項是部件，只分答案和干擾部件 */
-  if(goal === "R5") return ((Parts.read(c, {from: 1}) || {parts: []}).parts).includes(x) ? "答案" : "選到干擾部件";   /* 聽音補部件：同上（紀錄實際用 makeFillOptions 的 type） */
+  if(goal === "R5" || goal === "R8") return ((Parts.read(c, {from: 1}) || {parts: []}).parts).includes(x) ? "答案" : "選到干擾部件";   /* 聽音補部件：同上（紀錄實際用 makeFillOptions 的 type） */
   const b = splitKey(k)[0], [sound = "", shape = ""] = confOf(c, b) || [];
   if(x === c) return "答案";
   if(goal === "R4"){   /* 部件重組：沒有唸題目，只分形近、同部件 */
@@ -707,12 +717,15 @@ function newItem(it){
   const regroup = G.goal === "R4";   /* 目標 4-1 部件重組：看部件選字，不唸題目 */
   const pickParts = G.goal === "R6";   /* 聽音選部件：聽音，選出全部部件（複選），按「送出」才算作答 */
   const fillPart = G.goal === "R5";    /* 聽音補部件：聽音，畫面上的字被遮住一塊部件，4 選 1 */
+  const puzzle = G.goal === "R8";      /* 部件拼圖：聽音，把部件拖進字格裡對的位置（點部件再點格子也可以） */
   const maskAt = fillPart ? (() => { const l = G.useStrokes && strokeMaskOf(it.c) ? maskIdxs(it.c) : fillIdxs(it.c); return l[Math.floor(Math.random() * l.length)]; })() : 0;
   lapTime(it.kid);   /* 把上一題到現在的時間記給上一位學生（結果卡片的「這次玩了多久」，多位學生輪流時每人各自算） */
-  G.cur = {it, b, board, opts: board ? board.cells.map(ch => ({ch, type: optType(it.c, ch, it.k)})) : pickParts ? makePartsPickOptions(it.c, it.k) : fillPart ? makeFillOptions(it.c, it.k, maskAt) : (regroup ? makePartsOptions : makeOptions)(it.c, it.k, G.choices),
+  G.cur = {it, b, board, opts: board ? board.cells.map(ch => ({ch, type: optType(it.c, ch, it.k)})) : pickParts ? makePartsPickOptions(it.c, it.k) : puzzle ? makePuzzleOptions(it.c, it.k) : fillPart ? makeFillOptions(it.c, it.k, maskAt) : (regroup ? makePartsOptions : makeOptions)(it.c, it.k, G.choices),
            maskAt,
            wrong:0, firstPick:null, firstSec:null, shown:[], hintPos:0, teacher:0, reads:new Set(), t0:null, tShown:performance.now(), done:false,
-           sel:[], locked:new Set()};   /* 聽音選部件：sel＝正在選的卡（第幾張）、locked＝已經確定對的卡 */
+           sel:[], locked:new Set(),   /* 聽音選部件：sel＝正在選的卡（第幾張）、locked＝已經確定對的卡 */
+           /* 部件拼圖：ans＝每一格的答案部件（第一層）、filled＝哪幾格放好了、first＝每一格第一次放的部件、log＝每一次放（部件→第幾格，錯的加 ✗）、sel＝點選模式選到的卡 */
+           pz: puzzle ? {ans: Parts.read(it.c, {from: 1}).parts, filled: [], first: {}, log: [], sel: null} : null};
   drawBar(it);
   const split = G.answer === "splitturn" && G.kids.length > 1;   /* 分區輪流：每區只有螢幕的 1/2～1/3 寬，選項一律 2 欄 */
   const nOpts = G.cur.opts.length;
@@ -720,16 +733,17 @@ function newItem(it){
   const stampOf = i => `<span class="stamp2" aria-hidden="true">${Rewards.avatarHtml(board.by[i] || it.kid)}</span>`;   /* 共用一張卡時，每一格蓋答對那位學生的頭像 */
   const cellClass = i => !board ? "" : board.marks.has(i) ? ` marked${[...board.done].some(L => board.lines[L].includes(i)) ? " win" : ""}` : "";
   const stageHtml = `<div class="stage">
-      <div class="prompt${pickParts ? " pick" : ""}${fillPart ? " fill" : ""}">
+      <div class="prompt${pickParts ? " pick" : ""}${fillPart ? " fill" : ""}${puzzle ? " puzzle" : ""}">
         ${fillPart ? maskedCharHtml(it.c, maskAt) : ""}
+        ${puzzle ? puzzleBoardHtml(it.c) : ""}
         ${regroup ? `<div class="pieces big" aria-label="拆開的部件">${regroupHtml(it.c)}</div>
         <span class="note" style="margin:0">這些部件組成哪一個字？${regroupStrokes(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}</span>`
         : `<button class="speaker"${speakerStyle()} id="speaker" aria-label="再聽一次">${speakerSvg()}</button>
-        <span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」${G.cur.opts.some(o => o.src) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : fillPart ? `聽聽看，被遮住的是哪一個部件？${G.useStrokes && strokeMaskOf(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : "聽聽看，是哪一個字？"}</span>
+        <span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」${G.cur.opts.some(o => o.src) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : fillPart ? `聽聽看，被遮住的是哪一個部件？${G.useStrokes && strokeMaskOf(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : puzzle ? `聽聽看，把部件拖進字格裡對的位置（點部件再點格子也可以）<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : "聽聽看，是哪一個字？"}</span>
         ${pickParts ? `<div class="submitrow"><button class="submit" id="submitParts" disabled>送出</button><span class="note" id="pickNote" style="margin:0" aria-live="polite"></span></div>` : ""}`}
         <div class="hintbox" id="hintbox" aria-live="polite"></div>
       </div>
-      <div class="optsbox"><div class="opts ${board ? "bingo" : ""}" style="--cols:${cols};--rows:${rows}">
+      <div class="optsbox"><div class="opts ${board ? "bingo" : ""}${puzzle ? " pzopts" : ""}" style="--cols:${cols};--rows:${rows}">
         ${G.cur.opts.map((o, i) => `<button class="opt-big${cellClass(i)}${G.bpmf ? " bpmf" : ""}" data-i="${i}" ${board && board.marks.has(i) ? "disabled" : ""}><span class="och">${o.src ? partSvgHtml(o.src, o.ch) : esc(G.bpmf ? Bpmf.char(o.ch, b) : o.ch)}</span>${board && board.marks.has(i) ? stampOf(i) : ""}</button>`).join("")}
       </div></div>
     </div>`;
@@ -748,7 +762,8 @@ function newItem(it){
     ${G.mode === "flu" || TABLET ? "" : `<div class="tbar" data-side="${settings.hintSide === "left" ? "left" : "right"}"><span>老師提示紀錄</span>${TEACHER_BTNS.map(([lv, t]) => `<button class="chip" data-t="${lv}">${t}</button>`).join("")}</div>`}`;
   fitOpts(); fitPrompt();
   if(pickParts){ fitPickGrid(); requestAnimationFrame(fitPickGrid); }
-  $("#pBody").querySelectorAll(".opt-big").forEach(btn => btn.onclick = () => pickParts ? togglePart(+btn.dataset.i, btn) : pick(+btn.dataset.i, btn));
+  if(puzzle) puzzleBind();
+  else $("#pBody").querySelectorAll(".opt-big").forEach(btn => btn.onclick = () => pickParts ? togglePart(+btn.dataset.i, btn) : pick(+btn.dataset.i, btn));
   if(pickParts) $("#submitParts").onclick = submitParts;
   if(!regroup) $("#speaker").onclick = () => speak(promptOf(it));
   $("#pBody").querySelectorAll("[data-t]").forEach(btn => btn.onclick = () => {
@@ -845,6 +860,108 @@ function submitParts(){
   if(act === "reveal") reveal();
 }
 
+/* 部件拼圖（R8，2026-12-07 維護者提出；設計見 docs/design/parts-puzzle.md）
+   字格：照教育部筆畫，第一層每一塊部件的位置畫一個虛線框（框＝那幾筆的外框）；放對了那幾筆就出現在框裡（照原本在字裡的位置、大小，每塊不同顏色），
+   全部放好後變成單色的完整字。框重疊（包圍字）時，小的框在上面，拖到裡面那塊的位置就是放進小框。
+   操作：拖拉部件卡到框裡；或點部件卡（框起來）再點框（動作控制比較弱、拖不準的學生也能作答）。
+   放錯（干擾部件，或對的部件放到別的框）：卡片搖一下彈回；干擾部件打叉、不能再用；答錯規則照現有的（提示、顯示答案）。只開放練習，一律有回饋。
+   紀錄（endItem）：answerSet＝每一格的答案部件、placeFirst＝每一格第一次放的部件（沒放過空白）、dropLog＝每一次放的順序（部件→第幾格，錯的加 ✗）；
+   第一次放錯就記在 firstPick（錯誤類型「放錯位置」或「選到干擾部件」），全部放對前沒有錯過才算第一次就對 */
+const PZ_PAD = 10, PZ_INSET = 7;
+const PZ_TINT = ["#eef5fc", "#fdf8e6", "#eef8f0"];   /* 字形尺的淡藍、淡黃、淡綠（同 shared/ruler-cell.js 的 TINT，生字簿、考卷看到的顏色） */
+/* 每一格的範圍（教育部筆畫座標 0～512）：2026-12-07 起優先用字形尺的分區（shared/ruler.js 的 RULER，經 RulerCell.blocks；生字簿、寫字考卷同一種分法，維護者決定），
+   要字形尺有這個字、分區塊數＝第一層部件數，而且每一塊部件的中心都在對應的分區裡（順序對得上）；不然用那幾筆的外框（原本的做法） */
+function puzzleRects(c, sp){
+  const bx = sp.p.map(d => Strokes.box(d));
+  const bl = typeof RULER !== "undefined" && RULER[c] && typeof RulerCell !== "undefined" ? RulerCell.blocks(c, true) : null;
+  const fits = bl && bl.length === bx.length && bx.every(([x0, y0, x1, y1], i) => { const [l, t, w, h] = bl[i], cx = (x0 + x1) / 1024, cy = (y0 + y1) / 1024; return cx >= l && cx <= l + w && cy >= t && cy <= t + h; });
+  if(fits) return {ruler: true, rects: bl.map(([l, t, w, h], i) => ({i, x0: l * 512 + PZ_INSET, y0: t * 512 + PZ_INSET, x1: (l + w) * 512 - PZ_INSET, y1: (t + h) * 512 - PZ_INSET}))};
+  return {ruler: false, rects: bx.map(([x0, y0, x1, y1], i) => ({i, x0: x0 - PZ_PAD, y0: y0 - PZ_PAD, x1: x1 + PZ_PAD, y1: y1 + PZ_PAD}))};
+}
+function puzzleBoardHtml(c){
+  const sp = strokeMaskOf(c); if(!sp) return "";
+  const {ruler, rects} = puzzleRects(c, sp);
+  rects.sort((u, v) => (v.x1 - v.x0) * (v.y1 - v.y0) - (u.x1 - u.x0) * (u.y1 - u.y0));   /* 大的先畫，小的（包圍字裡面那一塊）在上面 */
+  return `<div class="pzboard${ruler ? " ruler" : ""}" role="group" aria-label="字格：把部件放到對的位置"><svg class="pzsvg" viewBox="0 0 512 512">
+    ${ruler ? "" : `<path class="pzguide" d="M256 0V512M0 256H512"/>`}
+    ${rects.map(r => `<rect class="pzslot" data-s="${r.i}" x="${r.x0}" y="${r.y0}" width="${r.x1 - r.x0}" height="${r.y1 - r.y0}" rx="14"${ruler ? ` style="--tint:${PZ_TINT[r.i % PZ_TINT.length]}"` : ""} role="button" aria-label="第 ${r.i + 1} 格"/>`).join("")}
+    ${sp.p.map((d, i) => `<path class="pzpart" data-s="${i}" d="${d}" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"/>`).join("")}
+  </svg></div>`;
+}
+const pzRoot = () => $("#pBody .zone.on") || $("#pBody");
+const pzCard = i => pzRoot().querySelector(`.opt-big[data-i="${i}"]`);
+function puzzleBind(){
+  const root = pzRoot();
+  root.querySelectorAll(".opt-big").forEach(btn => btn.onpointerdown = e => puzzleDown(e, btn));
+  root.querySelectorAll(".pzslot").forEach(r => r.onclick = () => { const cur = G.cur; if(cur && cur.pz && cur.pz.sel !== null) puzzleDrop(cur.pz.sel, +r.dataset.s); });
+}
+function puzzleSelect(i){
+  const cur = G.cur, was = cur.pz.sel;
+  if(was !== null){ const b = pzCard(was); if(b){ b.classList.remove("sel"); b.setAttribute("aria-pressed", "false"); } }
+  cur.pz.sel = was === i ? null : i;
+  if(cur.pz.sel !== null){ const b = pzCard(i); b.classList.add("sel"); b.setAttribute("aria-pressed", "true"); }
+  pzRoot().querySelector(".pzboard")?.classList.toggle("picking", cur.pz.sel !== null);
+  sfx.tap(cur.pz.sel !== null);
+}
+/* 拖拉：按下去移動超過 8px 才算拖（不然當作點一下）；拖的時候卡片的筆畫跟著手指走，放開時看底下是哪一格 */
+function puzzleDown(e, btn){
+  const cur = G.cur; if(!cur || cur.done || btn.disabled) return;
+  e.preventDefault();
+  const i = +btn.dataset.i, sx = e.clientX, sy = e.clientY, src = btn.querySelector(".och").getBoundingClientRect();
+  let ghost = null;
+  const move = ev => {
+    if(!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8){
+      ghost = document.createElement("div"); ghost.className = "pzghost"; ghost.innerHTML = btn.querySelector(".och").innerHTML;
+      ghost.style.width = src.width + "px"; ghost.style.height = src.height + "px"; document.body.appendChild(ghost); btn.classList.add("lifted");
+    }
+    if(ghost) ghost.style.transform = `translate(${ev.clientX - src.width / 2}px,${ev.clientY - src.height / 2}px)`;
+  };
+  const up = ev => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    if(!ghost){ if(ev.type === "pointerup") puzzleSelect(i); return; }
+    const hit = ev.type === "pointerup" && document.elementsFromPoint(ev.clientX, ev.clientY).find(el => el.classList && el.classList.contains("pzslot") && pzRoot().contains(el));
+    const ok = hit ? puzzleDrop(i, +hit.dataset.s) : false;
+    btn.classList.remove("lifted");
+    if(ok){ ghost.remove(); return; }
+    /* 沒放對：飛回原本的卡片再消失 */
+    const back = btn.querySelector(".och").getBoundingClientRect();
+    ghost.style.transition = "transform .3s ease-in"; ghost.style.transform = `translate(${back.left}px,${back.top}px)`;
+    setTimeout(() => ghost.remove(), 320);
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+}
+/* 把第 i 張卡放進第 s 格；放對回傳 true */
+function puzzleDrop(i, s){
+  const cur = G.cur; if(!cur || cur.done || !cur.pz) return false;
+  const o = cur.opts[i], btn = pzCard(i), pz = cur.pz;
+  if(!o || !btn || btn.disabled || pz.filled[s]) return false;
+  const sec = Math.round((performance.now() - (cur.t0 || cur.tShown)) / 100) / 10;
+  if(!(s in pz.first)) pz.first[s] = o.ch;
+  const ok = o.type === "答案" && partKey(o.ch) === partKey(pz.ans[s]);
+  pz.log.push(`${o.ch}→${s + 1}${ok ? "" : "✗"}`);
+  if(pz.sel !== null) puzzleSelect(pz.sel);   /* 取消點選 */
+  if(ok){
+    pz.filled[s] = true;
+    pzRoot().querySelector(`.pzpart[data-s="${s}"]`)?.classList.add("on");
+    pzRoot().querySelector(`.pzslot[data-s="${s}"]`)?.classList.add("filled");
+    btn.disabled = true; btn.classList.add("used");
+    if(pz.ans.every((_, j) => pz.filled[j])){
+      if(cur.firstPick === null){ cur.firstPick = {ch: pz.ans.join(""), type: "答案"}; cur.firstSec = sec; }
+      sfx.right(); endItem(true, sec);
+    } else sfx.tap(true);
+    return true;
+  }
+  cur.wrong++;
+  if(cur.firstPick === null){ cur.firstPick = {ch: o.ch, type: o.type === "答案" ? "放錯位置" : "選到干擾部件"}; cur.firstSec = sec; }
+  sfx.wrong();
+  btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake", "fx");
+  if(o.type !== "答案"){ btn.classList.add("wrong"); btn.disabled = true; }
+  const act = G.per[cur.it.kid].rule[cur.wrong - 1] || "free";
+  if(act === "next") showNextHint();
+  if(act === "reveal") reveal();
+  return false;
+}
+
 /* 賓果卡蓋章、檢查有沒有新的連線 */
 function bingoMark(i){
   const B = G.cur.board;
@@ -885,6 +1002,12 @@ function reveal(){
     speak(promptOf(cur.it));
     return endItem(false, null, true);
   }
+  if(G.goal === "R8" && cur.pz){   /* 部件拼圖：還沒放的格子直接把部件畫出來，答案的卡框起來 */
+    pzRoot().querySelectorAll(".pzpart").forEach(p => p.classList.add("on", "shown"));
+    cur.opts.forEach((o, i) => { if(o.type === "答案"){ const b = pzCard(i); if(b && !b.disabled) b.classList.add("show"); } });
+    speak(promptOf(cur.it));
+    return endItem(false, null, true);
+  }
   const i = cur.opts.findIndex(o => o.type === "答案");
   const btn = $(`#pBody .opt-big[data-i="${i}"]`); if(btn) btn.classList.add("show");
   speak(promptOf(cur.it));
@@ -892,12 +1015,15 @@ function reveal(){
 }
 
 /* 部件題答對：R4、R6 跳出生字卡，R5 揭開遮擋；停 2 秒，只在練習的正確率模式（規則見 literacy-play.md「部件題答對跳出正確的生字」） */
-const CHARPOP_GOALS = ["R4", "R5", "R6"], CHARPOP_MS = 2000;
+const CHARPOP_GOALS = ["R4", "R5", "R6", "R8"], CHARPOP_MS = 2000;
 function charPop(c){
   if(!CHARPOP_GOALS.includes(G.goal) || G.kind === "formal" || G.mode === "flu") return false;
   const pr = $("#pBody .zone.on .prompt") || $("#pBody .prompt"); if(!pr) return false;
   const mc = G.goal === "R5" && pr.querySelector(".maskedchar");
   if(mc){ mc.classList.add("revealed"); mc.setAttribute("aria-label", `答對了，是「${c}」`); return true; }
+  /* 部件拼圖：字格裡已經拼好了，各塊的顏色變成單色的完整字（2026-12-07） */
+  const pzb = G.goal === "R8" && pr.querySelector(".pzboard");
+  if(pzb){ pzb.classList.add("done"); pzb.setAttribute("aria-label", `答對了，是「${c}」`); return true; }
   /* 字卡蓋在題目欄上；分區輪流、上下排（手機、平板直放）的題目欄太矮，蓋住整個作答區 */
   const st = pr.parentElement, box = pr.closest(".zones") || getComputedStyle(st).gridTemplateColumns.split(" ").length < 2 ? st : pr, w = box.offsetWidth, h = box.offsetHeight;
   const el = document.createElement("div");
@@ -971,6 +1097,8 @@ function endItem(passed, correctSec, revealed){
     /* 聽音選部件（R6，2026-10-31）：這題的答案部件、最後送出的選擇（部件，空格分開，重複照寫）、答案部件取自第幾層（部件資料之後會改，所以記當時的） */
     /* 聽音補部件（R5，2026-10-31）：被遮的部件記在 answerSet、取自第 1 層，另記被遮的是第幾塊、字的結構（結構之後老師會改，所以記當時的） */
     ...(G.goal === "R5" ? {answerSet: cur.opts.find(o => o.type === "答案").ch, partsLayer: 1, maskIdx: cur.maskAt, maskStruct: Parts.struct(it.c)} : {}),
+    /* 部件拼圖（R8，2026-12-07）：每一格的答案部件（第一層，照格子順序）、每一格第一次放的部件、每一次放的順序（只加新欄位，A8 第 24 點） */
+    ...(G.goal === "R8" && cur.pz ? {answerSet: cur.pz.ans.join(" "), partsLayer: 1, placeFirst: cur.pz.ans.map((_, s) => cur.pz.first[s] || "").join(" "), dropLog: cur.pz.log.join(" ")} : {}),
     ...(G.goal === "R6" ? {answerSet: answerParts().join(" "), pickSet: (cur.final || [...cur.locked, ...cur.sel]).map(i => cur.opts[i].ch).join(" "), partsLayer: (Parts.read(it.c, {from: 2}) || {}).layer || ""} : {}),
     ...G.ws[it.k]   /* 只考有教的字：ws＝第幾組（""＝整課，"p"＝練習自己點的）、wsChars＝這課考的字、wsAll＝整課幾個字 */
   };

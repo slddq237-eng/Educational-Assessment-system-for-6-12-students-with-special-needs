@@ -15,7 +15,7 @@
 | 整理（重構）程式 | `code/refactor.md`（規則與進度清單）、`code/architecture.md` |
 | 查或改「哪個評量目標能搭配哪些玩法、作答方式、練習或正式」 | `design/goal-compat.md`（相容表）；規則在 `data.js` 的 `GOAL_CAPS` |
 | 改設定畫面、選項之間的限制（玩法、作答方式、主題、題數） | `code/setup-flow-audit.md`（2026-10-26 全面檢查：每兩個選項怎麼互相限制、哪些悄悄改掉）、`design/game-design.md` 第 2 節 |
-| 改識字評量的功能、畫面、玩法 | `design/literacy-design.md`；賓果整合、增強系統、部件重組讀 `design/literacy-play.md`；`plans/roadmap.md`（確認屬於哪個階段） |
+| 改識字評量的功能、畫面、玩法 | `design/literacy-design.md`；賓果整合、增強系統、部件重組讀 `design/literacy-play.md`；部件拼圖（R8）讀 `design/parts-puzzle.md`；`plans/roadmap.md`（確認屬於哪個階段） |
 | 改部件的拆法、各功能讀哪一層部件、部件相關新玩法（聽音選部件、聽音補部件、看部件寫字） | `design/parts-layers.md`（部件三層設計，2026-10-31 討論稿；部件改用筆畫切分、教育部授權讀 `design/parts-strokes.md`；資料檔、`Parts` 入口、實作順序在 `design/parts-layers-impl.md`）、`materials/materials.md`「部件資料的狀況」；新玩法舊設計讀 `design/literacy-play.md`；聽音補部件的選項怎麼產生讀 `design/fill-part-options.md` |
 | 改貼紙、扭蛋、星等、進化、設定步驟、玩法設定表 | `design/game-design.md` |
 | 改學生名單（代號、新增、封存、刪除、重置貼紙） | `design/kid-roster.md`、`design/records.md` |
@@ -48,6 +48,7 @@
 | `plans/roadmap-plans.md` | 還沒做的計畫細節：E9～E11、平台首頁規劃、多人合作破關遊戲、老師學習單生成器、網站瀏覽量統計（2026-10-24 從 `plans/roadmap.md` 拆出） | 3-3 的「平台首頁規劃」「多人合作破關遊戲」 |
 | `design/literacy-design.md` | 識字評量已定案的設計（評量目標、正式評量與練習、提示、評量時機、畫面）、待決的設計問題 | 3 |
 | `design/literacy-play.md` | 賓果整合與增強系統、部件重組（2026-10-24 從 `design/literacy-design.md` 拆出） | 3-1、3-3 的「目標 4-1」 |
+| `design/parts-puzzle.md` | 部件拼圖（R8，2026-12-07 新增）：玩法、部件卡、放錯怎麼辦、紀錄 | （新） |
 | `design/game-design.md` | 遊戲與獎勵：貼紙代號、星等、扭蛋、進化、設定步驟與玩法設定表（2026-10-24 新增） | （新） |
 | `design/analysis-design.md` | 老師專區（分析）、研究方法分層、學扶前後測、分析教學、備課分析 | 3-2、3-4、3-3 的「學扶前後測」「分析教學」 |
 | `design/parts-layers.md` | 部件三層設計：第一～三層定義、六個功能各從哪層讀、聽音選部件／聽音補部件／看部件寫字、遮蔽做法、實作順序、待決、無編碼部件的代號草案（第 7 節，2026-11-05）（2026-10-31 新增，討論稿） | （新） |

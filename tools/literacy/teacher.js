@@ -339,7 +339,8 @@ function confusedChars(rs){
 const PART_MIN = 5;
 const countOf = a => { const m = new Map(); a.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return m; };
 function partTrial(r){
-  if(!isPartsGoal(r) || !r.answerSet || !r.options) return null;
+  /* 部件拼圖（R8，2026-12-07）的紀錄是「每一格放什麼」，和這裡的「選了哪些」不同，先不納入（分析規則之後再定） */
+  if(!isPartsGoal(r) || r.goal === "R8" || !r.answerSet || !r.options) return null;
   const opts = [...r.options], ans = r.goal === "R6" ? r.answerSet.split(" ").filter(Boolean) : [r.answerSet], picked = [...(r.firstPick || "")];
   const ac = countOf(ans), oc = countOf(opts), pc = countOf(picked);
   if(!ans.length || !picked.length || [...ac].some(([p, n]) => (oc.get(p) || 0) < n)) return null;   /* 紀錄對不上（舊資料、手動改過）就不算 */
