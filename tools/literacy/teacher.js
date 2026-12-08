@@ -577,28 +577,29 @@ function renderSimple(){
 function renderTeacher(){
   /* 四個分頁：個人、多位學生（都只看聽音選字）、評量目標比較（一次看一位學生、可選目標，2026-11-11）、進階分析。進階分析裡有兩部分：更多圖表與明細（原本「一位學生」下面的選單）、樞紐分析 */
   if(!ADVANCED_ANALYSIS && T.tab === "pivot") T.tab = "one";   /* 進階分析暫時隱藏（data.js 的 ADVANCED_ANALYSIS，2026-11-11）：以前停在進階分析的老師回到個人 */
-  $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
+  $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],["home","回家作業"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
   renderTabHelp();
   $("#tTabs").querySelectorAll("[data-ttab]").forEach(b => b.onclick = () => { T.tab = b.dataset.ttab; saveT(); renderTeacher(); });
   const withData = kidsWithData();
   if(!kidBy(T.kid) && withData.length) T.kid = withData[0].code;
   const isOne = T.tab === "one" || T.tab === "goal", isAdv = T.tab === "pivot", charts = isAdv && T.adv !== "pivot";
-  const sideTab = isOne || T.tab === "class";   /* 個人、評量目標比較、多位學生：選學生放左側欄 */
+  const sideTab = isOne || T.tab === "class";   /* 回家作業：自己有學生表，不用左側欄 */   /* 個人、評量目標比較、多位學生：選學生放左側欄 */
   $("#tBody").classList.toggle("hasside", sideTab);
   $("#tSide").hidden = !sideTab;
-  $("#tResult").classList.toggle("tflat", T.tab === "class");   /* 多位學生：每個項目各自一張卡片，外層不再包一張大卡片 */
+  $("#tResult").classList.toggle("tflat", T.tab === "class" || T.tab === "home");   /* 多位學生：每個項目各自一張卡片，外層不再包一張大卡片 */
   $("#tMore").hidden = isOne;   /* 個人、評量目標比較：只有上面的簡潔畫面 */
   $("#tAdvTabs").hidden = !isAdv;
   if(isAdv){
     $("#tAdvTabs").innerHTML = chipRow([["charts","更多圖表與明細"],["pivot","樞紐分析（自己決定怎麼分組比較）"]], charts ? "charts" : "pivot", "tadv");
     $("#tAdvTabs").querySelectorAll("[data-tadv]").forEach(b => b.onclick = () => { T.adv = b.dataset.tadv; saveT(); renderTeacher(); });
   }
-  $("#tMenu").parentElement.hidden = T.tab === "class";   /* 多位學生：和個人畫面一樣，不用範圍選單 */
+  $("#tMenu").parentElement.hidden = T.tab === "class" || T.tab === "home";   /* 多位學生：和個人畫面一樣，不用範圍選單 */
   $("#tRangeBox").hidden = isAdv && !charts;   /* 範圍選單：全班和「更多圖表與明細」用，樞紐分析有自己的篩選 */
   renderRangeMenu();
   renderSimple();
   if(isOne) return;
   if(T.tab === "class") renderClass();
+  else if(T.tab === "home") renderHome();
   else if(charts) renderOne();
   else renderPivot();
 }
@@ -627,6 +628,11 @@ const TAB_HELP = {
     "這頁和「個人」一樣只看聽音選字；其他目標到「評量目標比較」，一次看一位學生。",
     "「特別容易搞混」「忘記部件」「被干擾」這類判斷，要統計上顯著（p 值小於 0.05）才寫；沒有達到時，會依情況寫「接近亂猜」「資料不夠」「沒有特定偏向」，不是系統壞了。",
     "組別只存在這台電腦的瀏覽器裡，不會進作答紀錄。"], "class"],
+  home: ["看學生回家用「回家學習單」做練習的狀況：誰有做、做了幾次、答對多少。", [
+    "<b>這裡的資料不算進其他任何頁的統計</b>（個人、多位學生、評量目標比較、進階分析、常錯優先出題都不含）：回家可能有大人幫忙，數字只當作「有沒有練習」的參考，不拿來和課堂成績比。",
+    "<b>正確率</b>＝第一次就點對的比例，算法和其他頁一樣；沒做完就離開的練習不列入。",
+    "點一位學生的名字，下面會列出他每一次回家練習做了哪個目標、哪幾課。",
+    "學生要用印出來的 QR code 掃描作答，做完紀錄送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入，這裡才看得到。"], "home"],
   pivot: ["自己決定怎麼分組比較，做法像 Excel 的樞紐分析表：先選要算的數字（指標），再選怎麼分組（列、欄）。", [
     "不知道怎麼選？先按上方的<b>範例</b>，每個範例都附「這在回答什麼、怎麼看」。",
     "<b>列</b>＝表格每一橫列是一組；<b>欄</b>＝每一直欄是一組（可以不選）；每一格是那一組的數字，小字是用了幾筆紀錄。",
@@ -1365,6 +1371,33 @@ function openCharLog(kid, c){
   $("#cExport").onclick = () => exportRows(cols, rows, `「${c}」學習紀錄`, "#cMsg");
   $("#cMsg").textContent = "";
   openSheet("#charSheet");
+}
+
+/* =========================================================
+   回家作業（2026-12-08）：只看 place＝home 的紀錄（回家學習單，見 homesheet.js），其他頁一律不含（okRec）。
+   上面一張學生總表（有做的排前面，沒做的列在後面），點一位學生看他每一次回家練習
+   ========================================================= */
+const HOME_RANGES = [["7","近 7 天"], ["30","近 30 天"], ["all","全部"]];
+function renderHome(){
+  const box = $("#tResult"), hid = archivedCodes(), range = T.homeRange || "30";
+  const cut = range === "all" ? "" : iso(new Date(Date.now() - (+range) * 864e5));
+  const mine = records.filter(r => isHome(r) && !r.quit && !hid.has(r.kid) && (!cut || dayOf(r) >= cut));
+  const by = groupBy(mine, r => r.kid), acc = rs => { const n = rs.length, ok = rs.filter(r => r.firstCorrect).length; return n ? pct(ok, n) + "%" : "—"; };
+  const rows = kids.filter(k => !hid.has(k.code)).map(k => { const rs = by.get(k.code) || [], ss = sessionsOf(rs);
+    return {k, rs, n:ss.length, last:ss.length ? ss[ss.length - 1].day : ""}; })
+    .sort((a, b) => (b.n > 0) - (a.n > 0) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || a.k.code.localeCompare(b.k.code));
+  const sel = rows.find(x => x.k.code === T.homeKid && x.n);
+  const none = rows.filter(x => !x.n);
+  box.innerHTML = `<div class="row" id="homeRange" style="margin-bottom:10px"><b>看哪段時間：</b>${chipRow(HOME_RANGES, range, "hrange")}</div>
+    <p class="note" style="margin:0 0 10px">回家可能有大人幫忙，這裡的數字不算進其他頁的統計，只當作有沒有在練習的參考。</p>
+    ${mine.length ? `<table class="rec"><thead><tr><th>學生</th><th>回家練習次數</th><th>題數</th><th>正確率</th><th>最近一次</th></tr></thead><tbody>
+      ${rows.filter(x => x.n).map(x => `<tr class="${sel && sel.k.code === x.k.code ? "on" : ""}"><td><button class="linkbtn" data-hkid="${esc(x.k.code)}">${esc(kidLabel(x.k))}</button></td><td>${x.n}</td><td>${x.rs.length}</td><td>${acc(x.rs)}</td><td>${esc(x.last)}</td></tr>`).join("")}
+      </tbody></table>` : `<p class="note">${range === "all" ? "還沒有回家練習的紀錄。" : "這段時間沒有回家練習的紀錄，可以改選「全部」。"}學生用回家學習單做完後，紀錄會送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入。</p>`}
+    ${none.length && mine.length ? `<p class="note" style="margin:10px 0 0"><b>這段時間沒有回家練習：</b>${none.map(x => esc(kidLabel(x.k))).join("、")}</p>` : ""}
+    ${sel ? `<h3 style="margin:16px 0 6px">${esc(kidLabel(sel.k))} 的回家練習</h3><table class="rec"><thead><tr><th>日期</th><th>目標</th><th>課次</th><th>題數</th><th>正確率</th></tr></thead><tbody>
+      ${sessionsOf(sel.rs).reverse().map(s => `<tr><td>${esc(s.day)}</td><td>${esc((GOALS.find(g => g.id === s.rs[0].goal) || {}).name || s.rs[0].goal)}</td><td>${esc([...new Set(s.rs.map(r => lessonLabel(key(r.book, r.lesson))))].join("、"))}</td><td>${s.rs.length}</td><td>${acc(s.rs)}</td></tr>`).join("")}</tbody></table>` : ""}`;
+  box.querySelectorAll("[data-hrange]").forEach(b => b.onclick = () => { T.homeRange = b.dataset.hrange; saveT(); renderHome(); });
+  box.querySelectorAll("[data-hkid]").forEach(b => b.onclick = () => { T.homeKid = T.homeKid === b.dataset.hkid ? "" : b.dataset.hkid; saveT(); renderHome(); });
 }
 
 /* 「老師專區」按鈕在 app.js（按了才下載這個檔和 pivot.js，2026-11-06） */
