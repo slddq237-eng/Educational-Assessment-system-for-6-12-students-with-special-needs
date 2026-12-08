@@ -630,7 +630,7 @@ const TAB_HELP = {
     "組別只存在這台電腦的瀏覽器裡，不會進作答紀錄。"], "class"],
   home: ["看學生回家用「回家學習單」做練習的狀況：誰有做、做了幾次、答對多少。", [
     "<b>這裡的資料不算進其他任何頁的統計</b>（個人、多位學生、評量目標比較、進階分析、常錯優先出題都不含）：回家可能有大人幫忙，數字只當作「有沒有練習」的參考，不拿來和課堂成績比。",
-    "每一天一張卡片（新的在上面）：當天每位學生玩了哪些課（版本課別）、幾次、玩什麼（評量目標）、題數、正確率；<b>同一課的不同目標、不同場會合併成一列，不同課分開列</b>，最右邊是<b>這一課錯最多的 5 個字</b>（第一次沒點對的次數，×2 表示錯了 2 次；沒有答錯寫「全對」）。",
+    "每一天一張卡片（新的在上面）：當天每位學生玩了哪一課（版本課別）、幾點玩、玩什麼（評量目標）、題數、正確率；<b>每一次練習一列</b>，最右邊是<b>這一次答錯的字</b>（第一次沒點對的次數，×2 表示錯了 2 次；沒有答錯寫「全對」）。",
     "<b>正確率</b>＝第一次就點對的比例，算法和其他頁一樣；沒做完就離開的練習不列入。",
     "學生要用印出來的 QR code 掃描作答，做完紀錄送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入，這裡才看得到。"], "home"],
   pivot: ["自己決定怎麼分組比較，做法像 Excel 的樞紐分析表：先選要算的數字（指標），再選怎麼分組（列、欄）。", [
@@ -1376,7 +1376,7 @@ function openCharLog(kid, c){
 /* =========================================================
    回家作業（2026-12-08）：只看 place＝home 的紀錄（回家學習單，見 homesheet.js），其他頁一律不含（okRec）。
    依日期顯示，一個日期一張卡片（新的在上）：當天每位學生玩了幾次、玩什麼（評量目標）、題數、正確率，
-   同一位學生同一課（版本課別）的不同目標、不同場合併成一列，不同課分開列；老師一眼看得到每天的遊玩狀況。上面另列這段時間完全沒玩的學生
+   每一次練習一列（學生、版本課別、時間、玩什麼、題數、正確率、這次答錯的字）；老師一眼看得到每天的遊玩狀況。上面另列這段時間完全沒玩的學生
    ========================================================= */
 const HOME_RANGES = [["7","近 7 天"], ["30","近 30 天"], ["all","全部"]];
 const WEEK = "日一二三四五六";
@@ -1390,17 +1390,17 @@ function renderHome(){
   const days = [...groupBy(mine, dayOf)].sort((a, b) => a[0] < b[0] ? 1 : -1);
   const played = new Set(mine.map(r => r.kid)), none = kids.filter(k => !hid.has(k.code) && !played.has(k.code));
   const card = ([day, rs]) => {
-    /* 一位學生一組；組內「同一課」的不同目標、不同場合併成一列，不同課分開列（2026-12-08） */
+    /* 一位學生一組；組內每一次練習（session）一列，照課別、時間排（2026-12-08） */
+    const hm = at => { const t = new Date(at); return isNaN(t) ? "" : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; };
     const byKid = [...groupBy(rs, r => r.kid)].map(([code, list]) => ({code, list,
-      rows:[...groupBy(list, r => key(r.book, r.lesson))].sort((a, b) => lessonOrder(a[0], b[0])).map(([lk, l]) => ({lk, list:l, n:sessionsOf(l).length,
-        goals:[...groupBy(sessionsOf(l), s => s.rs[0].goal)].map(([g, ss]) => `${esc(gname(g))}${ss.length > 1 ? "×" + ss.length : ""}`).join("、"),
-        /* 這一課錯最多的字：第一次沒點對的次數，同一個字不分目標合併，前 5 個（次數一樣多時照出現順序） */
-        wrong:[...groupBy(l.filter(r => !r.firstCorrect), r => r.char)].map(([c, w]) => [c, w.length]).sort((a, b) => b[1] - a[1]).slice(0, 5)}))}))
+      rows:sessionsOf(list).map(ss => ({lk:key(ss.rs[0].book, ss.rs[0].lesson), at:ss.at, list:ss.rs, goal:gname(ss.rs[0].goal),
+        wrong:[...groupBy(ss.rs.filter(r => !r.firstCorrect), r => r.char)].map(([c, w]) => [c, w.length])}))   /* 這一次第一次沒點對的字，同一個字出現幾次標 ×n */
+        .sort((a, b) => lessonOrder(a.lk, b.lk) || (a.at < b.at ? -1 : 1))}))
       .sort((a, b) => who(a.code).localeCompare(who(b.code), "zh-Hant"));
     const d = new Date(day + "T00:00:00");
     return `<section class="homeday"><h3 style="margin:0 0 8px">${esc(day)}（星期${WEEK[d.getDay()]}）<small style="font-weight:400;color:var(--muted)">　${byKid.length} 位學生、${sessionsOf(rs).length} 次練習、${rs.length} 題、正確率 ${accOf(rs)}</small></h3>
-      <table class="rec"><colgroup><col style="width:11%"><col style="width:17%"><col style="width:7%"><col style="width:21%"><col style="width:7%"><col style="width:10%"><col style="width:27%"></colgroup><thead><tr><th>學生</th><th>版本課別</th><th>次數</th><th>玩了什麼</th><th>題數</th><th>正確率</th><th>錯最多的字（前 5 個）</th></tr></thead><tbody>
-      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${y.n}</td><td>${y.goals}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></section>`;
+      <table class="rec"><colgroup><col style="width:10%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:7%"><col style="width:9%"><col style="width:32%"></colgroup><thead><tr><th>學生</th><th>版本課別</th><th>時間</th><th>玩了什麼</th><th>題數</th><th>正確率</th><th>這次答錯的字</th></tr></thead><tbody>
+      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${hm(y.at)}</td><td>${esc(y.goal)}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></section>`;
   };
   box.innerHTML = `<div class="row" id="homeRange" style="margin-bottom:10px"><b>看哪段時間：</b>${chipRow(HOME_RANGES, range, "hrange")}</div>
     <p class="note" style="margin:0 0 10px">回家可能有大人幫忙，這裡的數字不算進其他頁的統計，只當作有沒有在練習的參考。</p>
