@@ -95,7 +95,7 @@ const saveP = () => store(PIVOT_UI, P);
    ========================================================= */
 function pivotRecords(){
   const hid = archivedCodes();   /* 封存的學生不算進分析（2026-10-31） */
-  let rs = records.filter(r => !r.quit && !hid.has(r.kid) && (P.kind === "both" || r.kind === P.kind)
+  let rs = records.filter(r => okRec(r) && !hid.has(r.kid) && (P.kind === "both" || r.kind === P.kind)
     && (!P.from || dayOf(r) >= P.from) && (!P.to || dayOf(r) <= P.to)
     && (!P.f1 || !P.v1 || DIMS[P.f1][1](r) === P.v1) && (!P.f2 || !P.v2 || DIMS[P.f2][1](r) === P.v2));
   /* 每位學生每個字只算第一次作答（例如看教學前的起點） */
@@ -128,7 +128,7 @@ const opt = (list, cur, blank) => (blank ? `<option value="">${blank}</option>` 
 function renderPivot(){
   const dims = dimList().map(([k, d]) => [k, d[0]]);
   if(!DIMS[P.row] || (P.row === "freq" && !hasFreq())) P.row = "prepost";
-  const base = records.filter(r => !r.quit);
+  const base = records.filter(okRec);
   const valuesOf = f => f ? orderValues(f, new Set(base.map(DIMS[f][1]))).map(v => [v, v]) : [];
   const saved = load(PIVOT_SAVED, []);
   const ex = PIVOT_EXAMPLES.find(e => e.id === P.ex);

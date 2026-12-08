@@ -64,7 +64,7 @@ function prevGap(r){
   if(prevCacheLen !== records.length){
     prevCache = new Map(); prevCacheLen = records.length;
     const by = new Map();
-    for(const x of records) if(!x.quit){ const k = x.kid + "|" + x.char; if(!by.has(k)) by.set(k, []); by.get(k).push(x); }
+    for(const x of records) if(okRec(x)){ const k = x.kid + "|" + x.char; if(!by.has(k)) by.set(k, []); by.get(k).push(x); }
     for(const list of by.values()){
       list.sort((a, b) => a.at < b.at ? -1 : 1);
       list.forEach((x, i) => prevCache.set(x, i ? daysBetween(dayOf(list[i-1]), dayOf(x)) : null));
@@ -89,7 +89,7 @@ function gapBucket(r, type){
 /* 依選單篩出這次要分析的紀錄（kidFilter＝false 時不篩學生，全班總表用） */
 function filtered(kidFilter = true){
   const [a, b] = rangeDates(), hid = archivedCodes();   /* 封存的學生不算進分析，全班統計也一樣（2026-10-31） */
-  return records.filter(r => !r.quit && !hid.has(r.kid)
+  return records.filter(r => okRec(r) && !hid.has(r.kid)
     && (!kidFilter || r.kid === T.kid)
     && (T.kind === "both" || r.kind === T.kind)
     && (!T.goal || r.goal === T.goal)
@@ -118,7 +118,7 @@ const unitN = m => m === "flu" ? "回合" : "題";
    16. 老師專區：選單畫面
    ========================================================= */
 /* 一排可以點選的小按鈕（chipRow）在 data.js：設定畫面也會用到，平板不載入這個檔案（2026-10-24） */
-function kidsWithData(){ const have = new Set(records.filter(r => !r.quit).map(r => r.kid)); return kids.filter(k => have.has(k.code)); }
+function kidsWithData(){ const have = new Set(records.filter(okRec).map(r => r.kid)); return kids.filter(k => have.has(k.code)); }
 
 
 /* =========================================================
@@ -156,7 +156,7 @@ function strataUpper(strata, x){   /* strata＝每題 [N, K, n]；x＝實際選�
   return Math.min(1, d.slice(Math.max(0, x)).reduce((a, b) => a + b, 0));
 }
 const fmtP = p => p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`;
-const okRec = r => !r.quit;
+const okRec = r => !r.quit && !isHome(r);   /* 回家作業不算進統計（2026-12-08，isHome 見 data.js） */
 const r1 = x => Math.round(x * 10) / 10;   /* 四捨五入到小數 1 位，避免出現 3.9000000000000004 */
 const median = a => { if(!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2 * 10) / 10; };
 const secList = rs => rs.filter(r => r.passed && typeof r.correctSec === "number").map(r => r.correctSec);
@@ -642,8 +642,8 @@ function renderTabHelp(){
 
 /* 範圍選單（一位學生、全班總表共用） */
 function renderRangeMenu(){
-  const books = [...new Set(records.map(r => r.book))].filter(b => BOOKS[b]).sort((a, b) => BOOK_ORDER.indexOf(a) - BOOK_ORDER.indexOf(b));
-  const goals = [...new Set(records.map(r => r.goal))].sort();
+  const books = [...new Set(records.filter(okRec).map(r => r.book))].filter(b => BOOKS[b]).sort((a, b) => BOOK_ORDER.indexOf(a) - BOOK_ORDER.indexOf(b));
+  const goals = [...new Set(records.filter(okRec).map(r => r.goal))].sort();
   if(T.book && !BOOKS[T.book]){ T.book = ""; T.lesson = ""; }   /* 存著的課本已經不在資料裡（改代號、拿掉）：回到全部課本，不然整頁會壞（2026-11-06 健檢） */
   $("#tRange").innerHTML = `
     <div class="trow"><span class="tl">日期</span>${chipRow(RANGES, T.range, "trange")}
@@ -1350,7 +1350,7 @@ function renderClass(){
    20. 逐字學習紀錄（任何畫面點一個字）
    ========================================================= */
 function openCharLog(kid, c){
-  const k = kidBy(kid), list = records.filter(r => r.kid === kid && r.char === c).sort((a, b) => a.at < b.at ? -1 : 1);
+  const k = kidBy(kid), list = records.filter(r => okRec(r) && r.kid === kid && r.char === c).sort((a, b) => a.at < b.at ? -1 : 1);
   const valid = list.filter(r => !r.quit), a = accOf(valid);
   const res = r => r.firstCorrect ? "✓ 第一次就對" : r.passed ? `✗ 錯 ${r.wrongCount} 次後答對` : r.revealed ? "✗ 顯示答案" : "✗ 答錯";
   const rows = list.map(r => ({...r, day:dayOf(r), gap:prevGap(r)}));

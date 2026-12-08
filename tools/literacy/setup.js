@@ -170,7 +170,7 @@ function renderGoals(){
   };
   const offN = GOALS.filter(g => g.off && g.group === AREA).length;   /* 只看這張卡片（識字或寫字，data.js 的 AREA）的目標 */
   /* 回家學習單（homesheet.js）：識字評量最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗 */
-  const hwBox = AREA === "識字" ? `<div class="goals" style="margin-top:12px"><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">選好評量目標、版本課別、出題方式，一鍵輸出 A4 的 QR code 學習單，印給學生回家掃描練習</span><span class="pill">練習・不傳回老師</span></button></div>` : "";
+  const hwBox = AREA === "識字" ? `<div class="goals" style="margin-top:12px"><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">選好評量目標、版本課別、出題方式，一鍵輸出 A4 的 QR code 學習單，印給學生回家掃描練習</span><span class="pill">練習・紀錄標成回家</span></button></div>` : "";
   $("#goals").innerHTML = `<div class="goalcols one">${col(AREA)}</div>${hwBox}
     ${offN ? `<button class="linkbtn" id="goalOff" aria-expanded="${showOffGoals}">${showOffGoals ? "收起準備中的功能" : `顯示準備中的功能（${offN} 個）`}</button>` : ""}`;
   $("#goals").querySelectorAll("button.goal:not(:disabled)").forEach(b => b.onclick = () => {

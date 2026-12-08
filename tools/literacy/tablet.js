@@ -108,14 +108,14 @@ function tabletGuide(goQr = true){
 function tabletPack(codes = selKids(), home = false){
   const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
   return {
-    v:1, ...(home ? {h:1} : {f:settings.tabletForm.id, e:settings.tabletForm.entry}),   /* h＝回家練習單（homesheet.js）：沒有表單，結果不傳回老師 */
+    v:1, f:settings.tabletForm.id, e:settings.tabletForm.entry, ...(home ? {h:1} : {}),   /* h＝回家學習單（homesheet.js）：紀錄標成回家（place），不算進統計 */
     d:{
       [KEYS.ui]: ui,   /* 快速開始或進階設定（快速開始不用每位學生不同的提示，見 data.js 的 kidCfg） */
       /* 正式評量的條件、設定畫面大小、表單網址平板用不到 */
       /* 練習：正式評量的條件用不到、不帶；正式評量：要帶選項數、主題、遊戲、計時（A3-18），平板才和老師電腦同一個條件 */
       [KEYS.settings]: Object.fromEntries(Object.entries(settings).filter(([k]) => !/^(uiScale$|tabletForm$)/.test(k) && (state.kind === "formal" || !/^(formal|clockFormal$)/.test(k)))),
-      [KEYS.kids]: home ? [{code:"home", name:"我", grade:3, sy:114}] : codes.map(c => { const k = kidBy(c), p = planOf(k);   /* 回家學習單不指定學生：平板上只有一個「我」 */
-        return {code:k.code, name:home ? "" : k.name || "", grade:k.grade, sy:k.sy, ...(p.adjust ? {plans:{[PLAN_KEY]:{adjust:true, level:p.level}}} : {})}; }),
+      [KEYS.kids]: codes.map(c => { const k = kidBy(c), p = planOf(k);
+        return {code:k.code, name:k.name || "", grade:k.grade, sy:k.sy, ...(p.adjust ? {plans:{[PLAN_KEY]:{adjust:true, level:p.level}}} : {})}; }),   /* 回家學習單：一個 QR code 只放這一位學生，平板上顯示他的名字（2026-12-08 維護者決定，不顯示代號） */
       [KEYS.teach]: pick(teach, state.lessons),
       [KEYS.wordsets]: pick(wordSets, state.lessons)
     },
@@ -174,7 +174,7 @@ async function tabletQr(){
 /* =========================================================
    學生平板：讀取條（先下載這次要用的字型）→ 點自己的名字 → 再按「是我，開始！」確認 → 作答 → 送出
    ========================================================= */
-const TABLET_FORM = TABLET && !TABLET.bad && TABLET.f ? {id:TABLET.f, entry:TABLET.e} : null;
+const TABLET_FORM = TABLET && !TABLET.bad ? {id:TABLET.f, entry:TABLET.e} : null;
 /* 同一個分頁再掃一次 QR code（或打開另一個 QR 網址）：網址只有 # 後面不同，瀏覽器不會重新載入，
    要自己重新載入，才會回到讀取畫面和選名字（data.js 只在打開網頁時讀網址） */
 addEventListener("hashchange", () => { if(/^#t=/.test(location.hash)) location.reload(); });
@@ -183,7 +183,7 @@ function tabletStart(){
   showScreen("#tabPick");
   document.documentElement.classList.remove("tabpre");   /* 換成程式控制的畫面（index.html 開頭的等待畫面） */
   const s = TABLET.st;
-  if(TABLET.bad || TABLET.v !== 1 || !s || (!TABLET_FORM && !TABLET.h)){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); $("#tpMsg").textContent = "讀不到這次練習的設定，請重新掃描 QR code；還是不行，請老師重新產生一次。"; return; }
+  if(TABLET.bad || TABLET.v !== 1 || !s || !TABLET_FORM){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); $("#tpMsg").textContent = "讀不到這次練習的設定，請重新掃描 QR code；還是不行，請老師重新產生一次。"; return; }
   /* 用不到的課（例如老師的網頁比較新）：請平板重新整理 */
   if(!s.lessons.length || s.lessons.some(k => !lessonChars(k).length)){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); $("#tpMsg").textContent = "這個 QR code 的課本這台平板找不到，請重新整理網頁，或請老師重新產生。"; return; }
   Object.assign(state, {kind:s.kind === "formal" ? "formal" : "practice", prepost:s.kind === "formal" ? (s.prepost || "") : "", answer:"qr", goal:s.goal, mode:s.mode, limit:s.limit, lessons:s.lessons,
@@ -242,7 +242,6 @@ function tabletKids(){
 $("#tpNo").onclick = () => tpList();
 /* 做完（finish）時呼叫：這次的紀錄每 20 題一包送出（第 2 版打包）；送不出去可以再送，或下載紀錄檔交給老師（同樣用「匯入檔案」） */
 function tabletSend(g){
-  if(TABLET.h){ const b = $("#rSend"); b.hidden = false; b.innerHTML = `<p class="hint" style="margin:0">這是回家練習，結果不會傳給老師。做得很棒！</p>`; return; }   /* 回家練習單（homesheet.js） */
   /* 送出去的紀錄不放名字（表單、試算表、下載的紀錄檔都只有代號） */
   const list = records.filter(r => r.session === g.session).map(({id, dirty, ...r}) => ({...r, kidName:""})), box = $("#rSend");
   if(!list.length){ box.hidden = true; return; }
