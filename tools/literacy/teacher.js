@@ -630,7 +630,7 @@ const TAB_HELP = {
     "組別只存在這台電腦的瀏覽器裡，不會進作答紀錄。"], "class"],
   home: ["看學生回家用「回家學習單」做練習的狀況：誰有做、做了幾次、答對多少。", [
     "<b>這裡的資料不算進其他任何頁的統計</b>（個人、多位學生、評量目標比較、進階分析、常錯優先出題都不含）：回家可能有大人幫忙，數字只當作「有沒有練習」的參考，不拿來和課堂成績比。",
-    "每一天一張卡片（新的在上面）：當天每位學生玩了哪一課（版本課別）、幾點玩、玩什麼（評量目標）、題數、正確率；<b>每一次練習一列</b>，最右邊是<b>這一次答錯的字</b>（第一次沒點對的次數，×2 表示錯了 2 次；沒有答錯寫「全對」）。",
+    "每一天一張卡片（新的在上面；學生超過 3 位的日子先折起來，點日期展開）：當天每位學生玩了哪一課（版本課別）、幾點玩、玩什麼（評量目標）、題數、正確率；<b>每一次練習一列</b>，最右邊是<b>這一次答錯的字</b>（第一次沒點對的次數，×2 表示錯了 2 次；沒有答錯寫「全對」）。",
     "<b>正確率</b>＝第一次就點對的比例，算法和其他頁一樣；沒做完就離開的練習不列入。",
     "學生要用印出來的 QR code 掃描作答，做完紀錄送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入，這裡才看得到。"], "home"],
   pivot: ["自己決定怎麼分組比較，做法像 Excel 的樞紐分析表：先選要算的數字（指標），再選怎麼分組（列、欄）。", [
@@ -1398,9 +1398,10 @@ function renderHome(){
         .sort((a, b) => lessonOrder(a.lk, b.lk) || (a.at < b.at ? -1 : 1))}))
       .sort((a, b) => who(a.code).localeCompare(who(b.code), "zh-Hant"));
     const d = new Date(day + "T00:00:00");
-    return `<section class="homeday"><h3 style="margin:0 0 8px">${esc(day)}（星期${WEEK[d.getDay()]}）<small style="font-weight:400;color:var(--muted)">　${byKid.length} 位學生、${sessionsOf(rs).length} 次練習、${rs.length} 題、正確率 ${accOf(rs)}</small></h3>
+    /* 學生多（超過 3 位）的日子先折起來，點標題展開；3 位以內直接展開（2026-12-08） */
+    return `<details class="homeday"${byKid.length > 3 ? "" : " open"}><summary><b>${esc(day)}（星期${WEEK[d.getDay()]}）</b><small>　${byKid.length} 位學生、${sessionsOf(rs).length} 次練習、${rs.length} 題、正確率 ${accOf(rs)}</small></summary>
       <table class="rec"><colgroup><col style="width:10%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:7%"><col style="width:9%"><col style="width:32%"></colgroup><thead><tr><th>學生</th><th>版本課別</th><th>時間</th><th>玩了什麼</th><th>題數</th><th>正確率</th><th>這次答錯的字</th></tr></thead><tbody>
-      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${hm(y.at)}</td><td>${esc(y.goal)}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></section>`;
+      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${hm(y.at)}</td><td>${esc(y.goal)}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></details>`;
   };
   box.innerHTML = `<div class="row" id="homeRange" style="margin-bottom:10px"><b>看哪段時間：</b>${chipRow(HOME_RANGES, range, "hrange")}</div>
     <p class="note" style="margin:0 0 10px">回家可能有大人幫忙，這裡的數字不算進其他頁的統計，只當作有沒有在練習的參考。</p>
