@@ -458,6 +458,15 @@ details.howto{margin:10px 0 0}
 .prompt.puzzle .pzboard{width:min(52vh,34vw,460px);height:min(52vh,34vw,460px);flex:none;background:#fff;border:4px solid var(--green);border-radius:14px;box-sizing:border-box}
 /* 手機、平板直放：題目在上、整排寬度都能用，字格改看螢幕寬（原本的 34vw 在手機只剩約 130px，格子太小；2026-12-08 維護者反映），高度受題目欄 45vh 限制 */
 @media (max-width:760px),(orientation:portrait) and (max-width:1100px){.prompt.puzzle .pzboard{width:min(82vw,34vh,460px);height:min(82vw,34vh,460px)}}
+@media (max-width:760px){   /* 只在手機寬度；平板直放維持上一行的大小（2026-12-09 維護者要求不影響平板） */
+  /* 手機一個人作答時再放大（2026-12-09 維護者反映手機上還是太小：題目欄只能佔 45% 高，字格、喇叭、說明疊在一起放不下，整塊被縮到約 100px）：
+     字格和喇叭左右並排、題目欄最多佔 58% 高、選項區最少 40%（部件卡跟著變小一點）；412×839 的手機字格由約 100px 變約 240px */
+  #pBody > .stage:has(> .prompt.puzzle){grid-template-rows:minmax(0,auto) minmax(40%,1fr)}
+  #pBody > .stage > .prompt.puzzle{max-height:58vh;grid-template-columns:auto auto;grid-template-areas:"b s" "n n" "h h";justify-content:center;align-items:center;column-gap:10px;row-gap:6px}
+  #pBody > .stage > .prompt.puzzle .pzboard{grid-area:b;width:min(calc(100vw - 130px),40vh,460px);height:min(calc(100vw - 130px),40vh,460px)}
+  #pBody > .stage > .prompt.puzzle .speaker{grid-area:s;margin:0}
+  #pBody > .stage > .prompt.puzzle .note{grid-area:n}
+  #pBody > .stage > .prompt.puzzle .hintbox{grid-area:h}}
 .pzsvg{display:block;width:100%;height:100%;overflow:visible}
 .pzguide{fill:none;stroke:#cfe3da;stroke-width:3;stroke-dasharray:12 10}
 .pzslot{fill:rgba(42,125,100,.05);stroke:var(--green);stroke-width:5;stroke-dasharray:16 12;cursor:pointer}
