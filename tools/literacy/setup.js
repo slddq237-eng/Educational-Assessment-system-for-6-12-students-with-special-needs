@@ -849,6 +849,8 @@ function renderView(){
   $("#vUi").innerHTML = chips(UI_SIZES, settings.uiScale, "ui");
   $("#vHint").innerHTML = chips(HINT_SIDES, settings.hintSide || "right", "hs");
   $("#vHint").querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { settings.hintSide = b.dataset.hs; saveSettings(); renderView(); });
+  $("#vHintBar").innerHTML = chips(HINT_BAR_PRACTICE, settings.practiceHintBar ? "on" : "off", "hb");
+  $("#vHintBar").querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { settings.practiceHintBar = b.dataset.hb === "on"; saveSettings(); renderView(); });
   /* 喇叭圖示（2026-11-21）：有學生怕喇叭符號，老師可以換成可愛圖案；練習、正式評量都用這個設定，只換圖和顏色 */
   const spkCur = SPEAKER_ICONS.some(i => i.id === settings.speakerIcon) ? settings.speakerIcon : "speaker";
   $("#vSpk").innerHTML = chips(SPEAKER_ICONS.map(i => [i.id, `<span class="spkchip"${speakerStyle(i.id)}>${speakerSvg(i.id, "1.3em")}</span>${i.name}`]), spkCur, "spk");
