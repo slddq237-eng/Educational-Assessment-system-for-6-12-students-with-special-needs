@@ -9,3 +9,4 @@
 - **只開放練習的正確率模式**（維護者決定）；不能玩賓果。正式評量等 A3 再討論計分方式。
 - **紀錄**：見 `a8-terms.md` 第 24 點（`answerSet` 每一格的答案、`placeFirst` 每一格第一次放的部件、`dropLog` 放的順序；錯誤類型「放錯位置」「選到干擾部件」）。老師專區的部件分析（`analysis-parts-confusion.md`）先不納入部件拼圖，分析規則之後再定。
 - 程式：`play.js` 的 `makePuzzleOptions`、`puzzleRects`（格子範圍）、`puzzleBoardHtml`、`puzzleDown`（拖拉）、`puzzleSelect`（點選）、`puzzleDrop`（判斷）；外觀 `index.html` 的 `.pzboard`、`.pzslot`、`.pzghost`。
+- **手機、平板直放的字格大小**（2026-12-08 維護者反映手機上格子太小）：直放時題目欄在上、整排寬度都能用，字格邊長改成 `min(82vw, 34vh, 460px)`（原本全部螢幕都用 `34vw`，手機只剩約 130px）；橫放的大螢幕不變。拖拉中的卡片大小跟著卡片，不受影響。
