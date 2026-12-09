@@ -156,12 +156,14 @@ function renderRecSheet(){
   const by = new Map();
   for(const r of records){ if(!by.has(r.session)) by.set(r.session, []); by.get(r.session).push(r); }
   const sessions = [...by].sort((a, b) => b[0] - a[0]);
+  /* 學生欄除了代號也寫姓名，老師才好對照（2026-12-09）：姓名優先用現在名單（含封存）裡的，沒有就用紀錄當時存的 kidName，都沒有只寫代號 */
+  const who = code => { const k = kidBy(code) || kidsArchived.find(o => o.code === code), nm = (k && k.name) || (records.find(r => r.kid === code && r.kidName) || {}).kidName; return nm ? `${nm}（${code}）` : code; };
   $("#recInfo").textContent = recDb ? `這台電腦共有 ${records.length} 筆作答紀錄、${sessions.length} 次評量。` : "這台電腦的瀏覽器不允許存檔，只看得到這次打開網頁後的紀錄。";
   $("#recTable").innerHTML = sessions.length ? `<thead><tr><th>日期</th><th>學生</th><th>性質</th><th>方式</th><th>題數</th><th>第一次就答對</th></tr></thead><tbody>${
     sessions.slice(0, 50).map(([sid, rs]) => {
       const first = rs.filter(r => r.firstCorrect).length, quit = rs.some(r => r.quit);
       return `<tr><td>${new Date(sid).toLocaleString("zh-TW", {hour12:false, month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"})}</td>
-        <td>${esc([...new Set(rs.map(r => r.kid))].join("、"))}</td><td>${rs[0].kind === "formal" ? "正式" : "練習"}${quit ? "・<span class=\"warn\">中途結束</span>" : ""}</td>
+        <td>${esc([...new Set(rs.map(r => r.kid))].map(who).join("、"))}</td><td>${rs[0].kind === "formal" ? "正式" : "練習"}${quit ? "・<span class=\"warn\">中途結束</span>" : ""}</td>
         <td>${rs[0].mode === "flu" ? "流暢性" : "正確率"}</td><td>${rs.length}</td><td>${Math.round(first / rs.length * 100)}%</td></tr>`;
     }).join("")}</tbody>` : `<tbody><tr><td>還沒有作答紀錄。</td></tr></tbody>`;
   $("#recMsg").textContent = ""; $("#importAsk").hidden = true;
