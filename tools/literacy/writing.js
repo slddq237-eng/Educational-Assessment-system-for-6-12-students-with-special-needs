@@ -279,8 +279,8 @@ function wrShow(fresh = true){
   let body = "";
   if(W.goal === "W1") body = `<div class="wword zy">${wrZhuyinHtml(it)}</div>`;
   if(W.goal === "W2") body = `<button class="wspk"${speakerStyle()} id="wSpk" aria-label="再唸一次">${speakerSvg()}</button>`;
-  if(W.goal === "W3") body = `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>${it.tiles.includes("pstk") ? STROKE_SRC() : ""}`;
-  if(W.goal === "W4") body = `<div class="wmaskq">${wrMaskZy(it, W.useStrokes, "big")}</div>${W.useStrokes && strokeMaskOf(it.c) ? STROKE_SRC() : ""}`;
+  if(W.goal === "W3") body = `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>`;
+  if(W.goal === "W4") body = `<div class="wmaskq">${wrMaskZy(it, W.useStrokes, "big")}</div>`;
   /* 提示按鈕（老師點了才出現提示） */
   const ps = W.goal === "W3" ? [] : wrHintTiles(it.c);
   const shown = ps.slice(0, W.partN);
