@@ -296,7 +296,6 @@ function partTiles(c, sp){
   return ps.map((x, i) => ({x, i, stk: !!d, first: rg ? Math.min(...rg[i]) : i, html: d ? regroupTile(d[i], x, m) : esc(x)}));
 }
 const tileHtml = t => `<span class="ptile${t.stk ? " pstk" : ""}"${t.stk ? ` data-i="${t.i}"` : ""}>${t.html}</span>`;
-const STROKE_SRC = () => `<small class="msrc">筆畫：${Strokes.SOURCE}</small>`;
 const regroupHtml = c => shuffle(partTiles(c, !!regroupStrokes(c))).map(tileHtml).join("");
 
 /* 提示畫面；沒有資料的提示回傳空字串，系統會自動跳到下一個提示 */
@@ -737,9 +736,9 @@ function newItem(it){
         ${fillPart ? maskedCharHtml(it.c, maskAt) : ""}
         ${puzzle ? puzzleBoardHtml(it.c) : ""}
         ${regroup ? `<div class="pieces big" aria-label="拆開的部件">${regroupHtml(it.c)}</div>
-        <span class="note" style="margin:0">這些部件組成哪一個字？${regroupStrokes(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}</span>`
+        <span class="note" style="margin:0">這些部件組成哪一個字？</span>`
         : `<button class="speaker"${speakerStyle()} id="speaker" aria-label="再聽一次">${speakerSvg()}</button>
-        <span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」${G.cur.opts.some(o => o.src) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : fillPart ? `聽聽看，被遮住的是哪一個部件？${G.useStrokes && strokeMaskOf(it.c) ? `<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : ""}` : puzzle ? `聽聽看，把部件拖進字格裡對的位置（點部件再點格子也可以）<small class="msrc">筆畫：${Strokes.SOURCE}</small>` : "聽聽看，是哪一個字？"}</span>
+        <span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」` : fillPart ? `聽聽看，被遮住的是哪一個部件？` : puzzle ? `聽聽看，把部件拖進字格裡對的位置（點部件再點格子也可以）` : "聽聽看，是哪一個字？"}</span>
         ${pickParts ? `<div class="submitrow"><button class="submit" id="submitParts" disabled>送出</button><span class="note" id="pickNote" style="margin:0" aria-live="polite"></span></div>` : ""}`}
         <div class="hintbox" id="hintbox" aria-live="polite"></div>
       </div>
@@ -759,7 +758,7 @@ function newItem(it){
   };
   const banner = sharedTurns() ? `<div class="turnbanner" role="status"><div class="who">${whoHtml(it.kid)}</div></div>` : "";
   $("#pBody").innerHTML = `${banner}${split ? `<div class="zones" style="--n:${G.kids.length}">${G.kids.map(zoneHtml).join("")}</div>` : stageHtml}
-    ${G.mode === "flu" || TABLET ? "" : `<div class="tbar" data-side="${settings.hintSide === "left" ? "left" : "right"}"><span>老師提示紀錄</span>${TEACHER_BTNS.map(([lv, t]) => `<button class="chip" data-t="${lv}">${t}</button>`).join("")}</div>`}`;
+    ${G.mode === "flu" || TABLET || (G.kind !== "formal" && !settings.practiceHintBar) ? "" : `<div class="tbar" data-side="${settings.hintSide === "left" ? "left" : "right"}"><span>老師提示紀錄</span>${TEACHER_BTNS.map(([lv, t]) => `<button class="chip" data-t="${lv}">${t}</button>`).join("")}</div>`}`;
   fitOpts(); fitPrompt();
   if(pickParts){ fitPickGrid(); requestAnimationFrame(fitPickGrid); }
   if(puzzle) puzzleBind();
@@ -1044,7 +1043,7 @@ function assemblePop(c, el, pr){
   const d = regroupStrokes(c); if(!d) return;
   const card = el.querySelector(".pch");
   card.classList.add("asm"); card.textContent = "";
-  card.innerHTML = d.map((p, i) => `<svg class="asmp" viewBox="0 0 512 512" aria-hidden="true" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"><path d="${p}"/></svg>`).join("") + `<small class="msrc asrc">筆畫：${Strokes.SOURCE}</small>`;
+  card.innerHTML = d.map((p, i) => `<svg class="asmp" viewBox="0 0 512 512" aria-hidden="true" style="--pc:${ASM_COLORS[i % ASM_COLORS.length]}"><path d="${p}"/></svg>`).join("");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){ card.classList.add("ink"); return 0; }
   const parts = [...card.querySelectorAll(".asmp")];
   const rg = Strokes.ranges(c, 2) || parts.map((_, i) => [i]);

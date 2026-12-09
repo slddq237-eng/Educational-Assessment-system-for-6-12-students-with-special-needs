@@ -180,6 +180,7 @@ const FONT_SIZES = [["0.8","小"],["1","標準"],["1.2","大"],["1.4","特大"]]
 const UI_SIZES = [["0.85","小"],["1","標準"],["1.15","大"]];
 /* 多人輪流換人時的提醒方式（畫面一定會顯示「換 ○○」）；預設是畫面＋提示音，要唸名字再到「畫面與聲音」改 */
 const HINT_SIDES = [["right","右邊（預設）"],["left","左邊"]];
+const HINT_BAR_PRACTICE = [["off","不顯示（預設）"],["on","顯示"]];
 const TURN_STYLES = [["chime","畫面＋提示音（預設）"],["voice","畫面＋唸出名字"],["both","畫面＋提示音＋唸出名字"],["silent","只有畫面"]];
 const LIMITS = [["30","30 秒"],["60","1 分鐘"],["120","2 分鐘"]];
 /* 每題的選項數只有 4 個、6 個（維護者 2026-11-11 決定拿掉 3 個：3 個選項時干擾字的組合只剩同詞和同音，分析錯誤類型時每類各佔一半，不容易看出差別）。
@@ -370,7 +371,10 @@ const settings = Object.assign({choices:"4", rate:0.85, formalTheme:true,
   /* 作答畫面喇叭按鈕的圖案（SPEAKER_ICONS 的代號；有學生怕喇叭符號時老師換掉，練習和正式評量都用同一個，不影響成績與紀錄） */
   speakerIcon:"speaker",
   /* 作答畫面「老師提示紀錄」欄固定在螢幕的哪一邊：right／left（細部設定 → 畫面與聲音；預設右邊，2026-10-25 維護者要求，老師比較好按） */
-  hintSide:"right"},
+  hintSide:"right",
+  /* 練習時顯示「老師提示紀錄」欄（2026-12-09 維護者決定預設不顯示：回家練習容易一直點到、手機上佔空間；需要的老師在細部設定 → 畫面與聲音打開）。
+     正式評量不看這個設定，一律顯示（A3-9）；流暢性、平板作答本來就不顯示 */
+  practiceHintBar:false},
   load(KEYS.settings, {}));
 /* 以前存的「打怪獸要不要玩」（practiceGame）換成新的玩法設定 */
 if(!settings.practicePlay) settings.practicePlay = settings.practiceGame === false ? "color" : "game";
