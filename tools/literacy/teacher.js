@@ -1392,6 +1392,12 @@ function renderHome(){
   const card = ([day, rs]) => {
     /* 一位學生一組；組內每一次練習（session）一列，照課別、時間排（2026-12-08） */
     const hm = at => { const t = new Date(at); return isNaN(t) ? "" : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; };
+    /* 時間欄（2026-12-09）：月/日 開始–結束（幾分）；開始、結束＝這次練習第一題、最後一題的紀錄時間 */
+    const when = list => {
+      const ts = list.map(r => new Date(r.at)).filter(t => !isNaN(t)).sort((a, b) => a - b); if(!ts.length) return "";
+      const a = ts[0], z = ts[ts.length - 1], md = `${String(a.getMonth() + 1).padStart(2, "0")}/${String(a.getDate()).padStart(2, "0")}`, m = Math.round((z - a) / 6e4);
+      return `${md} ${hm(a)}${hm(a) === hm(z) ? "" : "–" + hm(z)}${m >= 1 ? `（${m} 分）` : ""}`;
+    };
     const byKid = [...groupBy(rs, r => r.kid)].map(([code, list]) => ({code, list,
       rows:sessionsOf(list).map(ss => ({lk:key(ss.rs[0].book, ss.rs[0].lesson), at:ss.at, list:ss.rs, goal:gname(ss.rs[0].goal),
         wrong:[...groupBy(ss.rs.filter(r => !r.firstCorrect), r => r.char)].map(([c, w]) => [c, w.length])}))   /* 這一次第一次沒點對的字，同一個字出現幾次標 ×n */
@@ -1400,8 +1406,8 @@ function renderHome(){
     const d = new Date(day + "T00:00:00");
     /* 學生多（超過 3 位）的日子先折起來，點標題展開；3 位以內直接展開（2026-12-08） */
     return `<details class="homeday"${byKid.length > 3 ? "" : " open"}><summary><b>${esc(day)}（星期${WEEK[d.getDay()]}）</b><small>　${byKid.length} 位學生、${sessionsOf(rs).length} 次練習、${rs.length} 題、正確率 ${accOf(rs)}</small></summary>
-      <table class="rec"><colgroup><col style="width:10%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:7%"><col style="width:9%"><col style="width:32%"></colgroup><thead><tr><th>學生</th><th>版本課別</th><th>時間</th><th>玩了什麼</th><th>題數</th><th>正確率</th><th>這次答錯的字</th></tr></thead><tbody>
-      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${hm(y.at)}</td><td>${esc(y.goal)}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></details>`;
+      <table class="rec"><colgroup><col style="width:9%"><col style="width:15%"><col style="width:17%"><col style="width:15%"><col style="width:6%"><col style="width:8%"><col style="width:30%"></colgroup><thead><tr><th>學生</th><th>版本課別</th><th>時間</th><th>玩了什麼</th><th>題數</th><th>正確率</th><th>這次答錯的字</th></tr></thead><tbody>
+      ${byKid.map(x => x.rows.map((y, i) => `<tr${i ? "" : ` style="border-top:2px solid var(--ink)"`}>${i ? "" : `<td rowspan="${x.rows.length}">${esc(who(x.code))}</td>`}<td>${esc(lessonLabel(y.lk))}</td><td>${when(y.list)}</td><td>${esc(y.goal)}</td><td>${y.list.length}</td><td>${accOf(y.list)}</td><td>${y.wrong.length ? y.wrong.map(([c, n]) => `<span class="hchip"><span class="hc">${esc(c)}</span>${n > 1 ? `×${n}` : ""}</span>`).join("") : "<span class=\"note\">全對</span>"}</td></tr>`).join("")).join("")}</tbody></table></details>`;
   };
   box.innerHTML = `<div class="row" id="homeRange" style="margin-bottom:10px"><b>看哪段時間：</b>${chipRow(HOME_RANGES, range, "hrange")}</div>
     <p class="note" style="margin:0 0 10px">回家可能有大人幫忙，這裡的數字不算進其他頁的統計，只當作有沒有在練習的參考。</p>
