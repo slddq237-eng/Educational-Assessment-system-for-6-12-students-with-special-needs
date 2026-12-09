@@ -1038,7 +1038,7 @@ function charPop(c){
   el.style.cssText = `left:${box === st ? 0 : pr.offsetLeft}px;top:${box === st ? 0 : pr.offsetTop}px;width:${w}px;height:${h}px;--ps:${Math.max(80, Math.min(w, h) * 0.62)}px`;
   /* 有教育部筆畫的字用筆畫畫（2026-12-09 維護者用手機發現楷書字偏下：楷書字型上下留白不對稱，手機上更明顯）；
      照筆畫資料原本的方格位置畫（同部件重組拼回字），不放大成一樣大，位置不受字型影響。部件重組另外在 assemblePop 換成會飛的部件 */
-  const whole = matchMedia("(max-width:760px),(orientation:landscape) and (max-height:500px)").matches && Strokes.ready() && Strokes.whole(c);   /* 先只在手機（電腦、平板要不要也改，等維護者決定） */
+  const whole = Strokes.ready() && Strokes.whole(c);   /* 所有裝置都用筆畫畫字（2026-12-09 維護者決定）：楷書字型的字偏下，用筆畫才置中；筆畫沒載到才用字型 */
   el.innerHTML = whole ? `<span class="pch pstk">${Strokes.svg(whole, {cls:"pchsvg", tf:`matrix(${.86 / 512} 0 0 ${.86 / 512} .07 .07)`, label:c})}</span>` : `<span class="pch">${esc(c)}</span>`;
   st.appendChild(el);
   return G.goal === "R4" && assemblePop(c, el, pr) || true;
