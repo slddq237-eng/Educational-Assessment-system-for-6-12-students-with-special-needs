@@ -16,7 +16,7 @@
    Strokes.fit(box, ratio, minSide)：把外框等比例縮放到長邊占 ratio、放在 0～1 的格子正中間的 transform（只縮放、不變形）；
      minSide：外框太小時至少當作這麼大（例如單一個點不要被放到滿格）
    Strokes.svg(d, {cls, tf, fill, style, label})：畫一段筆畫（viewBox 0～1）；tf 沒給就用這段筆畫自己的外框、長邊 86%、至少 160
-   Strokes.SOURCE：出處文字（教育部《國字標準字體筆順學習網》），用到筆畫的畫面都要標
+   Strokes.SOURCE：出處文字（教育部《國字標準字體筆順學習網》），標在「關於我們」頁和練習簿；作答畫面不標（2026-12-09 維護者決定，docs/decisions/2026-12-09-no-stroke-credit-on-play.md）
    ========================================================= */
 window.Strokes = (() => {
   const me = document.currentScript;

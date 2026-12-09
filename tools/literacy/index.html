@@ -404,7 +404,6 @@ details.howto{margin:10px 0 0}
 .maskedchar .mstk{fill:currentColor}
 .maskedchar .mhid{fill:var(--green);opacity:0}   /* 被遮部件的筆畫：答對前不畫 */
 .maskedchar .mframe{fill:rgba(91,122,113,.08);stroke:#7d958e;stroke-width:3px;stroke-dasharray:8px 6px;vector-effect:non-scaling-stroke}
-.msrc{display:block;margin-top:2px;font-size:12px;color:#6b7f79}   /* 筆畫出處（教育部回信的條件：標明出處） */
 .maskedchar .mholes{position:absolute;inset:0;overflow:hidden}   /* 色塊裁在字格內（旋轉後超出的部分不顯示），不裁到字本身 */
 .maskedchar .mhole{position:absolute;background:#222;border-radius:.05em}   /* 純色、沒有外框和問號；多個色塊重疊時合成一整塊 */
 .zones .prompt.fill,.prompt.wide.fill{grid-template-columns:auto auto;grid-template-areas:"c s" "n n" "h h";justify-content:center;align-content:start;align-items:center;column-gap:clamp(14px,2vw,28px);row-gap:6px}
@@ -872,7 +871,6 @@ details.howto{margin:10px 0 0}
 .pch.asm .asmp{position:absolute;left:7%;top:7%;width:86%;height:86%;overflow:visible;fill:var(--pc);transition:fill .4s}
 .pch.asm.go .asmp{transition:transform .6s cubic-bezier(.3,.9,.3,1),opacity .15s,fill .4s}
 .pch.asm.ink .asmp{fill:var(--cardink,var(--ink))}
-.pch.asm .asrc{position:absolute;left:0;right:0;bottom:-2.8em;text-align:center;font-size:12px}
 @keyframes strokein{to{opacity:1}}
 @keyframes bpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 /* ---------- 結果與紀錄 ---------- */
@@ -1656,6 +1654,9 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
       <div class="group" id="vFont"></div>
       <div class="fsdemo" id="vFontDemo" aria-hidden="true">字</div>
       <p class="note" style="margin:0">選項會自動配合螢幕大小，一打開就是一整頁；這裡調的是選項裡「字」的大小。</p>
+      <h3>練習時顯示老師提示紀錄欄</h3>
+      <div class="group" id="vHintBar"></div>
+      <p class="note" style="margin:0">口語、示範、肢體、完全提示四個按鈕，老師幫忙時按一下記下來。練習預設不顯示（學生自己練習、回家練習時容易誤按）；正式評量一律顯示。</p>
       <h3>老師提示紀錄欄的位置</h3>
       <div class="group" id="vHint"></div>
       <p class="note" style="margin:0">作答時固定在畫面的這一邊，老師比較好按（手機這類窄螢幕仍放在題目下方）。</p>
