@@ -124,6 +124,7 @@ function tabletPack(codes = selKids(), home = false){
       pChoices:state.pChoices, pHints:[...state.pHints], pRule:state.pRule, qCount:state.qCount, qMethod:state.qMethod,
       themePick:state.themePick,
       ow:home ? {} : Object.fromEntries(codes.map(c => [c, ownPack(c)])),   /* 每位學生已收集哪幾張（平板的貼紙簿用） */
+      av:Object.fromEntries(codes.map(c => [c, Rewards.get(c).avatar || {}]).filter(([, a]) => a.type === "animal").map(([c, a]) => [c, a.id])),   /* 老師電腦選的動物頭像（2026-12-09 維護者要求：手機、平板上和電腦一樣）；照片太大不帶，平板顯示預設動物 */
       kidHints:isQuick() || home ? {} : Object.fromEntries(codes.filter(c => state.kidHints[c]).map(c => [c, {hints:[...state.kidHints[c].hints], rule:state.kidHints[c].rule}]))
     }
   };
@@ -178,12 +179,16 @@ const TABLET_FORM = TABLET && !TABLET.bad ? {id:TABLET.f, entry:TABLET.e} : null
 /* 同一個分頁再掃一次 QR code（或打開另一個 QR 網址）：網址只有 # 後面不同，瀏覽器不會重新載入，
    要自己重新載入，才會回到讀取畫面和選名字（data.js 只在打開網頁時讀網址） */
 addEventListener("hashchange", () => { if(/^#t=/.test(location.hash)) location.reload(); });
+if(TABLET && TABLET.st) Rewards.useAvatars(TABLET.st.av);
 const TAB_MIN_LOAD = 1000;   /* 等待畫面最少顯示幾毫秒 */
 function tabletStart(){
   showScreen("#tabPick");
   document.documentElement.classList.remove("tabpre");   /* 換成程式控制的畫面（index.html 開頭的等待畫面） */
   const s = TABLET.st;
-  if(TABLET.bad || TABLET.v !== 1 || !s || !TABLET_FORM){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); $("#tpMsg").textContent = "讀不到這次練習的設定，請重新掃描 QR code；還是不行，請老師重新產生一次。"; return; }
+  if(TABLET.bad || TABLET.v !== 1 || !s || !TABLET_FORM){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading");
+    /* 網址列只剩 #t（設定只存在原來那個分頁，見 data.js 的 TABLET）：多半是從別的瀏覽器複製網址貼過來的 */
+    $("#tpMsg").textContent = TABLET.copied ? "這個網址少了練習的設定（從網址列複製的網址不能用）。請直接用這個瀏覽器掃描 QR code，或在原來的頁面按「複製完整網址」再貼過來。"
+      : "讀不到這次練習的設定，請重新掃描 QR code；還是不行，請老師重新產生一次。"; return; }
   /* 用不到的課（例如老師的網頁比較新）：請平板重新整理 */
   if(!s.lessons.length || s.lessons.some(k => !lessonChars(k).length)){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); $("#tpMsg").textContent = "這個 QR code 的課本這台平板找不到，請重新整理網頁，或請老師重新產生。"; return; }
   Object.assign(state, {kind:s.kind === "formal" ? "formal" : "practice", prepost:s.kind === "formal" ? (s.prepost || "") : "", answer:"qr", goal:s.goal, mode:s.mode, limit:s.limit, lessons:s.lessons,
@@ -218,9 +223,19 @@ function tabletVoice(){
   if(!TABLET) return;
   const bad = !("speechSynthesis" in window) || !hasZhVoice();
   for(const id of ["#tpVoice", "#rVoice"]){ $(id).textContent = VOICE_HELP; $(id).hidden = !bad; }
+  $("#tpCopy").hidden = !bad || !TABLET_URL;
 }
 if(TABLET){ setTimeout(tabletVoice, 2000);
   if("speechSynthesis" in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => setTimeout(tabletVoice, 0)); }
+/* 換到別的瀏覽器（例如三星網際網路沒有聲音、改用 Chrome）：網址列只剩 #t，複製了也沒用，
+   所以給一個按鈕複製帶著設定的完整網址（2026-12-09 維護者要求）。複製不了時把網址顯示出來讓人自己選取 */
+const TABLET_URL = TABLET && !TABLET.bad && TABLET.raw ? location.href.split("#")[0] + "#t=" + TABLET.raw : "";
+if(TABLET_URL) $("#tpCopy").onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(TABLET_URL); ok = true; } catch(e){}
+  $("#tpCopyMsg").hidden = false;
+  $("#tpCopyMsg").innerHTML = ok ? "已複製，打開 Chrome，在網址列貼上就可以了。" : `複製不了，請長按下面的網址選取、複製：<br><textarea readonly rows="3" style="width:100%">${esc(TABLET_URL)}</textarea>`;
+};
 function tabletKids(){
   if(!TABLET || TABLET.bad || !TABLET.st) return;
   /* 顯示名字（沒填名字顯示代號）；同名的學生加上代號才分得出來 */
