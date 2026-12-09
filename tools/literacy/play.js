@@ -530,8 +530,27 @@ function startSession(){
   G.queue = G.shared ? (q.method === "weak" ? sharedBingoQueue(lists) : sharedBingoDraw(list, q)) : G.answer === "oneround" ? lists.flat() : interleaveLists(lists);
   G.pos = 0;
   showScreen("#play");
-  if(G.game) return partnerOn(G) ? pickPartners(() => { G.started = performance.now(); sceneStart(nextItem); })   /* 選夥伴的時間不算進右上角的計時 */ : sceneStart(nextItem);
-  nextItem();
+  const go = () => { G.started = performance.now();   /* 看說明的時間不算進右上角的計時 */
+    if(G.game) return partnerOn(G) ? pickPartners(() => { G.started = performance.now(); sceneStart(nextItem); })   /* 選夥伴的時間不算進右上角的計時 */ : sceneStart(nextItem);
+    nextItem(); };
+  if(G.kind !== "formal") return introCard(go);
+  go();
+}
+/* 練習開始前的說明（2026-12-09 維護者決定）：一開始出現一次「怎麼玩」，題目畫面就不再每題放說明文字（手機上很佔位置）。
+   正式評量維持原本每題的說明，不加這個畫面（正式評量條件不變） */
+const INTRO = {
+  R4: "看拆開的部件，選出它們組成的字。",
+  R5: "聽聽看，字被遮住了一塊，選出被遮住的部件。",
+  R6: "聽聽看，這個字有哪些部件？全部選出來，再按「送出」。",
+  R8: "聽聽看，把部件拖進字格裡對的位置。（點部件再點格子也可以）"
+};
+const introText = goal => INTRO[goal] || "聽聽看，是哪一個字？把它點出來。";
+function introCard(go){
+  const g = GOALS.find(x => x.id === G.goal) || {};
+  $("#pWho").hidden = true; $("#pProg").textContent = "";
+  $("#pBody").innerHTML = `<div class="ready intro"><h2>${esc(g.name || "")}</h2><p class="introtxt">${esc(introText(G.goal))}</p><button class="go" id="introGo">開始</button></div>`;
+  $("#pClock").style.visibility = "hidden";   /* 看說明時不顯示計時（按「開始」才從 0 算） */
+  $("#introGo").onclick = () => { $("#pClock").style.visibility = ""; go(); }; $("#introGo").focus();
 }
 
 /* 賓果共用一張卡（E15）：卡最多 36 格、一個字只有一格，所以全隊合計最多 36 題。
@@ -565,7 +584,7 @@ function startClockShow(){
   const g = G;
   g.clock = g.mode === "flu" || (g.kind === "formal" ? !!settings.clockFormal : settings.clockPractice !== false);
   g.started = performance.now();
-  const el = $("#pClock"); el.hidden = !g.clock; el.textContent = "";
+  const el = $("#pClock"); el.hidden = !g.clock; el.textContent = ""; el.style.visibility = "";
   if(!g.clock) return;
   const tick = () => {
     if(G !== g || g.over){ el.hidden = true; return; }
@@ -736,9 +755,9 @@ function newItem(it){
         ${fillPart ? maskedCharHtml(it.c, maskAt) : ""}
         ${puzzle ? puzzleBoardHtml(it.c) : ""}
         ${regroup ? `<div class="pieces big" aria-label="拆開的部件">${regroupHtml(it.c)}</div>
-        <span class="note" style="margin:0">這些部件組成哪一個字？</span>`
+        ${G.kind === "formal" ? `<span class="note" style="margin:0">這些部件組成哪一個字？</span>` : ""}`
         : `<button class="speaker"${speakerStyle()} id="speaker" aria-label="再聽一次">${speakerSvg()}</button>
-        <span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」` : fillPart ? `聽聽看，被遮住的是哪一個部件？` : puzzle ? `聽聽看，把部件拖進字格裡對的位置（點部件再點格子也可以）` : "聽聽看，是哪一個字？"}</span>
+        ${G.kind === "formal" ? `<span class="note" style="margin:0">${pickParts ? `聽聽看，這個字有哪些部件？全部選出來，再按「送出」` : fillPart ? `聽聽看，被遮住的是哪一個部件？` : puzzle ? `聽聽看，把部件拖進字格裡對的位置（點部件再點格子也可以）` : "聽聽看，是哪一個字？"}</span>` : ""}
         ${pickParts ? `<div class="submitrow"><button class="submit" id="submitParts" disabled>送出</button><span class="note" id="pickNote" style="margin:0" aria-live="polite"></span></div>` : ""}`}
         <div class="hintbox" id="hintbox" aria-live="polite"></div>
       </div>
