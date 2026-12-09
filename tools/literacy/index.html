@@ -212,7 +212,7 @@ input[type=number]{width:80px;border:2px solid var(--ink);border-radius:10px;pad
 .krow input,.krow select{border:2px solid var(--ink);border-radius:10px;padding:4px 8px;min-width:0;width:100%}
 .krow input.dup{border-color:#b3261e;background:#fdecea}
 .krow.head{border:none;padding:0;font-size:13px;color:var(--muted)}
-@media (max-width:620px){.krow{grid-template-columns:52px 1fr 1fr}.krow.head{display:none}}
+@media (max-width:620px){.krow{grid-template-columns:52px 1fr 1fr 96px}.krow > input{grid-column:span 2}.krow > [data-plan]{grid-column:1 / span 2}.krow .chip{white-space:nowrap;padding-inline:8px}.krow.head{display:none}}   /* 手機：第一排頭像、名字、年級，第二排本學期安排、封存、刪除（原本 3 欄時「本學期安排」掉到 52px 的頭像欄擠成直排，2026-12-09 手機檢查發現） */
 .rlist{display:grid;gap:6px;margin:6px 0}.rlist label{display:flex;gap:8px;align-items:center}.rlist small{color:var(--muted)}
 .tlist{display:grid;gap:6px;margin:6px 0}.tlist label{display:flex;gap:8px;align-items:center}.tlist small{color:var(--muted)}
 .arow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--grid);padding-top:8px}.arow .an{flex:1 1 140px;font-weight:600}.arow small{font-weight:400;color:var(--muted)}.arow select{border:2px solid var(--ink);border-radius:10px;padding:4px 8px}
@@ -376,7 +376,7 @@ details.howto{margin:10px 0 0}
 .wmask .wmcirc{fill:#222}
 .wmask.big{font-size:clamp(150px,min(26vw,48vh),300px)}
 .wmask.small{font-size:64px;border-width:2px}
-.wmaskq{display:flex;justify-content:center}
+.wmaskq{display:flex;justify-content:center;overflow-x:clip}   /* 直排注音字型（.zyonly）的字框比看得到的注音寬，右邊多出來的空白會把手機整頁撐寬、可以左右滑（2026-12-09 手機檢查發現）；注音畫在字框左半邊，裁掉右邊的空白不會切到注音 */
 .wmprev{margin:0 0 10px}
 #wrSet .group + .group{margin-top:6px}
 .wmask.exmask,.wmzy.exmask .wmask{border-width:.3mm;border-color:#666;border-radius:1mm;color:#000}
@@ -416,6 +416,19 @@ details.howto{margin:10px 0 0}
 .zones .prompt.pick,.zones .prompt.fill,.prompt.wide.pick,.prompt.wide.fill{justify-content:safe center}   /* 並排太寬時往右超出（量得到，fitPrompt 會再加寬或縮小），不會往左超出被切掉 */
 .prompt.pick .speaker,.prompt.fill .speaker{margin:7px 7px 15px}   /* 喇叭四周留空間：唸題目時會放大 1.06 倍（.talk）、下方有 8px 立體陰影，並排時才不會被切到或壓到說明文字，fitPrompt 量的寬度也不會跟著動畫變 */
 .prompt.pick .submit{white-space:nowrap}   /* 「送出」不擠成直排；並排放不下時 fitPrompt 會再加寬 */
+/* 手機（寬度 760 以下）一個人作答（2026-12-09 手機檢查發現）：題目欄不能加寬（fitPrompt 只在左右排時加寬），上下疊的喇叭、遮住的字、「送出」放不下，
+   整塊被縮到 4 成左右，喇叭和「送出」小到不好按。改成和加寬時一樣並排：聽音選部件「喇叭｜送出」、聽音補部件「遮住的字｜喇叭」；
+   部件重組的部件卡跟著螢幕寬放大一點（原本最小 56px，手機上看起來很小）*/
+@media (max-width:760px),(orientation:portrait) and (max-width:1100px){   /* 手機和平板直放（2026-12-09 維護者決定平板直放也用這個排法；電腦、平板橫放不變） */
+  #pBody > .stage > .prompt.pick{grid-template-columns:auto auto;grid-template-areas:"s b" "n n" "h h";justify-content:safe center;align-content:center;align-items:center;column-gap:14px;row-gap:6px}
+  #pBody > .stage > .prompt.pick .speaker{grid-area:s}
+  #pBody > .stage > .prompt.pick .submitrow{grid-area:b;margin:0}
+  #pBody > .stage > .prompt.pick .note,#pBody > .stage > .prompt.fill .note{grid-area:n}
+  #pBody > .stage > .prompt.pick .hintbox,#pBody > .stage > .prompt.fill .hintbox{grid-area:h}
+  #pBody > .stage > .prompt.fill{grid-template-columns:auto auto;grid-template-areas:"c s" "n n" "h h";justify-content:safe center;align-content:center;align-items:center;column-gap:14px;row-gap:6px}
+  #pBody > .stage > .prompt.fill .maskedchar{grid-area:c}
+  #pBody > .stage > .prompt.fill .speaker{grid-area:s}
+  #pBody > .stage > .prompt .pieces.big{font-size:min(calc(22vw * var(--fs,1)),calc((100cqi - 16px) / 3.1),13vh)}}
 .hintbox .holech{position:relative;display:inline-block;font-family:var(--kai);font-size:calc(clamp(64px,8vw,120px) * var(--fs,1));line-height:1}
 .hintbox .holech::after{content:"";position:absolute;left:50%;top:54%;width:.42em;height:.42em;transform:translate(-50%,-50%);border-radius:50%;background:#111;box-shadow:0 0 0 2px #fff}
 .hintbox .maskch{position:relative;display:inline-block;width:1em;height:1em;font-family:var(--kai);font-size:calc(clamp(64px,8vw,120px) * var(--fs,1));line-height:1;text-align:center}
@@ -458,7 +471,7 @@ details.howto{margin:10px 0 0}
 .prompt.puzzle .pzboard{width:min(52vh,34vw,460px);height:min(52vh,34vw,460px);flex:none;background:#fff;border:4px solid var(--green);border-radius:14px;box-sizing:border-box}
 /* 手機、平板直放：題目在上、整排寬度都能用，字格改看螢幕寬（原本的 34vw 在手機只剩約 130px，格子太小；2026-12-08 維護者反映），高度受題目欄 45vh 限制 */
 @media (max-width:760px),(orientation:portrait) and (max-width:1100px){.prompt.puzzle .pzboard{width:min(82vw,34vh,460px);height:min(82vw,34vh,460px)}}
-@media (max-width:760px){   /* 只在手機寬度；平板直放維持上一行的大小（2026-12-09 維護者要求不影響平板） */
+@media (max-width:760px),(orientation:portrait) and (max-width:1100px){   /* 手機和平板直放（2026-12-09 維護者決定平板直放也放大；電腦、平板橫放不變） */
   /* 手機一個人作答時再放大（2026-12-09 維護者反映手機上還是太小：題目欄只能佔 45% 高，字格、喇叭、說明疊在一起放不下，整塊被縮到約 100px）：
      字格和喇叭左右並排、題目欄最多佔 58% 高、選項區最少 40%（部件卡跟著變小一點）；412×839 的手機字格由約 100px 變約 240px */
   #pBody > .stage:has(> .prompt.puzzle){grid-template-rows:minmax(0,auto) minmax(40%,1fr)}
@@ -598,6 +611,34 @@ details.howto{margin:10px 0 0}
   background:none;border:0;border-radius:0;color:var(--stageink,var(--ink))}
 #play[data-multi] #pWho .av,#play[data-multi] .turnbanner .who .av{--s:1.6em}
 #play[data-multi] .turnbanner .who{flex:0 1 auto}
+/* 手機橫放（高度 500px 以下才算；平板、電腦的高度都超過，不受影響；2026-12-09 手機檢查發現）：
+   原本寬度 760 以下會套直放的上下排，「輪到誰」又自己佔一整排、老師提示紀錄在下方，選項只剩約 20px。
+   改成：最上面一排放輪到誰、題數、計時、結束；題目在左、選項在右；老師提示紀錄固定在側邊（同電腦） */
+@media (orientation:landscape) and (max-height:500px){
+  .play{gap:6px;padding-block:6px 8px}
+  .pbar{flex-wrap:nowrap;gap:10px}
+  #play #pWho,#play[data-multi] #pWho{order:0;flex:0 1 auto;font-size:20px;gap:8px;padding:2px 12px}
+  #play[data-multi] .turnbanner .who{font-size:24px;padding:2px 16px}
+  .progress{font-size:16px}
+  .pclock{font-size:16px;padding:2px 10px}
+  .pbar .ghost{padding-block:4px}
+  .stage{grid-template-columns:minmax(0,var(--pw,min(300px,42vw))) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
+  .prompt,.zones .prompt,#pBody > .stage > .prompt.puzzle{max-height:none}
+  .optsbox{height:100%}
+  #pBody > .stage > .prompt.puzzle{grid-template-columns:auto auto;grid-template-areas:"b s" "n n" "h h";justify-content:center;align-items:center;column-gap:10px;row-gap:4px}
+  #pBody > .stage > .prompt.puzzle .pzboard{grid-area:b;width:min(56vh,32vw,460px);height:min(56vh,32vw,460px)}
+  #pBody > .stage > .prompt.puzzle .speaker{grid-area:s;margin:0}
+  #pBody > .stage > .prompt.puzzle .note{grid-area:n}
+  #pBody > .stage > .prompt.puzzle .hintbox{grid-area:h}
+  #pBody > .stage > .prompt .pieces.big{font-size:min(calc(clamp(56px,8vw,110px) * var(--fs,1)),calc((100cqi - 16px) / 3.1),18vh)}
+  .tbar{position:fixed;top:50%;transform:translateY(-50%);z-index:5;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;width:76px;padding:4px;border-radius:12px;background:transparent;opacity:.5}
+  .tbar:focus-within{opacity:1}
+  .tbar[data-side="right"]{right:max(4px,env(safe-area-inset-right,0px))}
+  .tbar[data-side="left"]{left:max(4px,env(safe-area-inset-left,0px))}
+  .tbar span{text-align:center;font-size:11px;line-height:1.2}
+  .tbar .chip{font-size:13px;padding:3px 2px;min-height:30px;background:rgba(255,255,255,.85)}
+  #pBody:has(.tbar[data-side="right"]){padding-right:88px}
+  #pBody:has(.tbar[data-side="left"]){padding-left:88px}}
 /* 分區輪流：輪到的那一區，名字放大；不顯示題數 */
 #play[data-multi] .zone.on .zhead{justify-content:center;font-size:clamp(26px,3.4vw,48px);font-weight:800}
 #play[data-multi] .zone.on .zhead .av{--s:2.8em}
@@ -1127,6 +1168,21 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
 .wword.bpmf{font-size:clamp(48px,min(8vw,15vh),120px)}   /* 聽音寫字的語詞提示：和喇叭、部件提示一起放得下 */
 .wnavq{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;padding:12px 0}
 .wnavq button{font-size:1.3rem;min-width:9em;min-height:56px}
+/* 寫字出題畫面，手機橫放（高度 500px 以下；平板、電腦不受影響，2026-12-09）：字、喇叭、按鈕原本最小 96～150px，疊起來超過螢幕高、「下一題」要往下捲 */
+@media (orientation:landscape) and (max-height:500px){
+  .wplay{padding:6px 12px;min-height:100vh;min-height:100dvh}
+  .wbar .progress{font-size:1.1rem}
+  .wstage{gap:6px}
+  .wnum{font-size:16px;border-width:3px}
+  .wword{font-size:min(11vw,20vh)}
+  .wmask.big{font-size:min(26vw,32vh)}
+  .wmzy.big{--wm:min(26vw,27vh)}
+  .wspk{width:min(20vh,80px);height:min(20vh,80px)}
+  .whints{gap:8px}.whcell{padding:4px 8px;gap:6px;min-height:0}
+  .whword{font-size:min(6vw,12vh)!important}
+  .wparts{font-size:min(7.5vw,15vh)}
+  .wword.bpmf{font-size:min(8vw,15vh)}
+  .wnavq{padding:4px 0}.wnavq button{min-height:44px;font-size:1.1rem}}
 .wans{max-width:900px;width:100%;margin:16px auto}
 .wanstab{width:100%;border-collapse:collapse;background:#fff}
 .wanstab th,.wanstab td{border:1px solid #cfd8d4;padding:8px 12px;text-align:center}
