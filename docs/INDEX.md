@@ -12,6 +12,7 @@
 | 做完任何改動、發 PR 前 | `rules.md`「改完要更新哪些檔案」 |
 | 查合作規則、通知等級（①②③）、規格書怎麼用 | `rules.md` |
 | 改任何程式（新增、刪除、改名檔案，或改到別的檔案會用的東西） | `code/architecture.md`（程式地圖；改識字評量的檔案再讀 `code/architecture-literacy.md`：誰用誰、資料存哪裡、改這裡要一起檢查哪裡）、`code/architecture-notes.md`（注意事項：平板不載入哪些檔案等）、`code/refactor.md`（整理程式的規則：存資料走入口等） |
+| 改作答畫面在手機、平板、電腦的排法 | `code/layout.md`（三種排法、判斷只在一個地方、怎麼改） |
 | 整理（重構）程式 | `code/refactor.md`（規則與進度清單）、`code/architecture.md` |
 | 查或改「哪個評量目標能搭配哪些玩法、作答方式、練習或正式」 | `design/goal-compat.md`（相容表）；規則在 `data.js` 的 `GOAL_CAPS` |
 | 改設定畫面、選項之間的限制（玩法、作答方式、主題、題數） | `code/setup-flow-audit.md`（2026-10-26 全面檢查：每兩個選項怎麼互相限制、哪些悄悄改掉）、`design/game-design.md` 第 2 節 |
@@ -43,6 +44,7 @@
 | `code/architecture-literacy.md` | 程式地圖：識字評量 `tools/literacy/` 每個 `.js` 檔做什麼、誰用誰、一次評量的流程（2026-10-31 從 `code/architecture.md` 第 4 節拆出，那份超過 1 萬字，內容只搬移） | （新） |
 | `code/architecture-notes.md` | 程式架構的注意事項：共用名稱、平板作答模式、作答紀錄的存取界線（2026-10-24 從 `code/architecture.md` 第 10 節拆出） | （新） |
 | `code/setup-flow-audit.md` | 設定流程全面檢查：選項之間的限制一覽、發現的問題、建議做法（2026-10-26 新增） | （新） |
+| `code/layout.md` | 版面模式：哪種螢幕用哪種排法（左右排、上下排、手機橫放），判斷只在 `index.html` 開頭的 `LAYOUTS`（2026-12-10 新增） | （新） |
 | `code/refactor.md` | 整理程式（重構）的規則與進度清單：不整個重寫、存資料一律走入口、一次整理一件事（2026-10-23 新增） | （新） |
 | `plans/roadmap.md` | 開發路線圖（階段 A～F，版本規劃 2026-10-24 併入）、開放給其他老師前的準備 | 2-1、5、3-3 的「開放給其他老師前的準備」 |
 | `plans/roadmap-plans.md` | 還沒做的計畫細節：E9～E11、平台首頁規劃、多人合作破關遊戲、老師學習單生成器、網站瀏覽量統計（2026-10-24 從 `plans/roadmap.md` 拆出） | 3-3 的「平台首頁規劃」「多人合作破關遊戲」 |
