@@ -73,6 +73,7 @@ function drawStickers(g){
     /* 平板不存收藏（2026-10-24 決定）：只抽、寫進紀錄送給老師，老師匯入後才收進貼紙簿 */
     const idx = TABLET ? (pick ?? Themes.drawSticker(theme)) : Rewards.award(code, theme, {tool:"識字評量", session:g.session, idx:pick});
     if(TABLET) (tabletGot[code] ||= []).push(Themes.codeOf(theme, idx));   /* 平板的貼紙簿看得到今天抽到的（不存起來） */
+    else Rewards.evolve(code);   /* 電腦：收進收藏後檢查進化（平板要等老師匯入後才算，見 importStickers） */
     const text = Themes.stickerName(theme, idx);
     const mine = records.filter(r => r.session === g.session && r.kid === code);
     if(mine.length){ const r = mine[mine.length - 1]; r.reward = text; r.rewardCode = Themes.codeOf(theme, idx); updateRecord(r); }
@@ -98,6 +99,8 @@ function importStickers(recs){
     if(!f || Rewards.hasSession(r.kid, r.session) || !Rewards.afterReset(r.kid, r.at)) continue;   /* 老師重置貼紙之前的紀錄不再補發 */
     Rewards.award(r.kid, f.theme, {tool:"識字評量（平板）", session:r.session, sticker:r.rewardCode}); n++;
   }
+  /* 收完再檢查進化；學生下次打開貼紙簿時補播（renderBook） */
+  if(n) new Set(recs.map(r => r.kid)).forEach(k => Rewards.evolve(k));
   return n;
 }
 /* 一位一位：先開扭蛋機（gacha.js，拉拉桿揭曉），再顯示「得到貼紙」的大畫面，按「收進貼紙簿」換下一位 */
@@ -121,7 +124,37 @@ function showCard(list){
   if(stars < 3) sfx.fanfare();   /* 極稀有、傳說在扭蛋機打開時已經有一大段音效 */
   /* 唸名字只用本機語音，沒有就只唸得到什麼（見 play.js 的 speak） */
   setTimeout(() => { if(!speak(`${name}${VERB(theme)}${t.stickers[idx][1]}！`, null, null, true)) speak(`${VERB(theme)}${t.stickers[idx][1]}！`); }, 600);
-  box.querySelector("[data-ok]").onclick = () => { box.remove(); showReveals(list.slice(1)); };
+  /* 按「收進貼紙簿」：這位學生有剛進化的貼紙，先播「進化！」再換下一位（2026-12-10） */
+  box.querySelector("[data-ok]").onclick = () => { box.remove(); showEvo(code, "進化！", () => showReveals(list.slice(1))); };
+}
+/* 「進化！」畫面（2026-12-10，docs/design/game-design.md「進化」）：一張一張播這位學生還沒看過的進化貼紙，播了就標成看過。
+   白色的剪影慢慢變大、發光，再慢慢顯出顏色（約 2.4 秒，沒有快速明暗交替；設定「減少動態效果」時直接顯示）。
+   title：扭蛋揭曉後接著播寫「進化！」；平板作答、老師匯入後在貼紙簿補播寫「有新的貼紙解鎖了！」。平板上不播（平板不存收藏） */
+function showEvo(code, title, done){
+  const list = TABLET ? [] : Rewards.unseenEvo(code);
+  if(!list.length) return done();
+  Rewards.markSeen(code);
+  const k = kidBy(code), name = k ? kidShow(k) : code;
+  const next = i => {
+    if(i >= list.length) return done();
+    const {theme, idx} = list[i], t = Themes.THEMES[theme], st = Themes.stars(theme, idx), nm = t.stickers[idx][1];
+    const box = document.createElement("div"); box.className = "reveal evolve";
+    box.style.setProperty("--rc", Themes.RARE_GLOW[st] || t.stickers[idx][0]);
+    box.innerHTML = `<div class="rays2"></div><div class="box" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="who2">${Rewards.avatarHtml(code)}<b>${esc(name)}</b></div>
+      <div class="evotitle">${esc(title)}</div>
+      ${Themes.stickerSvg(theme, idx).replace("<svg ", `<svg class="evoart" `)}
+      ${st ? `<div class="stars">${"★".repeat(st)}</div>` : ""}<div class="rname">${esc(nm)}</div>
+      <div class="rare">${esc(Themes.rareLabel(theme, idx))}</div>
+      <div style="font-size:20px">${esc(name)}的貼紙進化了，得到${esc(nm)}！</div>
+      <button class="go" data-ok>收進貼紙簿</button></div>`;
+    document.body.appendChild(box);
+    box.querySelector("[data-ok]").focus();
+    if(typeof gachaSfx !== "undefined") gachaSfx.open(st);
+    setTimeout(() => { if(!speak(`${name}的貼紙進化了！得到${nm}！`, null, null, true)) speak(`貼紙進化了！得到${nm}！`); }, 600);
+    box.querySelector("[data-ok]").onclick = () => { box.remove(); next(i + 1); };
+  };
+  next(0);
 }
 
 /* =========================================================
@@ -152,10 +185,10 @@ const bookOrder = theme => Themes.THEMES[theme].stickers.map((s, i) => i)
   .sort((a, b) => Themes.stars(theme, a) - Themes.stars(theme, b) || Themes.isEvo(theme, a) - Themes.isEvo(theme, b) || a - b);
 /* 貼紙簿的一格（2026-10-24 維護者決定）：收集到的是彩色圖和名稱；還沒收集的——
    一、二星是灰色圖和名稱，三星是全黑剪影、名稱「???」，四星（傳說）再加金框和「傳說」字樣；只能進化的另外寫「進化才能得到」 */
-function bookCard(theme, i, name, n){
+function bookCard(theme, i, name, n, evo){
   const st = Themes.stars(theme, i), starTxt = `<span class="rstar">${"★".repeat(st)}</span>`;
   if(n) return `<div class="stk ${st === 4 ? "lgd" : ""}">${Themes.stickerSvg(theme, i)}<div>${esc(name)}${n > 1 ? ` ×${n}` : ""}</div>${starTxt}</div>`;
-  const evo = Themes.isEvo(theme, i) ? `<small class="evo">進化才能得到</small>` : "";
+  evo = evo ? `<small class="evo">${esc(evo)}</small>` : "";
   if(st <= 2) return `<div class="stk no gray">${Themes.stickerSvg(theme, i)}<div>${esc(name)}</div>${starTxt}${evo}</div>`;
   return `<div class="stk no shadow ${st === 4 ? "lgd" : ""}">${Themes.stickerSvg(theme, i)}<div>???</div>${st === 4 ? `<span class="legendtag">傳說</span>` : starTxt}${evo}</div>`;
 }
@@ -168,12 +201,16 @@ function renderBook(){
   $("#bookNames").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { bookKid = b.dataset.k; renderBook(); });
   if(!bookKid){ $("#bookBody").innerHTML = kids.length ? `<p class="hint">點自己的名字，看看收集了哪些貼紙。</p>` : ""; return; }
   const st = bookStickers(bookKid);
+  /* 這位學生有還沒看過的進化貼紙（例如平板作答、老師匯入後才解鎖的）：先播再顯示貼紙簿 */
+  if(!TABLET && Rewards.unseenEvo(bookKid).length){ $("#bookBody").innerHTML = ""; return showEvo(bookKid, "有新的貼紙解鎖了！", renderBook); }
   $("#bookBody").innerHTML = oddsHtml() + Themes.ids.map(id => {
     const t = Themes.THEMES[id], cnt = {};
     (st[id] || []).forEach(c => { const f = Themes.findCode(c); if(f && f.theme === id) cnt[f.idx] = (cnt[f.idx] || 0) + 1; });
     const have = Object.keys(cnt).length;
+    /* 只能進化的貼紙寫條件和進度（2026-12-10）；平板只知道有哪幾張、不知道幾張，「抽到 15 張」不寫進度 */
+    const evo = {}; Themes.evoStatus(id, st[id]).forEach(s => evo[s.idx] = Themes.evoText(s, TABLET && s.kind === "total" ? false : true));
     return `<section class="card booksec"><h2>${esc(t.name)}　<small>${have} / ${t.stickers.length}（星星越多越稀有）</small></h2>
-      <div class="stkrow">${bookOrder(id).map(i => bookCard(id, i, t.stickers[i][1], cnt[i])).join("")}</div></section>`;
+      <div class="stkrow">${bookOrder(id).map(i => bookCard(id, i, t.stickers[i][1], cnt[i], evo[i])).join("")}</div></section>`;
   }).join("");
 }
 /* 打開貼紙簿：從設定畫面（選單），或從結果畫面（2026-10-24 維護者要求：玩完可以直接看貼紙簿，看完回到結果畫面） */
@@ -187,4 +224,6 @@ $("#bookBack").onclick = () => showScreen(bookFrom);
 $("#rBook").onclick = () => { if(G) openBook("#result", G.kids[0]); };
 
 /* 備份檔裡一起放收藏與頭像（備份檔第 2 版） */
-addBackupPart("rewards", () => Rewards.exportAll(), list => Rewards.importAll(list));
+/* 還原備份後、打開網頁時都檢查一次進化：條件定案前已經達成的，一上線就解鎖（2026-12-10）；平板不存收藏，不檢查 */
+addBackupPart("rewards", () => Rewards.exportAll(), list => { const n = Rewards.importAll(list); Rewards.evolveAll(); return n; });
+if(!TABLET) Rewards.ready.then(() => Rewards.evolveAll());
