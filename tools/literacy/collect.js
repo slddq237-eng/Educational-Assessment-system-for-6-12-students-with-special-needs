@@ -128,8 +128,22 @@ function showCard(list){
   box.querySelector("[data-ok]").onclick = () => { box.remove(); showEvo(code, "進化！", () => showReveals(list.slice(1))); };
 }
 /* 「進化！」畫面（2026-12-10，docs/design/game-design.md「進化」）：一張一張播這位學生還沒看過的進化貼紙，播了就標成看過。
-   白色的剪影慢慢變大、發光，再慢慢顯出顏色（約 2.4 秒，沒有快速明暗交替；設定「減少動態效果」時直接顯示）。
-   title：扭蛋揭曉後接著播寫「進化！」；平板作答、老師匯入後在貼紙簿補播寫「有新的貼紙解鎖了！」。平板上不播（平板不存收藏） */
+   title：扭蛋揭曉後接著播寫「進化！」；平板作答、老師匯入後在貼紙簿補播寫「有新的貼紙解鎖了！」。平板上不播（平板不存收藏）。
+   2026-12-10 維護者要求更炫、更長：極稀有 7 秒、傳說 10 秒，分四段（時間在 EVO_T，要調整改那裡）：
+     1. 變暗：背景和框慢慢變暗，中間出現白色剪影，三圈光圈往內收，低音慢慢往上爬
+     2. 蓄力：剪影搖晃、越來越亮越來越大，四周的光點被吸進中間，音越爬越快
+     3. 爆發：光芒往外散開、慢慢顯出顏色，星星彩帶分三波噴出、閃亮雨（gacha.js 的 celebrate），響亮的和弦
+     4. 收尾：框慢慢變亮，標題、星星一顆一顆、名字、星等依序出現，唸出得到什麼，最後出現「收進貼紙簿」
+   全程有「跳過」直接看結果；沒有快速明暗交替（變亮變暗都至少 1 秒），電腦設「減少動態效果」時直接顯示結果 */
+const EVO_T = {3:{dark:1400, charge:2100, burst:1400, end:2100}, 4:{dark:2000, charge:3000, burst:2000, end:3000}};
+const evoSfx = {
+  /* 一段往上爬的音：n 個音、從 f0 開始、總長 sec 秒 */
+  rise(n, f0, sec, vol){ if(!settings.sfx) return; const d = sec / n;
+    for(let i = 0; i < n; i++) note(f0 * Math.pow(2, i / 12), i * d, d * 1.3, "triangle", vol + i * 0.003); },
+  /* 收尾：三個和弦往上，最後一個拉長 */
+  finale(st){ if(!settings.sfx) return;
+    [[523, 659, 784], [587, 740, 880], [659, 831, 988, 1319]].forEach((ch, j) => ch.forEach(f => note(f * (st === 4 ? 1 : 0.89), j * 0.45, j === 2 ? 1.8 : 0.5, j === 2 ? "sine" : "triangle", 0.09))); }
+};
 function showEvo(code, title, done){
   const list = TABLET ? [] : Rewards.unseenEvo(code);
   if(!list.length) return done();
@@ -137,22 +151,42 @@ function showEvo(code, title, done){
   const k = kidBy(code), name = k ? kidShow(k) : code;
   const next = i => {
     if(i >= list.length) return done();
-    const {theme, idx} = list[i], t = Themes.THEMES[theme], st = Themes.stars(theme, idx), nm = t.stickers[idx][1];
-    const box = document.createElement("div"); box.className = "reveal evolve";
+    const {theme, idx} = list[i], t = Themes.THEMES[theme], nm = t.stickers[idx][1];
+    const st = Themes.stars(theme, idx) >= 4 ? 4 : 3, T = EVO_T[st];
+    const box = document.createElement("div"); box.className = "reveal evolve s" + st;
     box.style.setProperty("--rc", Themes.RARE_GLOW[st] || t.stickers[idx][0]);
+    box.style.setProperty("--ec", st === 4 ? "#f5c02e" : "#a77cf0");
+    box.style.setProperty("--dk", T.dark + "ms"); box.style.setProperty("--ch", T.charge + "ms");
+    const sparks = Array.from({length: st === 4 ? 28 : 20}, (_, j) =>
+      `<i style="--a:${j * 360 / (st === 4 ? 28 : 20)}deg;--d:${160 + (j % 4) * 50}px;animation-delay:${(j * 97) % T.charge}ms"></i>`).join("");
     box.innerHTML = `<div class="rays2"></div><div class="box" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="who2">${Rewards.avatarHtml(code)}<b>${esc(name)}</b></div>
       <div class="evotitle">${esc(title)}</div>
-      ${Themes.stickerSvg(theme, idx).replace("<svg ", `<svg class="evoart" `)}
-      ${st ? `<div class="stars">${"★".repeat(st)}</div>` : ""}<div class="rname">${esc(nm)}</div>
-      <div class="rare">${esc(Themes.rareLabel(theme, idx))}</div>
-      <div style="font-size:20px">${esc(name)}的貼紙進化了，得到${esc(nm)}！</div>
-      <button class="go" data-ok>收進貼紙簿</button></div>`;
+      <div class="evostage"><div class="evorings"><i></i><i></i><i></i></div><div class="evosparks">${sparks}</div><div class="evoglow"></div>
+        ${Themes.stickerSvg(theme, idx).replace("<svg ", `<svg class="evoart" `)}<div class="gfx"></div></div>
+      <div class="stars">${"★".repeat(st).split("").map((x, j) => `<span style="animation-delay:${400 + j * 250}ms">${x}</span>`).join("")}</div>
+      <div class="rname">${esc(nm)}</div><div class="rare">${esc(Themes.rareLabel(theme, idx))}</div>
+      <div class="evosay">${esc(name)}的貼紙進化了，得到${esc(nm)}！</div>
+      <p class="row" style="justify-content:center;margin:0"><button class="go" data-ok>收進貼紙簿</button><button class="ghost" data-skip>跳過</button></p></div>
+      <div class="grain" aria-hidden="true"></div>`;
     document.body.appendChild(box);
-    box.querySelector("[data-ok]").focus();
-    if(typeof gachaSfx !== "undefined") gachaSfx.open(st);
-    setTimeout(() => { if(!speak(`${name}的貼紙進化了！得到${nm}！`, null, null, true)) speak(`貼紙進化了！得到${nm}！`); }, 600);
-    box.querySelector("[data-ok]").onclick = () => { box.remove(); next(i + 1); };
+    const $e = s => box.querySelector(s), timers = [];
+    const at = (ms, f) => timers.push(setTimeout(() => { if(box.isConnected) f(); }, ms));
+    let ended = false;
+    const end = () => { if(ended) return; ended = true; timers.forEach(clearTimeout);
+      box.classList.remove("p1", "p2", "p3", "p4"); box.classList.add("done"); $e("[data-ok]").focus();   /* 按鈕用 <p> 包：矮螢幕會藏掉框裡最後一個 <div>（themes.css） */
+      setTimeout(() => { if(!speak(`${name}的貼紙進化了！得到${nm}！`, null, null, true)) speak(`貼紙進化了！得到${nm}！`); }, 300); };
+    $e("[data-skip]").onclick = end;
+    $e("[data-ok]").onclick = () => { box.remove(); next(i + 1); };
+    if(calmMotion()){ if(typeof gachaSfx !== "undefined") gachaSfx.open(st); return end(); }
+    $e("[data-skip]").focus();
+    let ms = 0;
+    box.classList.add("p1"); evoSfx.rise(8, 110, T.dark / 1000, 0.05);                                        /* 1. 變暗 */
+    at(ms += T.dark, () => { box.classList.add("p2"); evoSfx.rise(st === 4 ? 18 : 14, 196, T.charge / 1000, 0.05); });   /* 2. 蓄力 */
+    at(ms += T.charge, () => { box.classList.add("p3"); if(typeof gachaSfx !== "undefined") gachaSfx.open(st);           /* 3. 爆發 */
+      celebrate($e(".gfx"), $e(".grain"), st); });
+    at(ms += T.burst, () => { box.classList.add("p4"); evoSfx.finale(st); });                                   /* 4. 收尾 */
+    at(ms + T.end, end);
   };
   next(0);
 }
