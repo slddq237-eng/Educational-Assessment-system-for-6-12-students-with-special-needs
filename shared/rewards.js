@@ -86,7 +86,13 @@ function put(x){ mem[x.code] = x; if(!db) return; try { db.transaction(STORE, "r
 function del(code){ delete mem[code]; if(!db) return; try { db.transaction(STORE, "readwrite").objectStore(STORE).delete(code); } catch(e){} }
 /* 依代號算出固定的預設動物，沒選過頭像的學生也有卡通角色 */
 const defaultAnimal = code => { let h = 0; for(const c of String(code)) h = (h * 31 + c.codePointAt(0)) % 9973; return h % ANIMALS.length; };
-const get = code => mem[code] || {code, avatar:{type:"animal", id:defaultAnimal(code)}, stickers:{}, log:[]};
+const lent = {};         /* 平板作答：QR code 帶來的頭像（老師電腦選的動物），只放記憶體、不存進這台平板（見 useAvatars） */
+const get0 = code => mem[code] || {code, avatar:{type:"animal", id:defaultAnimal(code)}, stickers:{}, log:[]};
+const get = code => lent[code] ? {...get0(code), avatar:lent[code]} : get0(code);
+/* 平板作答（識字評量 tablet.js）：用 QR code 裡的動物頭像蓋過這台平板的，學生看到的和老師電腦一樣。照片太大放不進 QR code，不帶 */
+function useAvatars(map){
+  for(const [code, id] of Object.entries(map || {})) if(Number.isInteger(id) && ANIMALS[id]) lent[code] = {type:"animal", id};
+}
 const copy = o => JSON.parse(JSON.stringify(o));
 /* 舊資料的貼紙是編號（數字）：換成代號；找不到的編號丟掉 */
 function toCodes(x){
@@ -102,7 +108,7 @@ function avatarHtml(code){
   if(a.type === "photo" && PHOTO_RE.test(a.data || "")) return `<span class="av"><img src="${a.data}" alt=""></span>`;
   return `<span class="av">${animalSvg(a.type === "animal" ? a.id : defaultAnimal(code))}</span>`;
 }
-function setAvatar(code, avatar){ const x = copy(get(code)); x.avatar = avatar; put(x); }
+function setAvatar(code, avatar){ delete lent[code]; const x = copy(get0(code)); x.avatar = avatar; put(x); }
 /* 照片縮成 200×200 的正方形 JPEG（約 15～25KB），只存在這台電腦 */
 async function photoFromFile(file){
   const url = URL.createObjectURL(file);
@@ -176,7 +182,7 @@ function rename(oldCode, newCode){
 }
 
 window.Rewards = {
-  ready, ANIMALS, animalSvg, avatarHtml, setAvatar, photoFromFile,
+  ready, ANIMALS, animalSvg, avatarHtml, setAvatar, photoFromFile, useAvatars,
   get: code => copy(get(code)), owned, award, hasSession, exportAll, importAll, rename,
   resetKids, afterReset,
   remove: code => del(code),   /* 老師刪除一位學生（識字評量，2026-10-31）：貼紙收藏、頭像、領取記錄全部刪掉，救不回來 */

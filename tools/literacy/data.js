@@ -326,10 +326,10 @@ const TABLET = (() => {
   const m = location.hash.match(/^#t=([\w-]+)/);
   let raw = m && m[1];
   if(raw){ try { sessionStorage.setItem(KEYS.tablet, raw); history.replaceState(null, "", location.pathname + location.search + "#t"); } catch(e){} }
-  else if(location.hash === "#t"){ try { raw = sessionStorage.getItem(KEYS.tablet); } catch(e){} if(!raw) return {bad:true}; }
+  else if(location.hash === "#t"){ try { raw = sessionStorage.getItem(KEYS.tablet); } catch(e){} if(!raw) return {bad:true, copied:true}; }
   else return null;
   try { const b = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); } catch(e){ return {bad:true}; }
+    return {...JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))), raw}; } catch(e){ return {bad:true}; }   /* raw：tablet.js 的「複製完整網址」用 */
 })();
 if(TABLET) document.documentElement.classList.add("tablet");
 const load = (k, fallback) => { if(TABLET) return (TABLET.d || {})[k] ?? fallback; try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? fallback; } catch(e){ return fallback; } };
