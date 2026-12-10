@@ -33,6 +33,8 @@ const IN_PAGE = async ({goal, kind, mode, play, answer}) => {
   if(goalCaps(goal).loadStrokes) await Strokes.load();
   if(goalCaps(goal).loadMaskFix) await loadMaskFix();
   try { startSession(); } catch(e) { return {err: `startSession 出錯：${e.stack.split('\n').slice(0,3).join(' | ')}`}; }
+  /* 練習先出現說明卡（play.js 的 introCard，2026-12-09）：要有「開始」按鈕，按下去才出題；正式評量、流暢性沒有說明卡 */
+  if(!formal && mode !== "flu"){ const ig = document.querySelector("#introGo"); if(!ig) return {err: "練習沒有出現說明卡的「開始」按鈕"}; ig.click(); }
   await wait(play === "game" ? SCENE_MS + 500 : answer === "oneround" ? TURN_MS + 700 : 700);   /* 接力有兩位學生，開頭先出現 1.6 秒的「先從 ○○ 開始」 */
   if(G.mode === "flu"){ const go = document.querySelector("#roundGo"); if(!go) return {err: "流暢性沒有「開始」按鈕"}; go.click(); await wait(300); }
   const cur = () => G && G.cur;
