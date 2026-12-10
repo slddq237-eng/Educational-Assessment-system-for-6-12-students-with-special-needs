@@ -319,6 +319,31 @@ function tierOdds(theme){
 const stars = (theme, i) => (LISTS[theme] && LISTS[theme][i] || {}).stars || 0;
 const rareLabel = (theme, i) => RARE_LABEL[stars(theme, i)] || "";
 const isEvo = (theme, i) => !!(LISTS[theme] && LISTS[theme][i] || {}).evo;
+/* 進化條件（2026-12-10 維護者決定：極稀有用 ①、傳說用 ⑦，見 docs/design/game-design.md「進化」）：
+   極稀有＝這個主題累計抽到 15 張（重複的也算，只能進化的不算）；
+   傳說＝先進化出這個主題的極稀有，再集滿這個主題的普通和稀有（每一種至少 1 張，共 10 種）。
+   codes＝這位學生這個主題收藏的貼紙代號（可以重複）。回傳每張只能進化的貼紙：
+   {idx, ok（達成了沒）, have, need（進度）, kind（"total" 累計張數／"kinds" 集滿種類）, pre（傳說：極稀有進化了沒）}
+   條件上線後不要改得更難（已解鎖的會留著，但還沒解鎖的學生會覺得不公平） */
+const EVO_TOTAL = 15;
+function evoStatus(theme, codes){
+  const L = LISTS[theme] || [];
+  const idx = (codes || []).map(c => { const f = findCode(c); return f && f.theme === theme ? f.idx : -1; }).filter(i => i >= 0);
+  const own = new Set(idx), drawn = idx.filter(i => !L[i].evo).length;
+  const kinds = L.map((d, i) => i).filter(i => !L[i].evo && L[i].stars <= 2), got = kinds.filter(i => own.has(i)).length;
+  const e3 = L.findIndex(d => d.evo && d.stars === 3);
+  return L.map((d, i) => i).filter(i => L[i].evo).map(i => {
+    if(L[i].stars < 4) return {idx:i, kind:"total", have:Math.min(drawn, EVO_TOTAL), need:EVO_TOTAL, ok:drawn >= EVO_TOTAL, pre:true};
+    const pre = e3 < 0 || own.has(e3);
+    return {idx:i, kind:"kinds", have:got, need:kinds.length, ok:pre && got >= kinds.length, pre};
+  });
+}
+/* 貼紙簿上寫的條件（不寫出還沒拿到的極稀有叫什麼，保持「???」的神秘感）；count＝false 時不寫進度（平板只知道有哪幾張、不知道幾張） */
+function evoText(s, count){
+  const n = count === false ? "" : `（${s.have}/${s.need}）`;
+  if(s.kind === "total") return `這個主題抽到 ${s.need} 張就能進化${n}`;
+  return `${s.pre ? "" : "先進化出極稀有，再"}集滿普通和稀有 ${s.need} 種就能進化${n}`;
+}
 /* 貼紙的文字說明，例如「恐龍谷・黃金腕龍（極稀有）」 */
 function stickerName(theme, i){
   const t = THEMES[theme]; if(!t || !t.stickers[i]) return "";
@@ -375,6 +400,6 @@ window.Themes = {
   FISH, DINOS, fishBody, dinoSvg,   /* 打怪獸場景要畫大魚和恐龍（識字評量 scenes.js） */
   ids: Object.keys(THEMES),
   LISTS, RARE_LABEL, TIER_ODDS, tierOdds,
-  icon, stickerSvg, drawSticker, stickerName, codeOf, findCode, backdrop, stars, rareLabel, isEvo
+  icon, stickerSvg, drawSticker, stickerName, codeOf, findCode, backdrop, stars, rareLabel, isEvo, evoStatus, evoText
 };
 })();

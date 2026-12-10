@@ -64,8 +64,8 @@
 | `parts-api.js` | `window.Parts` 部件資料入口：`read`（從起點層往下讀）、`layer`、`struct`、`mask`、`sub`（電腦自動往下拆一層）；**只有它能讀 `PARTS_AUTO`、`PARTS_LAYERS`**（自動檢查）（2026-10-31） | 識字評量 `data.js`（部件提示、部件重組從第二層讀）、備課分析 `prep.js`（第一層、第二層、拆到最細） | 資料來源或讀取規則的改動只改這裡 |
 | `strokes-api.js` | `window.Strokes` 教育部筆畫入口：`load`（用到才下載 `stroke-parts.js`、可設最多等幾秒）、`ready`、`tried`、`of`（字的部件筆畫）、`part`／`parts`／`whole`（照部件表筆畫範圍切，2026-12-07）、`box`（路徑外框）、`fit`（等比例縮放置中）、`svg`（畫一段筆畫）、`SOURCE`（出處文字）；練習簿、識字評量共用（2026-11-21 從兩邊合併出來） |
 | `common.js` | `esc`（防止文字變成程式碼）、`BOOK_ORDER`、`bookName`、`gradeTerm`（「二上」「六下」寫法）、`lessonName`、`lessonKeys`、`wordOf`、`sentOf`、`confOf`、`setMsg`、`loadXlsx` | 識字評量、備課分析 | 規則只寫在這裡，**改一處兩個工具都變** |
-| `themes.js`、`themes.css` | `window.Themes`：四主題、貼紙清單與圖、星等、代號、抽貼紙、作答背景 `backdrop`（新圖在 sticker-art.js） | `collect.js`、`scenes.js`、`play.js`、`rewards.js` | |
-| `rewards.js` | `window.Rewards`：頭像、貼紙收藏、`ready`、`award`、`owned`、`hasSession`、`exportAll`/`importAll`、`remove`（刪除一位學生的收藏）、`resetKids`／`afterReset`（清空勾選學生的貼紙，每位被清空的學生記 `resetAt`） | 識字評量各處（頭像）、`collect.js`（發貼紙） | 之後的新工具也可以發貼紙 |
+| `themes.js`、`themes.css` | `window.Themes`：四主題、貼紙清單與圖、星等、代號、抽貼紙、進化條件 `evoStatus`/`evoText`、作答背景 `backdrop`（新圖在 sticker-art.js） | `collect.js`、`scenes.js`、`play.js`、`rewards.js` | |
+| `rewards.js` | `window.Rewards`：頭像、貼紙收藏、`ready`、`award`、`owned`、`hasSession`、進化 `evolve`/`evolveAll`/`unseenEvo`/`markSeen`、`exportAll`/`importAll`、`remove`（刪除一位學生的收藏）、`resetKids`／`afterReset`（清空勾選學生的貼紙，每位被清空的學生記 `resetAt`） | 識字評量各處（頭像）、`collect.js`（發貼紙） | 之後的新工具也可以發貼紙 |
 | `fonts/` | `tw-kai*` 楷書、`bpmf-kai*` 注音字型（依用到的字切成小檔）、`bpmf-only-fix.woff2`（同一個字型，注音已放在字框正中央、左邊留白資料修正過；練習簿用，原檔的位置在各系統畫出來不一樣，2026-11-23）、`bpmf-only.woff2`（「字嗨注音而已」：每個課本生字只畫它的注音，寫字 W1 看注音寫國字用，2026-11-10） | 所有頁面 | 跑 `make_kai.py`、`make_bpmf.py`、`make_bpmf_only.py`，不要手改 |
 
 ## 4. 識字評量 `tools/literacy/`

@@ -139,6 +139,38 @@ function award(code, theme, info){
 }
 /* 這位學生在這次作答（session）已經拿過貼紙了嗎（匯入平板紀錄時避免重複發） */
 const hasSession = (code, session) => !!session && (get(code).log || []).some(l => l.session === session);
+/* 進化（2026-12-10，條件在 themes.js 的 evoStatus）：達成條件就自動把只能進化的貼紙收進收藏，原本的貼紙不會用掉。
+   log 記 {tool:"進化", evo:true, seen:false}；seen＝學生看過「進化！」畫面了沒（電腦上扭蛋揭曉後、或打開貼紙簿時播，見識字評量 collect.js）。
+   同一次可能連續解鎖兩張（極稀有解鎖後傳說也達成），所以重複檢查到沒有新的為止。回傳這次新解鎖的 [{theme, idx}] */
+function evolve(code){
+  const out = [];
+  let x = null;
+  for(const theme of Themes.ids){
+    for(let more = true; more;){
+      more = false;
+      const cur = (x || get(code)).stickers[theme] || [];
+      for(const s of Themes.evoStatus(theme, cur)){
+        const sticker = Themes.codeOf(theme, s.idx);
+        if(!s.ok || cur.includes(sticker)) continue;
+        x ||= copy(get(code));
+        (x.stickers[theme] ||= []).push(sticker);
+        (x.log ||= []).push({at:new Date().toISOString(), tool:"進化", session:"", theme, sticker, evo:true, seen:false});
+        out.push({theme, idx:s.idx}); more = true; break;
+      }
+    }
+  }
+  if(x) put(x);
+  return out;
+}
+/* 這台電腦上所有學生都檢查一次（打開網頁、還原備份後）：條件定案前已經達成的，一上線就解鎖 */
+const evolveAll = () => Object.keys(mem).forEach(evolve);
+/* 還沒看過「進化！」畫面的貼紙 [{theme, idx}]；markSeen 把它們標成看過 */
+const unseenEvo = code => (get(code).log || []).filter(l => l.evo && l.seen === false)
+  .map(l => { const f = Themes.findCode(l.sticker); return f ? {theme:f.theme, idx:f.idx} : null; }).filter(Boolean);
+function markSeen(code){
+  if(!mem[code]) return;
+  const x = copy(mem[code]); (x.log || []).forEach(l => { if(l.evo) l.seen = true; }); put(x);
+}
 
 /* ---------- 5. 備份、還原、改代號 ---------- */
 const exportAll = () => copy(Object.values(mem));
@@ -183,7 +215,7 @@ function rename(oldCode, newCode){
 
 window.Rewards = {
   ready, ANIMALS, animalSvg, avatarHtml, setAvatar, photoFromFile, useAvatars,
-  get: code => copy(get(code)), owned, award, hasSession, exportAll, importAll, rename,
+  get: code => copy(get(code)), owned, award, hasSession, evolve, evolveAll, unseenEvo, markSeen, exportAll, importAll, rename,
   resetKids, afterReset,
   remove: code => del(code),   /* 老師刪除一位學生（識字評量，2026-10-31）：貼紙收藏、頭像、領取記錄全部刪掉，救不回來 */
   saved: () => !!db

@@ -57,6 +57,18 @@
   .reveal .rays2{animation:spin 14s linear infinite}
   .reveal .box{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 }
+/* 「進化！」畫面（識字評量 collect.js 的 showEvo，2026-12-10）：白色剪影慢慢變大發光，再慢慢顯出顏色；沒有快速明暗交替 */
+.reveal.evolve{background:rgba(30,15,50,.72)}
+.reveal .evotitle{font-size:clamp(30px,min(6vw,7vh),56px);font-weight:900;color:#7a4fc0;letter-spacing:.1em}
+.reveal .box > svg.evoart{filter:drop-shadow(0 0 18px var(--rc))}
+@media (prefers-reduced-motion:no-preference){
+  .reveal .box > svg.evoart{animation:evoIn 2.4s ease-out both}
+  .reveal .evotitle{animation:evoTitle 1.2s ease-out both}
+}
+@keyframes evoIn{0%{transform:scale(.5);filter:brightness(0) invert(1) drop-shadow(0 0 0 var(--rc))}
+  55%{transform:scale(1.08);filter:brightness(0) invert(1) drop-shadow(0 0 30px var(--rc))}
+  100%{transform:scale(1);filter:brightness(1) invert(0) drop-shadow(0 0 18px var(--rc))}}
+@keyframes evoTitle{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pop{from{transform:scale(0) rotate(-30deg)}to{transform:scale(1) rotate(0)}}
 
