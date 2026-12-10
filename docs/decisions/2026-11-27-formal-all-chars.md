@@ -6,3 +6,4 @@
 - 放棄的選項：保留抽樣但讓後測沿用前測抽到的字（要記每次抽到哪些字，動作答紀錄，比較複雜）；在進階設定留題數欄位（老師會不小心改掉，前後測又不一致）。
 - 以前怎麼想：「一課的量」讓一次評量不會太久、每個字抽到的機會相同，成績代表整課程度（`design/literacy-design.md` 舊說法，原文在 `history/history-2026-11-11.md`）。
 - 影響範圍：正式評量條件（A3，通知等級 ①）；`tools/literacy/setup.js` 的 `quizPlan`、`renderQuiz`。作答紀錄格式沒動。舊的正式評量是抽樣、新的是全考，分析頁**不標示**（2026-11-27 維護者決定：目前使用的人不多，沒關係）。選很多課題數會很多（選 3 課可能 40 題），先不設上限（2026-11-27 維護者決定），請老師一次選 1～2 課；之後老師反映題數太多再討論。
+- 來源：PR #342（`claude/docs-prepost-fixed-set`）；`design/literacy-design.md`、`plans/a3-conditions.md`、`plans/pending.md`
