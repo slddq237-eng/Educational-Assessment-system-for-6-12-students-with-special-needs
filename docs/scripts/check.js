@@ -232,6 +232,14 @@ for (const f of files.filter(f => /\.(js|html)$/.test(f) && !f.startsWith('docs/
     err(f, `直接存取瀏覽器儲存空間。請改用入口（識字評量用 data.js 的 load、store；作答紀錄用 records.js；貼紙頭像用 Rewards），見 docs/code/refactor.md 規則 1`);
 }
 
+/* 版面模式只在一個地方判斷（docs/code/layout.md，2026-12-10 維護者決定）：識字評量 index.html 開頭的 LAYOUTS 寫螢幕條件，
+   其他地方的樣式用 :where([data-layout="stack"])、程式用 layoutIs("stack")，不再自己寫「上下排」「手機橫放」的螢幕條件 */
+for (const f of files.filter(f => f.startsWith('tools/literacy/') && /\.(js|html|css)$/.test(f))) {
+  const t = read(f).replace(/<script>\(\(\) => \{\n  const LAYOUTS = [\s\S]*?<\/script>/, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  if (/orientation:\s*portrait\)\s*and\s*\(max-width:\s*1100px|orientation:\s*landscape\)\s*and\s*\(max-height:\s*500px/.test(t))
+    err(f, `自己寫了版面模式的螢幕條件（直放 1100 以下、橫放高 500 以下）。請改用 :where([data-layout="stack"]) 或 layoutIs("stack")，條件只在 index.html 開頭的 LAYOUTS 改，見 docs/code/layout.md`);
+}
+
 /* 部件資料一律走入口 window.Parts（shared/parts-api.js；docs/code/refactor.md 規則 1、2，2026-10-31 步驟 3a）：
    其他網頁程式不能直接讀 PARTS、PARTS_A、PARTS_B、PARTS_AUTO、PARTS_LAYERS（資料檔本身、parts-api.js、docs/ 不算；先去掉註解再檢查） */
 const PARTS_ENTRY = ['shared/parts-api.js'];

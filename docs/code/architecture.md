@@ -133,6 +133,7 @@
 | 新增 localStorage／IndexedDB 名稱 | 第 6 節的表、備份（`addBackupPart`）、`privacy.html` |
 | 新增 `.js`、`.css` 檔 | 頁面的載入順序（第 2 節）、所有頁面的 `?v=`、這份地圖 |
 | 頁面上的中文字 | 跑 `make_kai.py`（新字才有楷書） |
+| 哪種螢幕用哪種排法（識字評量 `index.html` 開頭的 `LAYOUTS`） | 所有 `:where([data-layout=…])` 樣式、`play.js` 的 `fitPrompt`（`layoutIs`）；見 `code/layout.md` |
 
 ## 9. 自動產生資料的程式 `docs/scripts/`
 
