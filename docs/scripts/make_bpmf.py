@@ -275,7 +275,13 @@ const Bpmf = (() => {
   /* 唸出來的文字：電腦語音會唸錯的詞，把破音字換成同音字（畫面不變） */
   const sayText = s => Object.entries(BPMF_SAY).reduce((t, [w, [c, r, only]]) => only === "end" ? t : t.split(w).join(w.split(c).join(r)), s);
   /* 唸題目「語詞的字」：語詞和最後那個字都照同一個讀音唸。第三格寫 "end" 的（例如衣裳）語詞本身電腦唸得對，只換最後單獨的那個字（2026-11-27） */
-  const say = (w, c) => { const f = BPMF_SAY[w]; return `${sayText(w)}${f && f[2] === "all" ? f[1] : "的"}${f && f[0] === c ? f[1] : c}`; };
+  /* Chrome 的語音會把零寬空格濾掉（2026-12-10 維護者實測：Edge 唸對、Chrome 仍唸成「我ㄉㄧ˙的的」），第三格 "all" 的詞在 Chrome 改用逗號：只把語詞裡的零寬空格換成逗號（我，的的的），其他瀏覽器照舊 */
+  const chromeOnly = typeof navigator !== "undefined" && /Chrome\\//.test(navigator.userAgent) && !/Edg\\//.test(navigator.userAgent);
+  const say = (w, c) => {
+    const f = BPMF_SAY[w];
+    if (f && f[2] === "all" && chromeOnly) return `${sayText(w).split(String.fromCharCode(0x200b)).join("，")}的${c}`;
+    return `${sayText(w)}${f && f[2] === "all" ? f[1] : "的"}${f && f[0] === c ? f[1] : c}`;
+  };
   return {text, blank, char, sayText, say};
 })();
 '''
