@@ -324,12 +324,19 @@ function hintHtml(id, c, b){
 let voices = [];
 const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch(e){} };
 if("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-const pickVoice = () => voices.find(v => v.lang === "zh-TW" && /Google/i.test(v.name)) || voices.find(v => v.lang === "zh-TW")
-  || voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang)) || null;
+/* 語音清單每次用時沒有就重新問一次（2026-12-09 維護者用 iPhone、三星瀏覽器掃 QR code 都出現「找不到中文語音」）：
+   iPhone 的瀏覽器一打開時清單是空的，之後也不一定發 voiceschanged，原本只在打開網頁時讀一次，就一直以為沒有中文語音。
+   語言代號也接受 cmn（有些 Android 的國語語音用 cmn-Hant-TW） */
+const vlist = () => { if(!voices.length) loadVoices(); return voices; };
+const ZH = /^(zh|cmn)/i, TW = /(zh|cmn)[-_](Hant[-_])?TW/i;
+const pickVoice = () => vlist().find(v => v.lang === "zh-TW" && /Google/i.test(v.name)) || voices.find(v => v.lang === "zh-TW")
+  || voices.find(v => TW.test(v.lang)) || voices.find(v => ZH.test(v.lang)) || null;
 /* 個資：Chrome 的「Google」語音會把要唸的文字送到雲端合成。唸學生名字時只用這台電腦內建（localService）的中文語音，
    找不到就不唸名字（speak 回傳 false，由呼叫的地方改成不含名字的說法）。題目的生字語詞照常用 pickVoice()。 */
-const localVoice = () => voices.find(v => v.localService && /zh[-_]TW/i.test(v.lang)) || voices.find(v => v.localService && /^zh/i.test(v.lang)) || null;
-const hasZhVoice = () => voices.some(v => /^zh/i.test(v.lang));
+const localVoice = () => vlist().find(v => v.localService && TW.test(v.lang)) || voices.find(v => v.localService && ZH.test(v.lang)) || null;
+const hasZhVoice = () => vlist().some(v => ZH.test(v.lang));
+/* 三星網際網路瀏覽器（Samsung Internet）：常常有語音清單卻唸不出聲音（2026-12-09 維護者實測），一律提醒改用 Chrome */
+const SAMSUNG_BROWSER = /SamsungBrowser/i.test(navigator.userAgent);
 /* Android 的 Chrome（2026-10-23 維護者用 Samsung A52 測到喇叭沒聲音）：
    cancel() 後馬上 speak() 有時整句被吃掉，所以只有正在唸的時候才 cancel，而且稍等一下再唸；
    唸的句子要留著（lastUtter），不然可能被瀏覽器提早清掉，唸完的通知（onend）不會來 */
@@ -1047,7 +1054,10 @@ function charPop(c){
   const el = document.createElement("div");
   el.className = "charpop"; el.setAttribute("role", "status"); el.setAttribute("aria-label", `答對了，是「${c}」`);
   el.style.cssText = `left:${box === st ? 0 : pr.offsetLeft}px;top:${box === st ? 0 : pr.offsetTop}px;width:${w}px;height:${h}px;--ps:${Math.max(80, Math.min(w, h) * 0.62)}px`;
-  el.innerHTML = `<span class="pch">${esc(c)}</span>`;
+  /* 有教育部筆畫的字用筆畫畫（2026-12-09 維護者用手機發現楷書字偏下：楷書字型上下留白不對稱，手機上更明顯）；
+     照筆畫資料原本的方格位置畫（同部件重組拼回字），不放大成一樣大，位置不受字型影響。部件重組另外在 assemblePop 換成會飛的部件 */
+  const whole = Strokes.ready() && Strokes.whole(c);   /* 所有裝置都用筆畫畫字（2026-12-09 維護者決定）：楷書字型的字偏下，用筆畫才置中；筆畫沒載到才用字型 */
+  el.innerHTML = whole ? `<span class="pch pstk">${Strokes.svg(whole, {cls:"pchsvg", tf:`matrix(${.86 / 512} 0 0 ${.86 / 512} .07 .07)`, label:c})}</span>` : `<span class="pch">${esc(c)}</span>`;
   st.appendChild(el);
   return G.goal === "R4" && assemblePop(c, el, pr) || true;
 }
