@@ -714,7 +714,7 @@ if(document.fonts && document.fonts.addEventListener) document.fonts.addEventLis
 const FIT_MIN = 0.35, PW_MIN = 300, PW_STEP = 60;
 function fitPrompt(){
   document.querySelectorAll("#pBody .prompt").forEach(pr => {
-    const st = pr.parentElement, canWiden = !pr.closest(".zones") && (!matchMedia("(max-width:760px),(orientation:portrait) and (max-width:1100px)").matches || matchMedia("(orientation:landscape) and (max-height:500px)").matches);   /* 手機橫放是左右排，可以加寬（2026-12-09） */
+    const st = pr.parentElement, canWiden = !pr.closest(".zones") && !layoutIs("stack");   /* 上下排不加寬；左右排（含手機橫放）可以（版面模式見 index.html 開頭） */
     st.style.removeProperty("--pw"); pr.classList.remove("wide"); pr.style.height = "";
     const fits = f => { pr.style.setProperty("--fit", f); return pr.scrollHeight <= pr.clientHeight && pr.scrollWidth <= pr.clientWidth; };   /* 高和寬都要放得下（並排的喇叭和字太寬也算放不下） */
     if(fits(1)) return;
