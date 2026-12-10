@@ -190,7 +190,20 @@ function tabletStart(){
     $("#tpMsg").textContent = TABLET.copied ? "這個網址少了練習的設定（從網址列複製的網址不能用）。請直接用這個瀏覽器掃描 QR code，或在原來的頁面按「複製完整網址」再貼過來。"
       : "讀不到這次練習的設定，請重新掃描 QR code；還是不行，請老師重新產生一次。"; return; }
   /* 用不到的課（例如老師的網頁比較新）：請平板重新整理 */
-  if(!s.lessons.length || s.lessons.some(k => !lessonChars(k).length)){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); $("#tpMsg").textContent = "這個 QR code 的課本這台平板找不到，請重新整理網頁，或請老師重新產生。"; return; }
+  /* 課本檔沒載入（2026-12-09 維護者用手機 Chrome 掃部件拼圖遇到，原因還沒查到）：先補下載那幾本再試一次；
+     還是找不到，訊息寫出是哪幾課，並給「重新整理」按鈕（網址加 ?r= 讓瀏覽器重新下載網頁，不用舊的暫存） */
+  const miss = s.lessons.filter(k => !lessonChars(k).length);
+  if(s.lessons.length && miss.length && !tabletStart.retried){
+    tabletStart.retried = true;
+    const v = ($('script[src*="lessons.js"]').src.match(/\?v=[^#]*/) || [""])[0];
+    const books = [...new Set(miss.map(k => splitKey(k)[0]))].filter(b => BOOK_FILES.includes(b) && !BOOKS[b]);
+    Promise.all(books.map(b => new Promise(ok => { const el = document.createElement("script"); el.src = `../../shared/lessons-${b}.js${v}`; el.onload = el.onerror = ok; document.head.appendChild(el); })))
+      .then(() => { books.forEach(b => { if(BOOKS[b] && !BOOK_ORDER.includes(b)) BOOK_ORDER.push(b); }); tabletStart(); });
+    return;
+  }
+  if(!s.lessons.length || miss.length){ $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading");
+    $("#tpMsg").innerHTML = `這個 QR code 的課本這台平板找不到${miss.length ? `（${esc(miss.join("、"))}）` : ""}，請按「重新整理」，或請老師重新產生。<br><button class="go" id="tpReload">重新整理</button>`;
+    $("#tpReload").onclick = () => location.replace(location.pathname + "?r=" + Date.now() + location.hash); return; }
   Object.assign(state, {kind:s.kind === "formal" ? "formal" : "practice", prepost:s.kind === "formal" ? (s.prepost || "") : "", answer:"qr", goal:s.goal, mode:s.mode, limit:s.limit, lessons:s.lessons,
     pChoices:s.pChoices, pHints:new Set(s.pHints), pRule:s.pRule, qCount:s.qCount, qMethod:s.qMethod,
     themePick:s.themePick || "none",
@@ -219,13 +232,15 @@ function tpList(){ if($("#tpLoad").hidden){ $("#tpList").hidden = false; $("#tpC
 const VOICE_HELP = "這台平板找不到中文語音，題目和喇叭不會唸出來（作答還是可以進行）。"
   + "Android：設定 → 一般管理 → 語言 → 文字轉換語音輸出，偏好的引擎選「Google 語音服務」，語言選「中文（台灣）」並下載語音資料；"
   + "iPad：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（台灣）。設定好後重新整理這一頁。";
+/* 三星網際網路瀏覽器：一律提醒改用 Chrome（play.js 的 SAMSUNG_BROWSER）；語音清單還是空的（iPhone 一開始常這樣）先不提醒，等清單出來再判斷（2026-12-09） */
+const VOICE_HELP_SAMSUNG = "三星瀏覽器常常唸不出題目。請改用 Chrome 打開：按下面的「複製完整網址」，再貼到 Chrome 的網址列（從網址列複製的網址不能用）；或用 Chrome、手機相機再掃一次 QR code。";
 function tabletVoice(){
   if(!TABLET) return;
-  const bad = !("speechSynthesis" in window) || !hasZhVoice();
-  for(const id of ["#tpVoice", "#rVoice"]){ $(id).textContent = VOICE_HELP; $(id).hidden = !bad; }
-  $("#tpCopy").hidden = !bad || !TABLET_URL;
+  const none = !("speechSynthesis" in window), bad = none || SAMSUNG_BROWSER || (vlist().length > 0 && !hasZhVoice());
+  for(const id of ["#tpVoice", "#rVoice"]){ $(id).textContent = SAMSUNG_BROWSER && !none ? VOICE_HELP_SAMSUNG : VOICE_HELP; $(id).hidden = !bad; }
+  $("#tpCopy").hidden = !bad || !TABLET_URL;   /* 沒有聲音時，給「複製完整網址」換到 Chrome 開 */
 }
-if(TABLET){ setTimeout(tabletVoice, 2000);
+if(TABLET){ setTimeout(tabletVoice, 2000); setTimeout(tabletVoice, 5000);
   if("speechSynthesis" in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => setTimeout(tabletVoice, 0)); }
 /* 換到別的瀏覽器（例如三星網際網路沒有聲音、改用 Chrome）：網址列只剩 #t，複製了也沒用，
    所以給一個按鈕複製帶著設定的完整網址（2026-12-09 維護者要求）。複製不了時把網址顯示出來讓人自己選取 */
