@@ -36,7 +36,7 @@ const PHASE_ORDER = [...PREPOST, "未標記"];
 const isPartsGoal = r => !!goalCaps(r.goal).partsAnswer;
 const ETYPES = ["同詞易混","同音","形近","同部件","課文字","其他字","少選","選到干擾部件"];   /* 同部件只出現在目標 4-1 部件重組 */
 const GAP_BUCKETS = {
-  after: {name:"教學後天數", what:"該課教學結束到這次評量隔幾天", list:["教學結束前或沒填日期","0～6 天","7～13 天","14～24 天","25 天以上"]},
+  after: {name:"教學後天數", what:"該課教學結束到這次評量隔幾天", list:["教學結束前或沒填日期","0～6 天","7～13 天","14～27 天","28 天以上"]},
   prev:  {name:"距上次評量天數", what:"同一個字上次考到這次隔幾天", list:["第一次考","同一天","1～6 天","7～13 天","14～29 天","30 天以上"]}
 };
 
@@ -72,14 +72,14 @@ function prevGap(r){
   }
   return prevCache.get(r);
 }
-/* 教學後天數的分界（維護者 2026-11-28 決定：一週內含當下 0～6、隔一週 7～13、隔兩週 14～24、隔一個月 25 天以上；「隔一個月」常常是第 28 天左右，所以界線放 25）；
+/* 教學後天數的分界（維護者 2026-11-28 決定四段；2026-12-11 維護者決定「1 個月」一律從第 28 天起算：一週內含當下 0～6、隔一週 7～13、隔兩週 14～27、隔一個月 28 天以上）；
    老師專區的間隔分組、教學結束後的直立線、前後測進步卡都用這一組 */
-const AFTER_CUTS = [7, 14, 25], AFTER_NAMES = ["一週內（含當下）", "隔一週", "隔兩週", "隔一個月"];
+const AFTER_CUTS = [7, 14, 28], AFTER_NAMES = ["一週內（含當下）", "隔一週", "隔兩週", "隔一個月"];
 function gapBucket(r, type){
   if(type === "after"){
     const d = r.daysAfter;
     if(d === "" || d == null) return "教學結束前或沒填日期";
-    return d < AFTER_CUTS[0] ? "0～6 天" : d < AFTER_CUTS[1] ? "7～13 天" : d < AFTER_CUTS[2] ? "14～24 天" : "25 天以上";
+    return d < AFTER_CUTS[0] ? "0～6 天" : d < AFTER_CUTS[1] ? "7～13 天" : d < AFTER_CUTS[2] ? `14～${AFTER_CUTS[2] - 1} 天` : `${AFTER_CUTS[2]} 天以上`;
   }
   const d = prevGap(r);
   if(d == null) return "第一次考";
@@ -487,14 +487,13 @@ function evText(e, x, yBase){
 }
 /* 教學結束後的時間線：橫軸是「每次評量一格」，所以線畫在兩格中間（第 i 格前面＝i - 0.5）；那段時間沒有評量就不畫。days＝每一格的日期（由早到晚） */
 function afterEvents(end, days){
-  const byIdx = new Map();
-  [[0, "教學結束"], [AFTER_CUTS[0], "1 週"], [AFTER_CUTS[1], "2 週"], [AFTER_CUTS[2], "1 個月"]].forEach(([d, name]) => {
-    const i = days.findIndex(day => daysBetween(end, day) >= d);
-    /* 同一次評量同時滿 1 週和 2 週（沒有另外一次 2 週的資料）時，只標最短的那個（2026-11-20 維護者要求）；教學結束照常標 */
-    if(i > 0 && !(name !== "教學結束" && (byIdx.get(i) || []).some(n => n !== "教學結束"))) byIdx.set(i, [...(byIdx.get(i) || []), name]);
-  });
-  /* 標籤分行（2026-11-20 維護者要求：文字不要擠在一起）：「教學結束」「教學後」「1 週」…各占一行，由下往上疊，用 \n 分隔（evText 負責畫） */
-  return [...byIdx].map(([i, names]) => { const rest = names.filter(n => n !== "教學結束"); return {x: i - 0.5, cls: "after", label: [...(rest.length < names.length ? ["教學結束"] : []), ...(rest.length ? ["教學後", ...rest] : [])].join("\n")}; });
+  /* 教學結束，和滿 1 週、2 週、1 個月（AFTER_CUTS）以後的第一次評量前面各畫一條直立線；同一次評量同時滿好幾個時間點時只畫一條。
+     標籤寫這次評量實際是教學後第幾天（2026-12-11 維護者決定，取代 2026-11-20「只標最短的時間點」：例如教學後 22 天才做評量，以前會標成「1 週」，容易誤會）。
+     標籤分行（2026-11-20 維護者要求：文字不要擠在一起），用 \n 分隔（evText 負責畫） */
+  const idx = new Set();
+  [0, ...AFTER_CUTS].forEach(d => { const i = days.findIndex(day => daysBetween(end, day) >= d); if(i > 0) idx.add(i); });
+  return [...idx].sort((a, b) => a - b).map(i => { const d = daysBetween(end, days[i]);
+    return {x: i - 0.5, cls: "after", label: d === 0 ? "教學結束" : `${i === days.findIndex(day => daysBetween(end, day) >= 0) ? "教學結束\n" : ""}教學後\n${d} 天`}; });
 }
 function lessonPrePost(all){
   all = all.filter(r => r.mode !== "flu");   /* 流暢性（計時挑戰）的結果不夠精準，不算進前後測正確率（維護者 2026-11-27）；流暢性另外在「每天的流暢性」看 */
@@ -531,7 +530,7 @@ function lessonPrePost(all){
   const legend = phaseLegend(pts).replace(/<\/div>$/, `<span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px"><path d="M8 1L15 8L8 15L1 8Z" fill="#fff" stroke="#d98a1a" stroke-width="2.5"/></svg>練習（橘色空心菱形，不分前後測，一起連線）</span></div>`);
   return `<div class="trow"><span class="tl">看哪一課</span>${chips}</div>
     <div class="tchart">${legend}${lineChart(pts, {metric: "acc", extra, joinExtra: true, axisPts: sess, dayGroups, slotBands: true, xLabel: x => at[x] || "", xName: "每次評量一格（前測、後測、練習）", events})}</div>
-    <p class="note">正確率＝第一次就答對的比例。圓點是正式評量的前測、後測（灰色背景是前測、藍色是後測），橘色空心菱形是練習（不分前後測），全部依時間連成一條線；還沒有前測、後測時也會畫出來。背景只蓋前測、後測那幾格，中間的練習不塗色。同一天做好幾次，每次各占一格，用橫軸下面的括號框起來。${pts.length ? "" : "這裡還沒有前測、後測，目前只有練習。"}${note}${events.length ? "直立線是這課教學結束後的時間：畫在「教學結束、滿 1 週、滿 2 週、滿 1 個月」之後的第一次評量前面（那段時間沒有評量就不畫）。" : ""}</p>`;
+    <p class="note">正確率＝第一次就答對的比例。圓點是正式評量的前測、後測（灰色背景是前測、藍色是後測），橘色空心菱形是練習（不分前後測），全部依時間連成一條線；還沒有前測、後測時也會畫出來。背景只蓋前測、後測那幾格，中間的練習不塗色。同一天做好幾次，每次各占一格，用橫軸下面的括號框起來。${pts.length ? "" : "這裡還沒有前測、後測，目前只有練習。"}${note}${events.length ? "直立線是這課教學結束後的時間：畫在「教學結束、滿 1 週、滿 2 週、滿 1 個月（28 天）」之後的第一次評量前面（那段時間沒有評量就不畫），標籤寫那次評量實際是教學後第幾天。" : ""}</p>`;
 }
 function renderSimple(){
   /* 兩個分頁共用同一個版面：個人＝固定看聽音選字；評量目標比較＝可以選評量目標（維護者 2026-11-11）。
