@@ -7,7 +7,8 @@
   2. 教材資料（shared/lessons.js 和各本課本檔 lessons-代號.js）：BOOK_FILES、ALL_LESSON_CHARS 要是最新的（make_lessons.js）；語詞裡有沒有這個字、干擾字有沒有包含答案本身等；
      語詞、例句裡有語音替換詞（shared/bpmf.js 的 BPMF_SAY）但還沒確認過的，提醒確認讀音
   3. 版本號：每個頁面的 ?v= 要一樣（改了 js、css 卻忘了改版本號，老師的瀏覽器會用舊檔）；
-     和 main 比，改了網頁的 js、css 卻沒換版本號時提醒（改版本號用 node docs/scripts/bump.js）
+     和 main 比，改了網頁的 js、css 卻沒換版本號時提醒（改版本號用 node docs/scripts/bump.js）；
+     教育部筆畫檔的版本號（shared/strokes-api.js 的 DATA_V）要和 stroke-parts.js 的內容對得上（2026-12-11 加）
   4. 學生資料：repo 是公開的，不能有照片、備份檔、作答紀錄
   5. 文件長度：docs/ 裡的說明文件太長時提醒拆分（太長的文件 Claude 一次讀不完、容易讀到過時內容）；
      CLAUDE.md 每則訊息都會載入，上限另外設得比較小
@@ -169,6 +170,14 @@ for (const f of files.filter(f => f.endsWith('.html'))) {
 }
 const vs = Object.keys(vers);
 if (vs.length > 1) err('版本號', `頁面的 ?v= 不一樣：${vs.map(v => `${v}（${[...vers[v]].join('、')}）`).join('；')}。改了 js、css 時，執行 node docs/scripts/bump.js 一次改好所有頁面`);
+/* 教育部筆畫檔自己的版本號（2026-12-11 加，docs/decisions/2026-12-11-stroke-data-version.md）：shared/strokes-api.js 的 DATA_V
+   要等於 stroke-parts.js 內容的指紋（SHA-1 前 8 碼，換行先統一；和 bump.js 同一個算法）。對不上＝筆畫資料改了、網址沒換，
+   老師的瀏覽器會繼續用舊的筆畫，所以是錯誤 */
+try {
+  const fp = require('crypto').createHash('sha1').update(read('shared/stroke-parts.js').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
+  const dv = (read('shared/strokes-api.js').match(/const DATA_V = "([^"]*)"/) || [])[1];
+  if (dv !== fp) err('shared/strokes-api.js', `筆畫檔的版本號 DATA_V 是「${dv || '（找不到）'}」，和 stroke-parts.js 的內容（${fp}）對不上：執行 node docs/scripts/bump.js`);
+} catch (e) { err('shared/strokes-api.js', `檢查筆畫檔版本號時出錯：${e.message}`); }
 /* 和 main 比（2026-10-24 加）：這個分支改了網頁會載入的 js、css，網頁的 ?v= 卻沒換，就提醒。
    要有 main 的紀錄才比得了（GitHub 的自動檢查有抓完整紀錄；本機沒有 origin/main 就跳過） */
 try {

@@ -5,6 +5,8 @@
      新版本號＝今天的日期（台灣時間），例如 2026-10-25；今天已經改過，就依序加 b、c、d……（2026-10-25b），到 z 之後加數字 z2、z3……。
    為什麼：改了程式或樣式，網頁要換版本號，老師的瀏覽器才不會拿新網頁配舊程式（docs/design/literacy-design.md「檔案版本號」）。
      以前要手動改 7 個網頁，容易漏；現在跑這一行就好。自動檢查（check.js）會擋「各頁版本號不一樣」。
+   另外（2026-12-11 加）：教育部筆畫檔 shared/stroke-parts.js（約 5 MB）不跟網頁的版本號，用自己的版本號＝檔案內容的指紋，
+     寫在 shared/strokes-api.js 的 DATA_V。筆畫資料沒變就不換，老師的瀏覽器不用每次網站更新都重新下載（docs/decisions/2026-12-11-stroke-data-version.md）。
    ========================================================= */
 const fs = require('fs');
 const path = require('path');
@@ -37,3 +39,11 @@ for (const f of pages) {
   if (t !== s) { fs.writeFileSync(p, t); changed++; }
 }
 console.log(`版本號：${now || '（沒有）'} → ${next}，改了 ${changed} 個網頁`);
+
+/* 筆畫檔的版本號（2026-12-11 加）：內容指紋＝SHA-1 的前 8 碼（先把 Windows 的換行統一，不同電腦算出來才一樣；check.js 用同一個算法檢查） */
+const crypto = require('crypto');
+const API = path.join(root, 'shared', 'strokes-api.js');
+const fp = crypto.createHash('sha1').update(fs.readFileSync(path.join(root, 'shared', 'stroke-parts.js'), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
+const api = fs.readFileSync(API, 'utf8'), api2 = api.replace(/const DATA_V = "[^"]*"/, `const DATA_V = "${fp}"`);
+if (api2 !== api) { fs.writeFileSync(API, api2); console.log(`筆畫檔版本號：換成 ${fp}（筆畫資料有變，老師的瀏覽器會重新下載一次）`); }
+else console.log(`筆畫檔版本號：${fp}（筆畫資料沒變，不用重新下載）`);
