@@ -249,7 +249,7 @@ function prePostGain(all){
     better: lessons.filter(x => x.b > x.a + 1e-9).length, worse: lessons.filter(x => x.b < x.a - 1e-9).length, lessons: lessons.length,
     later: [...later.values()].sort((x, y) => x.i - y.i)};
 }
-function simpleSummary(rs, partsPage){
+function simpleSummary(rs, partsPage, everything = rs){
   const sess = sessionsOf(rs), days = [...new Set(rs.map(dayOf))].sort(), a = accOf(rs), secs = secList(rs);
   const lastDay = days[days.length - 1], lastAcc = accOf(rs.filter(r => dayOf(r) === lastDay));
   let speed = ["—", "資料還不到一週"];
@@ -259,8 +259,8 @@ function simpleSummary(rs, partsPage){
   }
   const tile = (label, value, sub) => `<div class="tstat"><span>${label}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
   return `<div class="tstats">${tile("做過", `${sess.length} 次`, `${days.length} 天・${rs.length} 題`)}${tile("整體正確率", a.v == null ? "—" : `${a.v}%`, `最近一天 ${lastAcc.v == null ? "—" : lastAcc.v + "%"}`)}
-    ${tile("平均反應時間", secs.length ? `${avg(secs)} 秒` : "—", secs.length ? `中位數 ${median(secs)} 秒` : "")}${tile("反應速度變化", speed[0], speed[1])}${tile(...errorTile(rs, partsPage))}${gainTile(rs, partsPage)}</div>`
-    + (partsPage || !prePostGain(rs) ? "" : gainNote(rs));
+    ${tile("平均反應時間", secs.length ? `${avg(secs)} 秒` : "—", secs.length ? `中位數 ${median(secs)} 秒` : "")}${tile("反應速度變化", speed[0], speed[1])}${tile(...errorTile(rs, partsPage))}${gainTile(rs, partsPage)}${retentionTile(rs, everything, partsPage)}</div>`
+    + (partsPage || !prePostGain(rs) ? "" : gainNote(rs)) + (partsPage ? "" : retentionNote(rs, everything));
 }
 /* 卡片：主數字是進步幅度（後測正確率 − 前測正確率，百分點），小字寫前測 → 後測、檢定結果和進步退步幾個字（維護者 2026-12-02：要有清楚的進步幅度數字、不要太多解釋）。
    維持情形（g.later）還在 prePostGain 裡算，之後要放回畫面再用 */
@@ -274,6 +274,56 @@ function gainTile(rs, partsPage){
 }
 function gainNote(rs){
   return `<details class="note"><summary>前後測進步怎麼算的？</summary>同一課同一個字的前測、後測配成一組，多次作答取平均；只算正式評量，後測只用教學結束後第一個時間點（0～6 天）。要約 ${PP_MIN_PAIRS} 個字以上才檢定。「顯著」是指只靠運氣看到這麼大差異的機率小於 5%，不代表教學有效。</details>`;
+}
+/* 學習保留（路線圖 C7，2026-12-11 維護者定案，設計見 docs/design/analysis-research.md「學習保留卡片」、decisions/2026-12-11-retention-rate.md）
+   保留率＝（一個月後 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時改用「一個月後 ÷ 教完當週」。
+   只算正式評量（不算計時挑戰）；同一課同一個字三個時段都有才算（同一批字）；用紀錄存好的教學後天數 daysAfter。
+   練習不算進保留率，只在旁邊註明教完到回測之間在校、回家各練了幾次（回家＝作答地點 place 是 home，只數次數）。 */
+const RET_WEEK = [0, 7], RET_MONTH = [21, 35], RET_MIN_GAIN = 20, RET_FEW = 10;
+function retentionOf(all, everything){
+  const inWin = (r, [a, b]) => Number.isFinite(r.daysAfter) && r.daysAfter >= a && r.daysAfter <= b;
+  const f = all.filter(r => r.kind === "formal" && r.mode !== "flu");
+  const mean = l => l.reduce((s, r) => s + (r.firstCorrect ? 1 : 0), 0) / l.length;
+  const trips = [];   /* 每個字一組：{lk, pre, week, month}（各是那個時段的作答） */
+  for(const [, l] of groupBy(f, r => key(r.book, r.lesson) + "|" + r.char)){
+    const lk = key(l[0].book, l[0].lesson), start = teachFor(lk, l[0].kid).start;
+    const pre = l.filter(r => r.prepost === "前測" && (!start || daysBetween(start, dayOf(r)) <= 0));
+    const week = l.filter(r => r.prepost !== "前測" && inWin(r, RET_WEEK)), month = l.filter(r => r.prepost !== "前測" && inWin(r, RET_MONTH));
+    if(week.length && month.length) trips.push({lk, pre, week, month});
+  }
+  const calc = ts => {
+    if(!ts.length) return null;
+    const withPre = ts.filter(t => t.pre.length), use = withPre.length ? withPre : ts, hasPre = !!withPre.length;
+    const m = part => use.reduce((s, t) => s + mean(t[part]), 0) / use.length * 100, cnt = part => use.reduce((s, t) => s + t[part].length, 0);
+    const pre = hasPre ? m("pre") : null, week = m("week"), month = m("month");
+    const lks = new Set(use.map(t => t.lk)), last = Math.max(...use.flatMap(t => t.month.map(r => r.daysAfter)));
+    /* 教完到回測之間（教學結束當天～用到的最後一次一個月回測）的練習：在校＝練習，回家＝回家學習單；各數幾次（一次＝同一次作答） */
+    const prac = everything.filter(r => !r.quit && lks.has(key(r.book, r.lesson)) && Number.isFinite(r.daysAfter) && r.daysAfter >= 0 && r.daysAfter <= last);
+    const home = new Set(prac.filter(isHome).map(r => r.session)).size, school = new Set(prac.filter(r => !isHome(r) && r.kind !== "formal").map(r => r.session)).size;
+    let v = null, why = "";
+    if(hasPre){ if(week - pre < RET_MIN_GAIN) why = Math.round(week - pre) <= 0 ? "教完當週沒有比前測進步，保留率不準，先不算" : `教完當週只比前測多 ${Math.round(week - pre)} 個百分點，進步太少，保留率不準，先不算`; else v = Math.round((month - pre) / (week - pre) * 100); }
+    else if(week <= 0) why = "教完當週的正確率是 0%，沒辦法算";
+    else v = Math.round(month / week * 100);
+    const few = (hasPre && cnt("pre") < RET_FEW) || cnt("week") < RET_FEW || cnt("month") < RET_FEW;
+    return {v, why, hasPre, pre: pre == null ? null : Math.round(pre), week: Math.round(week), month: Math.round(month), chars: use.length, few, school, home, n: {pre: cnt("pre"), week: cnt("week"), month: cnt("month")}};
+  };
+  if(!trips.length) return null;
+  return {total: calc(trips), lessons: [...groupBy(trips, t => t.lk)].sort((a, b) => lessonOrder(a[0], b[0])).map(([lk, ts]) => ({lk, ...calc(ts)}))};
+}
+const retPath = x => `${x.hasPre ? `前測 ${x.pre}% → ` : ""}教完當週 ${x.week}% → 一個月 ${x.month}%${x.hasPre ? "" : "（沒有前測）"}`;
+const retPrac = x => `在校練習 ${x.school} 次、回家練習 ${x.home} 次`;
+function retentionTile(all, everything, partsPage){
+  if(partsPage) return "";
+  const g = retentionOf(all, everything), label = "學習保留（約一個月）", tile = (v, ...subs) => `<div class="tstat"><span>${esc(label)}</span><b>${esc(v)}</b>${subs.filter(Boolean).map(x => `<small>${esc(x)}</small>`).join("")}</div>`;
+  if(!g) return tile("—", "還沒有同一個字教完當週和一個月後的正式評量");
+  const t = g.total;
+  return tile(t.v == null ? "—" : `${t.v}%`, t.v == null ? t.why : "", retPath(t), retPrac(t), t.few ? "資料少，數字僅供參考" : "");
+}
+function retentionNote(all, everything){
+  const g = retentionOf(all, everything);
+  const how = `保留率＝（一個月後 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時用「一個月後 ÷ 教完當週」。「教完當週」＝教學結束後 ${RET_WEEK[0]}～${RET_WEEK[1]} 天，「一個月」＝${RET_MONTH[0]}～${RET_MONTH[1]} 天，要先在「教學日期」填教學結束日。只算正式評量（不算計時挑戰），同一課同一個字兩個時段都有才算，多次作答取平均；教完當週比前測進步不到 ${RET_MIN_GAIN} 個百分點時不算。任一時段不到 ${RET_FEW} 題標「資料少」。練習不算進保留率，只註明教完到回測之間在校、回家各練了幾次：期間練得多，保留率可能是複習撐起來的。超過 100% 表示一個月後比教完當週還好。`;
+  const rows = g ? g.lessons.map(x => `<tr><td>${esc(lessonLabel(x.lk))}</td><td>${x.v == null ? "—" : `${x.v}%`}</td><td>${esc(retPath(x))}${x.few ? "・資料少" : ""}${x.v == null ? `<br>${esc(x.why)}` : ""}</td><td>${x.chars}</td><td>${esc(retPrac(x))}</td></tr>`).join("") : "";
+  return `<details class="note"><summary>學習保留怎麼算的？${g && g.lessons.length > 1 ? "（看各課）" : ""}</summary>${how}${rows ? `<div class="tablewrap"><table class="rec"><thead><tr><th>課</th><th>保留率</th><th>正確率</th><th>字數</th><th>期間練習</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}</details>`;
 }
 const SIMPLE_CHIPS = 24, SIMPLE_ROWS = 10;
 /* 做過哪些評量目標（依 GOALS 的順序，不認得的舊代號排最後）；「看哪個目標」按鈕用（個人、多位學生，維護者 2026-11-11） */
@@ -566,7 +616,7 @@ function renderSimple(){
     box.innerHTML = head + onlyNote + `<section class="ssec"><p class="hint" style="margin:0">這位學生還沒有「${esc(goalName(goal))}」的作答紀錄。</p></section>`;
   } else {
     const secSec = metric => metric === "sec" ? `答對的題目，從${goal === "R4" ? "畫面出現" : "題目唸完"}到答對的平均秒數${goal === "R4" ? "（部件重組沒有唸題目，所以不能和聽音選字的反應時間直接比）" : ""}。` : "";
-    const summary = sec("總體紀錄（正式評量＋練習）", simpleSummary(all, partsPage));
+    const summary = sec("總體紀錄（正式評量＋練習）", simpleSummary(all, partsPage, everything));
     const accSec = sec("每天的平均正確率", `${granRow()}<div class="tchart">${dailyChart(all, "acc", T.gran)}</div><p class="note">正確率＝第一次就答對的比例。每個點是那一天所有評量和練習的平均；有標前測、後測的那天，日期後面會註明。</p>`);
     const secSecH = sec("每天的平均反應時間（越低越快）", `${granRow()}<div class="tchart">${dailyChart(all, "sec", T.gran)}</div><p class="note">${secSec("sec")}</p>`);
     const common = sec("常錯的字", wrongChars(all)) + sec("反應最慢的字", slowChars(all));
