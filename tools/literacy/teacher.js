@@ -307,12 +307,13 @@ function retentionOf(all, everything, win = RET_MONTH){
     const prac = everything.filter(r => !r.quit && lks.has(key(r.book, r.lesson)) && Number.isFinite(r.daysAfter) && r.daysAfter >= 0 && r.daysAfter <= last);
     const home = new Set(prac.filter(isHome).map(r => r.session)).size, school = new Set(prac.filter(r => !isHome(r) && r.kind !== "formal").map(r => r.session)).size;
     let v = null, why = "";
-    if(lks.size < RET_MIN_LESSONS) why = `目前只有 ${lks.size} 課，要 ${RET_MIN_LESSONS} 課以上才計算`;
+    if(lks.size < RET_MIN_LESSONS) why = `目前只有 ${lks.size} 課，要 ${RET_MIN_LESSONS} 課以上才計算`;   /* brief＝卡片上的短說法（卡片小字最多三行，2026-12-11 維護者要求） */
     else if(hasPre){ if(week - pre < RET_MIN_GAIN) why = Math.round(week - pre) <= 0 ? "教完當週沒有比前測進步，保留率不準，先不算" : `教完當週只比前測多 ${Math.round(week - pre)} 個百分點，進步太少，保留率不準，先不算`; else v = Math.round((month - pre) / (week - pre) * 100); }
     else if(week <= 0) why = "教完當週的正確率是 0%，沒辦法算";
     else v = Math.round(month / week * 100);
     const few = (hasPre && cnt("pre") < RET_FEW) || cnt("week") < RET_FEW || cnt("month") < RET_FEW;
-    return {v, why, hasPre, pre: pre == null ? null : Math.round(pre), week: Math.round(week), month: Math.round(month), chars: use.length, lessons: lks.size, few, school, home, n: {pre: cnt("pre"), week: cnt("week"), month: cnt("month")}};
+    const brief = !why ? "" : lks.size < RET_MIN_LESSONS ? `只有 ${lks.size} 課（要 ${RET_MIN_LESSONS} 課）` : week <= 0 && !hasPre ? "教完當週 0%，不算" : "進步太少，先不算";
+    return {v, why, brief, hasPre, pre: pre == null ? null : Math.round(pre), week: Math.round(week), month: Math.round(month), chars: use.length, lessons: lks.size, few, school, home, n: {pre: cnt("pre"), week: cnt("week"), month: cnt("month")}};
   };
   if(!trips.length) return null;
   return {total: calc(trips), lessons: [...groupBy(trips, t => t.lk)].sort((a, b) => lessonOrder(a[0], b[0])).map(([lk, ts]) => ({lk, ...calc(ts)}))};
@@ -322,22 +323,26 @@ const retPrac = x => `在校練習 ${x.school} 次、回家練習 ${x.home} 次`
 function retentionTile(all, everything, partsPage){
   if(partsPage) return "";
   const gs = RET_WINS.map(([name, win]) => [name, retentionOf(all, everything, win)]), label = "學習保留";
-  if(gs.every(([, g]) => !g)) return `<div class="tstat"><span>${label}</span><b>—</b><small>還沒有同一個字教完當週和兩週後（${RET_TWO[0]}～${RET_TWO[1]} 天）或一個月後（${RET_MONTH[0]}～${RET_MONTH[1]} 天）的正式評量</small></div>`;
-  /* 大數字：兩週、一個月並排（各自上面一行小字寫時段）；小字：每個時段一行（算不出來的原因或正確率，加統計幾課幾個字），最後是期間練習（用最長的時段算） */
-  const big = gs.map(([name, g]) => `<i style="display:inline-block;margin-right:22px;font-style:normal"><small style="display:block;font-weight:normal">${name}</small>${g && g.total.v != null ? g.total.v + "%" : "—"}</i>`).join("");
-  const short = (x, name) => `${x.hasPre ? `前測 ${x.pre}% → ` : ""}教完 ${x.week}% → ${name} ${x.month}%`;
-  const subs = gs.map(([name, g]) => { if(!g) return `${name}：還沒有教學後 ${(name === "兩週" ? RET_TWO : RET_MONTH).join("～")} 天的正式評量`; const t = g.total;
-    return `${name}：${t.v == null ? t.why + "。" : ""}${short(t, name)}${t.hasPre ? "" : "（沒有前測）"}，統計 ${t.lessons} 課、${t.chars} 個字${t.v != null && t.few ? "（資料少，僅供參考）" : ""}`; });
+  if(gs.every(([, g]) => !g)) return `<div class="tstat"><span>${label}</span><b>—</b><small>還沒有教完當週和兩週後或一個月後的正式評量</small></div>`;
+  /* 版面（2026-12-11 維護者要求）：兩週、一個月左右各半，中間一條分隔線；每邊只有時段、大數字、一行小字（統計幾課幾個字，或算不出來的短原因）；
+     最下面一行是期間練習。小字合起來不超過三行，前測 → 教完 → 回測的正確率、算不出來的完整原因放到下面「學習保留怎麼算的？」 */
+  const half = ([name, g], i) => { const t = g && g.total;
+    const note = !t ? "還沒有回測" : t.v == null ? t.brief : `統計 ${t.lessons} 課、${t.chars} 個字${t.few ? "・資料少" : ""}`;
+    return `<div style="padding:0 ${i ? "0 0 14px" : "14px 0 0"};${i ? "border-left:1px solid var(--muted)" : ""}"><span>${name}</span><b style="display:block">${t && t.v != null ? t.v + "%" : "—"}</b><small>${esc(note)}</small></div>`; };
   const lastG = [...gs].reverse().find(([, g]) => g);
-  subs.push(`教完到${lastG[0]}回測之間：${retPrac(lastG[1].total)}`);
-  return `<div class="tstat" style="grid-column:span 2">${""/* 兩個數字並排，卡片占兩格寬 */}<span>${label}</span><b>${big}</b>${subs.map(x => `<small>${esc(x)}</small>`).join("")}</div>`;
+  return `<div class="tstat" style="grid-column:span 2"><span>${label}</span><div style="display:grid;grid-template-columns:1fr 1fr">${gs.map(half).join("")}</div><small>期間練習：${esc(retPrac(lastG[1].total))}</small></div>`;
 }
 function retentionNote(all, everything){
   const gs = RET_WINS.map(([name, win]) => [name, retentionOf(all, everything, win)]);
-  const how = `保留率＝（回測 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時用「回測 ÷ 教完當週」。「教完當週」＝教學結束後 ${RET_WEEK[0]}～${RET_WEEK[1]} 天；回測分兩個時段：「兩週」＝${RET_TWO[0]}～${RET_TWO[1]} 天、「一個月」＝${RET_MONTH[0]}～${RET_MONTH[1]} 天，各算各的，沒時間等一個月也看得到兩週的。要先在「教學日期」填教學結束日。只算正式評量（不算計時挑戰），同一課同一個字「教完當週」和回測時段都有才算，多次作答取平均。至少要 ${RET_MIN_LESSONS} 課一起算才給保留率（一課的字太少，數字會大起大落），所以下面各課表的保留率都寫「—」，只看各課的正確率；教完當週比前測進步不到 ${RET_MIN_GAIN} 個百分點時也不算。任一時段不到 ${RET_FEW} 題標「資料少」。練習不算進保留率，只註明教完到回測之間在校、回家各練了幾次：期間練得多，保留率可能是複習撐起來的。超過 100% 表示回測比教完當週還好。`;
+  const how = `保留率＝（回測 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時用「回測 ÷ 教完當週」。「教完當週」＝教學結束後 ${RET_WEEK[0]}～${RET_WEEK[1]} 天；回測分兩個時段：「兩週」＝${RET_TWO[0]}～${RET_TWO[1]} 天、「一個月」＝${RET_MONTH[0]}～${RET_MONTH[1]} 天，各算各的，沒時間等一個月也看得到兩週的。要先在「教學日期」填教學結束日。只算正式評量（不算計時挑戰），同一課同一個字「教完當週」和回測時段都有才算，多次作答取平均。至少要 ${RET_MIN_LESSONS} 課一起算才給保留率（一課的字太少，數字會大起大落），所以下面各課表的保留率都寫「—」，只看各課的正確率；教完當週比前測進步不到 ${RET_MIN_GAIN} 個百分點時也不算。任一時段不到 ${RET_FEW} 題標「資料少」。練習不算進保留率，只註明教完到回測之間在校、回家各練了幾次（卡片上的「期間練習」算到最長的那個回測時段）：期間練得多，保留率可能是複習撐起來的。超過 100% 表示回測比教完當週還好。`;
+  /* 卡片的完整版：每個時段一列（正確率、統計幾課幾個字、算不出來的完整原因、期間練習） */
+  const sum = gs.map(([name, g]) => { const t = g && g.total;
+    return `<tr><td>${name}</td><td>${t && t.v != null ? `${t.v}%` : "—"}</td><td>${t ? esc(retPath(t, name)) + (t.few ? "・資料少" : "") : "還沒有這段時間的正式評量"}${t && t.v == null ? `<br>${esc(t.why)}` : ""}</td><td>${t ? `${t.lessons} 課、${t.chars} 個字` : "—"}</td><td>${t ? esc(retPrac(t)) : "—"}</td></tr>`; }).join("");
   const rows = gs.flatMap(([name, g]) => g ? g.lessons.map(x => ({name, x})) : []).sort((a, b) => lessonOrder(a.x.lk, b.x.lk))
     .map(({name, x}) => `<tr><td>${esc(lessonLabel(x.lk))}</td><td>${name}</td><td>${x.v == null ? "—" : `${x.v}%`}</td><td>${esc(retPath(x, name))}${x.v == null && x.lessons >= RET_MIN_LESSONS ? `<br>${esc(x.why)}` : ""}</td><td>${x.chars}</td><td>${esc(retPrac(x))}</td></tr>`).join("");
-  return `<details class="note"><summary>學習保留怎麼算的？${rows ? "（看各課）" : ""}</summary>${how}${rows ? `<div class="tablewrap"><table class="rec"><thead><tr><th>課</th><th>回測</th><th>保留率</th><th>正確率</th><th>字數</th><th>期間練習</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}</details>`;
+  const table = (head, body) => `<div class="tablewrap"><table class="rec"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const any = gs.some(([, g]) => g);
+  return `<details class="note"><summary>學習保留怎麼算的？${any ? "（看完整數字和各課）" : ""}</summary>${how}${any ? `<p style="margin:8px 0 2px"><b>全部課合起來</b></p>${table(["回測", "保留率", "正確率", "統計", "期間練習"], sum)}<p style="margin:8px 0 2px"><b>各課</b></p>${table(["課", "回測", "保留率", "正確率", "字數", "期間練習"], rows)}` : ""}</details>`;
 }
 const SIMPLE_CHIPS = 24, SIMPLE_ROWS = 10;
 /* 做過哪些評量目標（依 GOALS 的順序，不認得的舊代號排最後）；「看哪個目標」按鈕用（個人、多位學生，維護者 2026-11-11） */
