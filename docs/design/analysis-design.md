@@ -1,7 +1,7 @@
 # 老師專區（分析）與備課分析的設計
 
 老師專區（分析）的設計。進階分析、研究方法、學扶前後測、分析教學見 `analysis-research.md`，備課分析見 `prep-analysis-design.md`。
-（2026-10-22 從 `docs/history/project-status.md` 拆出，內容只搬移、沒有修改；原本的節號保留，例如「見 3-1」可以用 `docs/INDEX.md` 的對照表找到在哪個檔案）
+（2026-10-22 從 `docs/history/project-status.md` 拆出，內容只搬移、沒有修改；原本的節號保留，例如「見 3-1」可以用 `docs/history/project-status.md` 的對照表找到在哪個檔案）
 
 ## 3-2. 老師專區（分析）設計（2026-10-20 定案；進階分析暫時隱藏）
 
