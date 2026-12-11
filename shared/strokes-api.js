@@ -4,7 +4,10 @@
    字 → s 每一筆的外形 SVG 路徑（座標 0～512，y 往下；每一筆以 M 開頭）、b 全部筆畫外框 [x0,y0,x1,y1]、
    r1、r2 部件表第一層、第二層每塊是第幾畫（"1-3;4-8"，不連續用逗號）、g 練習簿褪除的分組（同樣寫法）、o 包圍字的書寫順位、l g 和部件表第一層一塊對一塊。
    來源與授權見 docs/materials/stroke-data.md（教育部回信同意：筆畫原樣、只縮放不變形、要標出處、免費無廣告）。
-   載入順序：放在用到它的程式之前；網址帶版本號（?v=），筆畫檔用同一個版本號，跟著 docs/scripts/bump.js 一起換。
+   載入順序：放在用到它的程式之前；這個檔案的網址帶網頁的版本號（?v=）。
+   筆畫檔有自己的版本號 DATA_V（2026-12-11 維護者決定，docs/decisions/2026-12-11-stroke-data-version.md）：是 stroke-parts.js 內容算出來的指紋，
+     筆畫資料沒變，網址就不變，老師的瀏覽器用存著的那份，不用每次網站更新都重新下載約 1.8 MB；
+     筆畫資料一變，指紋跟著變，就會下載新的。DATA_V 由 docs/scripts/bump.js 自動更新，check.js 檢查和筆畫檔對不對得上（對不上是錯誤）。
 
    Strokes.load(waitMs)：下載筆畫檔（只載一次；載不到不會壞，之後可以再試）；有 waitMs 時最多等這麼久就先往下走
    Strokes.ready()：筆畫檔已經載好了沒
@@ -20,7 +23,8 @@
    ========================================================= */
 window.Strokes = (() => {
   const me = document.currentScript;
-  const SRC = me && me.src ? new URL("stroke-parts.js" + (me.src.match(/\?v=[^&]*/) || [""])[0], me.src).href : "../../shared/stroke-parts.js";
+  const DATA_V = "8f18d865";   /* stroke-parts.js 的內容指紋（bump.js 自動改，不要手動改） */
+  const SRC = new URL("stroke-parts.js?v=" + DATA_V, me && me.src ? me.src : new URL("../../shared/", location.href)).href;
   const SOURCE = "教育部《國字標準字體筆順學習網》";
   let loading = null, tried = false;
   const ready = () => typeof STROKE_DATA !== "undefined";   /* 資料檔用 const 宣告，不能從 window 讀，要直接用名稱 */
