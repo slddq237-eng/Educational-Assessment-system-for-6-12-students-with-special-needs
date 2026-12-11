@@ -66,6 +66,11 @@ const SAY_OK = new Set([   /* 2026-10-23 確認：都是同一個意思、同一
   /* 2026-11-06「領子」的領（ㄌㄧㄥˇ）換成「嶺」（ㄌㄧㄥˇ）、「曲項」的曲（ㄑㄩ，彎曲）換成「驅」（ㄑㄩ），讀音一樣 */
   '我的新衣服領子上，有一個可愛的兔子圖樣。',
   '白鵝曲項的姿態真優美。',
+  /* 2026-12-11 健檢：「築」換成「竹」（都是ㄓㄨˊ）、「下襬」的襬換成「擺」（都是ㄅㄞˇ），讀音一樣 */
+  '建築',
+  '築堤',
+  '雪梨歌劇院是澳洲 雪梨著名的建築物。',
+  '騎車時要小心，千萬別讓下襬捲到車輪裡。',
 ]);
 
 /* 已知、先不處理的提醒（2026-11-06 加）：has 裡的文字都出現在提醒裡才算，一定要寫 why（為什麼先不處理）。
@@ -154,8 +159,10 @@ try {
   }
   const sctx = {};
   new Function(read('shared/bpmf.js') + ';this.SAY=BPMF_SAY').call(sctx);
+  /* 只多放零寬空格（\u200b，例如「我的」→「我\u200b的」，2026-12-10）：字沒換、讀音一定一樣，不用逐句確認（2026-12-11 加） */
+  const sameChar = (from, to) => to.replace(/\u200b/g, '') === from;
   for (const [t, where] of texts) for (const [w, [from, to, only]] of Object.entries(sctx.SAY))
-    if (only !== 'end' && t !== w && t.includes(w) && !SAY_OK.has(t))   /* 'end'＝只換題目最後的字，例句不受影響 */
+    if (only !== 'end' && !sameChar(from, to) && t !== w && t.includes(w) && !SAY_OK.has(t))   /* 'end'＝只換題目最後的字，例句不受影響 */
       warn(where, `「${t}」裡有語音替換詞「${w}」，唸的時候「${from}」會換成「${to}」；讀音一樣就把這句加進 check.js 的 SAY_OK，不一樣請改 make_bpmf.py 的 SAY`);
   if (few) warn('shared/lessons.js', `${few} 個字的干擾字少於 2 個，出題時會用課文字補（例如 ${fewEx.join('、')}；候選干擾字在 docs/materials/material-review.xlsx「干擾字候選」頁；怎麼處理見規格書 A3）`);
 } catch (e) {
