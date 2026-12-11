@@ -30,8 +30,7 @@
 | 直式生字練習簿（`tools/practice/`）、筆順圖、用教育部筆順資料做新功能 | `design/practice-design.md`（現況）；筆順資料的內容、教育部回信、授權要遵守什麼讀 `materials/stroke-data.md`；部件切分做法讀 `design/parts-strokes.md` |
 | 寫字評量（W1～W4）、寫字入口、螢幕出題、考卷 | `design/writing-design.md`（現況）、`plans/writing-discussion.md`（2026-11-07 討論稿） |
 | 要討論、還沒決定的事 | `plans/pending.md`；A3 正式評量條件讀 `plans/a3-conditions.md`；老師專區簡潔畫面讀 `design/analysis-page-draft.md` |
-| 查「當初為什麼這樣決定」、已完成的實作細節 | `glossary.md` | 詞彙表：A1～A9、B*、C*、D*、E*、R*、W* 代號和常見名詞的白話解釋（2026-11-02 新增） | （新） |
-| `decisions/README.md`（2026-11-02 起的決策紀錄索引）；舊的在 `history/history.md`（2026-10-24 起的新歷史在 `history/history-2026-10-24.md`；A8 原文在 `history/history-2026-10-25.md` 和 `history-2026-10-25-a8-2.md`；2026-10-25 已刪除或取消的舊設計在 `history-2026-10-25-old-design.md`、老師專區簡潔畫面第一版草稿在 `history-2026-10-25-teacher-draft.md`、教學日期／平板正式評量／分區輪流改掉的舊說法在 `history-2026-10-25-later.md`）；教材、讀音的歷史在 `history/history-materials.md`；路線圖已完成項目做了什麼在 `history/history-roadmap.md` |
+| 查「當初為什麼這樣決定」、已完成的實作細節 | `decisions/README.md`（2026-11-02 起的決策紀錄索引）；舊的在 `history/history.md`（2026-10-24 起的新歷史在 `history/history-2026-10-24.md`；A8 原文在 `history/history-2026-10-25.md` 和 `history-2026-10-25-a8-2.md`；2026-10-25 已刪除或取消的舊設計在 `history-2026-10-25-old-design.md`、老師專區簡潔畫面第一版草稿在 `history-2026-10-25-teacher-draft.md`、教學日期／平板正式評量／分區輪流改掉的舊說法在 `history-2026-10-25-later.md`）；教材、讀音的歷史在 `history/history-materials.md`；路線圖已完成項目做了什麼在 `history/history-roadmap.md`；之後的歷史依日期在 `history/history-2026-10-31.md`、`history-2026-11-11.md` |
 | 研究方法（單一受試、介入設計） | `design/research-method-spec.md` |
 
 ## 每個檔案放什麼（新決定記在對應的檔案，同一件事只記一個地方）
@@ -39,6 +38,7 @@
 | 檔案 | 內容 | 原本 project-status 的節 |
 |---|---|---|
 | `INDEX.md`（本頁；2026-10-24 從 `README.md` 改名，和根目錄的專案簡介 `../README.md` 區隔） | 索引、工具與負責人 | 1 的工具表 |
+| `glossary.md` | 詞彙表：A1～A9、B*、C*、D*、E*、R*、W* 代號和常見名詞的白話解釋（2026-11-02 新增；2026-12-11 從第一張表的錯位修回這裡） | （新） |
 | `rules.md` | 改完要更新哪些檔案、規格書的角色、專案說明、合作規則詳細版、三級通知、分工總整理（2026-11-06 從 `plans/roadmap.md` 搬來）、合併審核進度（2026-10-24 從本頁搬去） | 1、2 |
 | `code/architecture.md` | 程式地圖：每個檔案做什麼、載入順序、資料流、存放位置、改動連帶影響（2026-10-23 新增） | （新） |
 | `code/architecture-literacy.md` | 程式地圖：識字評量 `tools/literacy/` 每個 `.js` 檔做什麼、誰用誰、一次評量的流程（2026-10-31 從 `code/architecture.md` 第 4 節拆出，那份超過 1 萬字，內容只搬移） | （新） |
@@ -73,9 +73,9 @@
 | `plans/goal-review-r3.md` | 逐個目標確認分析：第 1 輪聽音選字（五題檢查表、頁面逐區塊檢查、我標出的疑慮、9 位假學生的標準答案、2026-11-12 第 1 輪結論已填），以及其他目標（部件重組、聽音補部件、聽音選部件、還沒開放的目標、寫字）和跨目標要調整的分析清單（2026-11-11 新增） | （新） |
 | `plans/idea-triage.md` | 想法的輕重緩急：一個問題、「難改／好改／不急」判斷表、想法太多時怎麼辦（2026-11-02 新增） | （新） |
 | `plans/math-and-games.md` | 數學工具與共用遊戲玩法（討論稿）：三種新玩法、國語數學分開做遊戲共用、現在程式哪裡綁在國語上、數學題目來源與對齊課本、上架後老師能不能用 AI 出題（2026-11-06 新增） | （新） |
-| `materials/ruler-review.md` | 字形尺不確定的字（先不畫字型尺）清單、怎麼手動揪錯、老師回報格式（2026-11-14） |
-| `materials/stroke-data.md` | 教育部筆順資料：手上有什麼（6,063 張圖、沒有座標）、教育部回信重點、維護者的理解、信的原文與判斷分開寫、要遵守的條件和出處標在哪裡、之後要做的事（2026-11-13） |
-| `design/practice-design.md` | 直式生字練習簿現況：版面（欄由右到左、看／筆順示範／描／褪除／摺線／獨立練習）、格子大小、筆順圖來源與授權、部件褪除的限制、注音、還沒做的事（2026-11-12） |
+| `materials/ruler-review.md` | 字形尺不確定的字（先不畫字型尺）清單、怎麼手動揪錯、老師回報格式（2026-11-14） | （新） |
+| `materials/stroke-data.md` | 教育部筆順資料：手上有什麼（6,063 張圖、沒有座標）、教育部回信重點、維護者的理解、信的原文與判斷分開寫、要遵守的條件和出處標在哪裡、之後要做的事（2026-11-13） | （新） |
+| `design/practice-design.md` | 直式生字練習簿現況：版面（欄由右到左、看／筆順示範／描／褪除／摺線／獨立練習）、格子大小、筆順圖來源與授權、部件褪除的限制、注音、還沒做的事（2026-11-12） | （新） |
 | `design/writing-design.md` | 寫字評量（W1～W4）的現況：螢幕出題（第 1 版）、考卷格式（第 2 版：表頭、格子大小、字型尺、版本、調整題目）（2026-11-10 從 literacy-design.md 搬出） | （新） |
 | `design/surround-ruler.md` | 包圍字（辶、走、广、囗…）的字形尺方框和筆畫褪除：做到哪、沒做的字和原因（2026-11-18 從 `plans/pending.md` 拆出） | 做包圍字、交疊字的字形尺時 |
 | `plans/writing-discussion.md` | 寫字評量開工前要決定的事：入口、出題的版本路線、紙本不登錄、設定步驟已定案；每題記什麼、紀錄放哪、正式評量移到第 3 版再定（2026-11-07） | （新） |

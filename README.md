@@ -19,8 +19,8 @@
 
 | 工具 | 資料夾 | 狀態 |
 |---|---|---|
-| 識字評量 | `tools/literacy/` | 試用階段：目標 3 形音辨識、目標 4-1 部件重組；大螢幕輪流作答，或平板掃 QR code 作答（只限練習）；作答紀錄、老師專區、Excel 匯出 |
-| 生字練習簿 | `tools/practice/` | 雛形（還沒放進首頁）：從課次選字，印直式練習紙：看、教育部筆順圖、描、部件褪除、摺線、獨立練習；格子大小可選 |
+| 識字評量 | `tools/literacy/` | 試用階段：識字 R3 聽音選字、R4 部件重組（練習、正式評量），R5 聽音補部件、R6 聽音選部件、R8 部件拼圖（只開放練習）；寫字 W1～W4（首頁另一個入口，螢幕出題或印考卷，紙筆作答、不留成績）；大螢幕輪流作答，或平板、手機掃 QR code 作答；回家練習單；作答紀錄、老師專區、Excel 匯出（目標代號見 [`docs/glossary.md`](docs/glossary.md)） |
+| 生字練習簿 | `tools/practice/` | 雛形（2026-11-14 起首頁有入口）：從課次選字，印直式練習紙：看、教育部筆順圖、描、部件褪除、摺線、獨立練習；格子大小可選 |
 | 備課分析 | `tools/prep/` | 試用階段：依課次／段考範圍統計常見部件、列出學過的舊字、字頻排序（教育部字頻總表）、匯出 Excel |
 
 ## 文件在哪裡
@@ -45,7 +45,11 @@
 ├─ .github/          自動檢查（workflows/check.yml）、CODEOWNERS（誰要審核）
 ├─ shared/           所有工具共用的教材與程式
 │   ├─ lessons.js    課本、生字、語詞、例句、干擾字、人工整理的部件
+│   ├─ lessons-代號.js  其他各本課本（例如 lessons-k5.js）
 │   ├─ parts.js      部件（自動產生；要改部件請改 lessons.js，見下方）
+│   ├─ parts-layers.js、parts-api.js  部件三層（自動產生）和讀部件的入口 window.Parts
+│   ├─ stroke-parts.js、strokes-api.js  教育部筆畫外形（約 5 MB，用到才下載）和入口 window.Strokes
+│   ├─ ruler.js、ruler-cell.js  字形尺（寫字考卷、練習簿、部件拼圖）
 │   ├─ bpmf.js       注音讀音表、唸題目的替換字（自動產生）
 │   ├─ freq.js       字頻排名
 │   ├─ common.js、themes.js、themes.css、sticker-art.js、rewards.js  共用小工具、主題貼紙、學生收藏
