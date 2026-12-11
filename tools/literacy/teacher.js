@@ -536,11 +536,11 @@ function evText(e, x, yBase){
   return ls.map((t, k) => `<text class="eventname ${e.cls || ""}" x="${x + 4}" y="${yBase - (n - 1 - k) * 15}">${esc(t)}</text>`).join("");
 }
 /* 教學結束後的時間線：橫軸是「每次評量一格」，所以線畫在兩格中間（第 i 格前面＝i - 0.5）；那段時間沒有評量就不畫。days＝每一格的日期（由早到晚） */
-/* 直立線標籤：教學後隔多久，用「週」寫（2026-12-11 維護者決定：週次比較直接明瞭，取代同日稍早的「幾個月又幾天」）：
-   不到 7 天寫「N 天」；7 天以上寫「N 週」或「N 週 M 天」（例如 22 天＝3 週 1 天、45 天＝6 週 3 天） */
+/* 直立線標籤：教學後隔多久，只寫整週（2026-12-11 維護者決定：像原本一樣只標幾週，不寫幾天）：滿幾週就寫幾週，不足一週的零頭捨去
+   （例如 22 天＝「3 週」、45 天＝「6 週」）；不到 7 天回傳空字串，那條線只標「教學結束」 */
 function afterLabel(end, day){
-  const total = daysBetween(end, day), w = Math.floor(total / 7), rest = total % 7;
-  return total < 7 ? `${total} 天` : `${w} 週${rest ? ` ${rest} 天` : ""}`;
+  const w = Math.floor(daysBetween(end, day) / 7);
+  return w ? `${w} 週` : "";
 }
 function afterEvents(end, days){
   /* 教學結束，和滿 1 週、2 週、1 個月（AFTER_CUTS）以後的第一次評量前面各畫一條直立線；同一次評量同時滿好幾個時間點時只畫一條。
@@ -549,7 +549,7 @@ function afterEvents(end, days){
   const idx = new Set();
   [0, ...AFTER_CUTS].forEach(d => { const i = days.findIndex(day => daysBetween(end, day) >= d); if(i > 0) idx.add(i); });
   return [...idx].sort((a, b) => a - b).map(i => { const d = daysBetween(end, days[i]);
-    return {x: i - 0.5, cls: "after", label: d === 0 ? "教學結束" : `${i === days.findIndex(day => daysBetween(end, day) >= 0) ? "教學結束\n" : ""}教學後\n${afterLabel(end, days[i])}`}; });
+    return {x: i - 0.5, cls: "after", label: [i === days.findIndex(day => daysBetween(end, day) >= 0) ? "教學結束" : "", afterLabel(end, days[i]) ? `教學後\n${afterLabel(end, days[i])}` : ""].filter(Boolean).join("\n")}; });
 }
 function lessonPrePost(all){
   all = all.filter(r => r.mode !== "flu");   /* 流暢性（計時挑戰）的結果不夠精準，不算進前後測正確率（維護者 2026-11-27）；流暢性另外在「每天的流暢性」看 */
@@ -586,7 +586,7 @@ function lessonPrePost(all){
   const legend = phaseLegend(pts).replace(/<\/div>$/, `<span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px"><path d="M8 1L15 8L8 15L1 8Z" fill="#fff" stroke="#d98a1a" stroke-width="2.5"/></svg>練習（橘色空心菱形，不分前後測，一起連線）</span></div>`);
   return `<div class="trow"><span class="tl">看哪一課</span>${chips}</div>
     <div class="tchart">${legend}${lineChart(pts, {metric: "acc", extra, joinExtra: true, axisPts: sess, dayGroups, slotBands: true, xLabel: x => at[x] || "", xName: "每次評量一格（前測、後測、練習）", events})}</div>
-    <p class="note">正確率＝第一次就答對的比例。圓點是正式評量的前測、後測（灰色背景是前測、藍色是後測），橘色空心菱形是練習（不分前後測），全部依時間連成一條線；還沒有前測、後測時也會畫出來。背景只蓋前測、後測那幾格，中間的練習不塗色。同一天做好幾次，每次各占一格，用橫軸下面的括號框起來。${pts.length ? "" : "這裡還沒有前測、後測，目前只有練習。"}${note}${events.length ? "直立線是這課教學結束後的時間：畫在「教學結束、滿 1 週、滿 2 週、滿 1 個月（28 天）」之後的第一次評量前面（那段時間沒有評量就不畫），標籤寫那次評量實際是教學後隔多久（7 天以上用週寫，例如「3 週 1 天」）。" : ""}</p>`;
+    <p class="note">正確率＝第一次就答對的比例。圓點是正式評量的前測、後測（灰色背景是前測、藍色是後測），橘色空心菱形是練習（不分前後測），全部依時間連成一條線；還沒有前測、後測時也會畫出來。背景只蓋前測、後測那幾格，中間的練習不塗色。同一天做好幾次，每次各占一格，用橫軸下面的括號框起來。${pts.length ? "" : "這裡還沒有前測、後測，目前只有練習。"}${note}${events.length ? "直立線是這課教學結束後的時間：畫在「教學結束、滿 1 週、滿 2 週、滿 1 個月（28 天）」之後的第一次評量前面（那段時間沒有評量就不畫），標籤寫那次評量是教學後滿幾週（零頭的天數捨去）。" : ""}</p>`;
 }
 function renderSimple(){
   /* 兩個分頁共用同一個版面：個人＝固定看聽音選字；評量目標比較＝可以選評量目標（維護者 2026-11-11）。
