@@ -20,7 +20,7 @@
 | 改部件的拆法、各功能讀哪一層部件、部件相關新玩法（聽音選部件、聽音補部件、看部件寫字） | `design/parts-layers.md`（部件三層設計，2026-10-31 討論稿；部件改用筆畫切分、教育部授權讀 `design/parts-strokes.md`；資料檔、`Parts` 入口、實作順序在 `design/parts-layers-impl.md`）、`materials/materials.md`「部件資料的狀況」；新玩法舊設計讀 `design/literacy-play.md`；聽音補部件的選項怎麼產生讀 `design/fill-part-options.md` |
 | 改貼紙、扭蛋、星等、進化、設定步驟、玩法設定表 | `design/game-design.md` |
 | 改學生名單（代號、新增、封存、刪除、重置貼紙） | `design/kid-roster.md`、`design/records.md` |
-| 改老師專區、分析、報告、備課分析 | `design/analysis-design.md`（進階分析、研究方法、學扶前後測、分析教學讀 `design/analysis-research.md`，備課分析讀 `design/prep-analysis-design.md`）、`design/records.md`；部件題（聽音補部件、聽音選部件）的分析讀 `design/analysis-parts-confusion.md` |
+| 改老師專區、分析、報告、備課分析 | `design/analysis-design.md`（進階分析、研究方法、學扶前後測、分析教學、學習保留卡片讀 `design/analysis-research.md`，備課分析讀 `design/prep-analysis-design.md`）、`design/records.md`；部件題（聽音補部件、聽音選部件）的分析讀 `design/analysis-parts-confusion.md` |
 | 改作答紀錄格式、資料儲存、匯出入 | `design/records.md`、`design/a8-terms.md`（**改格式前一定要先讀，並先和維護者討論**） |
 | 改教材資料、語詞、干擾字、部件、讀音、注音 | `materials/materials.md`；干擾字讀 `materials/distractors.md`；讀音、注音、破音字讀 `materials/pronunciation.md`；`materials/data-sources.md` |
 | 維護者上傳教材檔案、課本改版 | `materials/data-sources.md`「上傳教材檔案、課本改版時」、`materials/materials.md` |
@@ -53,7 +53,7 @@
 | `design/parts-puzzle.md` | 部件拼圖（R8，2026-12-07 新增）：玩法、部件卡、放錯怎麼辦、紀錄 | （新） |
 | `design/game-design.md` | 遊戲與獎勵：貼紙代號、星等、扭蛋、進化、設定步驟與玩法設定表（2026-10-24 新增） | （新） |
 | `design/analysis-design.md` | 老師專區（分析）、回家作業分頁 | 3-2 |
-| `design/analysis-research.md` | 進階分析、單一受試研究方法、學扶前後測、分析教學（2026-12-08 從 analysis-design 拆出） | 3-2 的進階分析、3-3 的「學扶前後測」「分析教學」 |
+| `design/analysis-research.md` | 進階分析、單一受試研究方法、學扶前後測、分析教學（2026-12-08 從 analysis-design 拆出）、學習保留卡片（2026-12-11） | 3-2 的進階分析、3-3 的「學扶前後測」「分析教學」 |
 | `design/prep-analysis-design.md` | 備課分析的設計（2026-12-08 從 analysis-design 拆出） | 3-4 |
 | `design/parts-layers.md` | 部件三層設計：第一～三層定義、六個功能各從哪層讀、聽音選部件／聽音補部件／看部件寫字、遮蔽做法、實作順序、待決、無編碼部件的代號草案（第 7 節，2026-11-05）（2026-10-31 新增，討論稿） | （新） |
 | `design/parts-layers-impl.md` | 部件三層設計的資料與程式介面（`shared/parts-layers.js`、`window.Parts` 入口）、實作順序（2026-10-31 從 `design/parts-layers.md` 拆出） | （新） |
