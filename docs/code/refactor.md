@@ -9,7 +9,7 @@
 
 1. **存資料一律走入口**（集中管理、方便備份和還原、方便測試；2026-11-02 更正：原本寫「為了階段 F 換成線上資料庫」，但 F1 線上資料庫已在 2026-10-26 取消（A5 決定不架線上資料庫），這條規則仍然要守，只是理由改了）：
    - 識字評量的設定類資料：用 `data.js` 的 `load(名稱, 預設值)`、`store(名稱, 值)`。
-   - 作答紀錄：只能用 `records.js` 的 `saveRecord`、`updateRecord`、`removeRecords`；其他檔案只讀 `records`。
+   - 作答紀錄：只能用 `records.js` 的 `saveRecord`、`saveRecords`（一次存一批、存完才回報，匯入用，2026-12-15）、`updateRecord`、`removeRecords`；其他檔案只讀 `records`。
    - 貼紙、頭像：只能用 `window.Rewards`。
    - 備課分析：用 `prep.js` 自己的 `load`、`save`。
    - **只有上面四個檔案可以直接碰 `localStorage`、`indexedDB`**，其他檔案直接用，自動檢查會報**錯誤**（紅叉）。新工具要存資料，先在這裡加一個入口，再改 `check.js` 的 `STORAGE_ENTRY`。

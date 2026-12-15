@@ -48,6 +48,27 @@ function saveRecord(r){
   if(!recDb) return;
   try { const q = recWriteTx().add(r); q.onsuccess = () => { r.id = q.result; if(r.dirty) updateRecord(r); }; } catch(e){ recWriteFailed(); }
 }
+/* 一次存一批紀錄（匯入備份檔、封存檔、平板紀錄用，2026-12-15）：全部放進同一個寫入交易，真的寫完才回報。
+   以前一筆一筆各開一個交易，畫面在還沒寫完時就說「已匯入」：3,788 筆要 3 秒才寫完，老師看到訊息馬上重新整理，一筆都沒存到（0.2 秒後才重新整理也只有 283 筆）。
+   同一個交易是「全部存進或全部沒存」，不會只存一半。回傳 true＝存好了；false＝沒存成功（畫面上方會提醒，紀錄還在記憶體裡，可以先下載備份檔）。
+   檔案裡的 id 是別台電腦資料庫的編號（下載時已拿掉，這裡再保險一次），由這台電腦重新編號。 */
+function saveRecords(list){
+  list.forEach(r => { delete r.id; delete r.dirty; records.push(r); });
+  if(!recDb || !list.length) return Promise.resolve(true);
+  return new Promise(res => {
+    let tx = null;
+    const fail = () => { list.forEach(r => { delete r.id; }); recWriteFailed(); res(false); };
+    try {
+      tx = recDb.transaction(REC_STORE, "readwrite");
+      const st = tx.objectStore(REC_STORE);
+      tx.oncomplete = () => res(true);
+      tx.onerror = tx.onabort = fail;
+      list.forEach(r => { const q = st.add(r); q.onsuccess = () => { r.id = q.result; }; });
+    } catch(e){ try { if(tx) tx.abort(); } catch(_){} fail(); }   /* 加到一半出錯：整批取消，不留一半 */
+  });
+}
+/* 匯入的紀錄沒存進這台電腦時，匯入結果改說這句（和 recWriteFailed 的提醒一致） */
+const importSaveFailed = n => `讀進了 ${n} 筆作答紀錄，但沒有成功存進這台電腦（可能是電腦或瀏覽器的空間不足）。請不要關掉網頁，先到右上角選單「下載備份檔」，清出空間後再匯入一次。`;
 /* 改一筆已經存好的紀錄（例如寫進抽到的貼紙、標成中途結束）。
    剛存的紀錄可能還在寫入中（還沒有 id），先做記號，寫好後再補存一次。 */
 function updateRecord(r){
@@ -278,17 +299,18 @@ $("#recRestore").onchange = async e => {
       extra = unknownPanel(unknown, unknownRecs);
       check = () => unknownCheck(ask, unknown);
     }
-    doIt = () => {
+    doIt = async () => {
       /* 先處理名單裡沒有的代號：併入的把舊代號記到那位學生身上，新增的建立新學生（代號由系統產生） */
       const done = unknown.length ? unknownApply(ask, unknown, unknownRecs) : {merged:[], created:[], skipped:[]};
       const add = plan();
       /* 平板沒有學生名字，用這台電腦的學生名單補上 */
-      add.forEach(r => { const k = kidBy(r.kid) || kidsArchived.find(x => x.code === r.kid); r.kidName = k ? k.name : ""; saveRecord(r); });
+      add.forEach(r => { const k = kidBy(r.kid) || kidsArchived.find(x => x.code === r.kid); r.kidName = k ? k.name : ""; });
+      const saved = await saveRecords(add);   /* 等資料庫真的寫完（2026-12-15） */
       /* 平板上抽到的貼紙，匯入時才收進貼紙簿（見 collect.js 的 importStickers） */
       const got = importStickers(add);
       render();
       const skipN = unknownRecs.filter(r => done.skipped.includes(r.kid)).length;
-      return `已匯入 ${add.length} 筆新的作答紀錄（重複的紀錄不會再加一次）${got ? `，${got} 張貼紙收進學生的貼紙簿` : ""}。`
+      return (saved ? `已匯入 ${add.length} 筆新的作答紀錄（重複的紀錄不會再加一次）${got ? `，${got} 張貼紙收進學生的貼紙簿` : ""}。` : importSaveFailed(add.length))
         + (done.merged.length ? `併入現有學生：${done.merged.join("、")}。` : "")
         + (done.created.length ? `新增學生：${done.created.join("、")}（到「學生名單」可以改年級）。` : "")
         + (done.skipped.length ? `略過的代號：${done.skipped.join("、")}（${skipN} 筆沒有匯入）。` : "");
@@ -304,6 +326,7 @@ $("#recRestore").onchange = async e => {
     const bad = check && check();
     if(bad){ $("#recMsg").textContent = bad; return; }
     ask.hidden = true;
+    $("#recMsg").textContent = "匯入中，請先不要關掉網頁…";   /* 紀錄多時要幾秒才存完（2026-12-15） */
     try { const msg = await doIt(); renderRecSheet(); $("#recMsg").textContent = msg; }
     catch(err){ $("#recMsg").textContent = `沒辦法匯入這個檔案：${err.message}`; }
   };
@@ -397,7 +420,7 @@ function unknownApply(ask, codes, recs){
 async function restoreBackup(data){
   const have = new Set(records.map(recKey));
   const add = (data.records || []).filter(r => !have.has(recKey(r)));
-  add.forEach(saveRecord);
+  const saved = await saveRecords(add);   /* 等資料庫真的寫完（2026-12-15） */
   /* 學生名單：沒有的加進來；這台電腦上同代號但還沒填名字的（例如舊版第一次打開時放的範例 S01、S02；2026-10-31 起新的電腦不再放範例學生），用備份檔裡的取代 */
   /* 封存區：這台電腦已經封存的學生不會被備份檔「叫回」現在名單；備份檔裡封存的，這台沒有才加進封存區（同一位學生不會兩邊都有，2026-10-31） */
   const arch = archivedCodes();
@@ -421,6 +444,7 @@ async function restoreBackup(data){
   if(!isArchive) saveSettings();
   for(const p of BACKUP_PARTS) if(data[p.key]) await p.restore(data[p.key]);
   render();
+  if(!saved) return importSaveFailed(add.length);
   return `已匯入 ${add.length} 筆新的作答紀錄（重複的紀錄不會再加一次）${isArchive ? "，現在的評量設定沒有動" : "，評量設定也一起換成檔案裡的了"}。`;
 }
 $("#recClear").onclick = e => {
