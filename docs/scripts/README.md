@@ -24,7 +24,7 @@
 | `make_stroke.py` | `shared/stroke/`（練習簿「筆順示範」的教育部筆順圖，zip 裡的全部原樣複製；要先有維護者下載的 zip，見檔案開頭） | 教育部更新圖、換新的 zip 時 |
 | `make_kai.py` | `shared/fonts/tw-kai*` | 新增課本、部件，或改了頁面文字後；`check.js` 提醒「有幾個字不在楷書字型裡」時（為什麼要重跑，見本頁「楷書字型為什麼要重跑」） |
 | `make_conf_candidates.py` | `docs/materials/material-review.xlsx` 的「干擾字候選」頁 | 要請老師挑干擾字時 |
-| `bump.js` | 改所有網頁的版本號 `?v=`（今天的日期，同一天第二次起加 b、c…）（2026-10-24 加） | 改了網頁會載入的 js、css 後 |
+| `bump.js` | 改所有網頁的版本號 `?v=`（今天的日期，同一天第二次起加 b、c…）（2026-10-24 加）；也更新教育部筆畫檔自己的版本號（`shared/strokes-api.js` 的 `DATA_V`＝`stroke-parts.js` 的內容指紋，2026-12-11 加） | 改了網頁會載入的 js、css 後 |
 | `changelog.js` | 不產生檔案；把舊的變更紀錄表、`docs/changelog/changes/` 的小檔案（2026-11-02 起不再新增）和沒有小檔案的 PR（從 git 合併紀錄產生）合成一張表印出來，從 git 找 PR 編號；可以加關鍵字只印相關的列（2026-10-24 加） | 要追某件事的變化時 |
 
 ## 楷書字型為什麼要重跑
