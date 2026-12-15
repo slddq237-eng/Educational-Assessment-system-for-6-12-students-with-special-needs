@@ -51,6 +51,7 @@ INDEX.md 超過 1 萬字：修好錯位的列、縮短幾列說明、拿掉已�
 
 | 檔案 | 原本寫在說明最後的括號 |
 |---|---|
+| `glossary.md` | （2026-11-02 新增；2026-12-11 從第一張表的錯位修回這裡） |
 | `rules.md` | （2026-10-24 從本頁搬去） |
 | `code/architecture.md` | （2026-10-23 新增） |
 | `code/architecture-literacy.md` | （2026-10-31 從 `code/architecture.md` 第 4 節拆出，那份超過 1 萬字，內容只搬移） |

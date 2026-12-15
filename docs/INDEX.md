@@ -38,6 +38,7 @@
 | 檔案 | 內容 |
 |---|---|
 | `INDEX.md`（本頁；2026-10-24 從 `README.md` 改名，和根目錄的專案簡介 `../README.md` 區隔） | 索引、工具與負責人 |
+| `glossary.md` | 詞彙表：A1～A9、B*、C*、D*、E*、R*、W* 代號和常見名詞的白話解釋 |
 | `rules.md` | 改完要更新哪些檔案、規格書的角色、專案說明、合作規則詳細版、三級通知、分工總整理（2026-11-06 從 `plans/roadmap.md` 搬來）、合併審核進度 |
 | `code/architecture.md` | 程式地圖：每個檔案做什麼、載入順序、資料流、存放位置、改動連帶影響 |
 | `code/architecture-literacy.md` | 程式地圖：識字評量 `tools/literacy/` 每個 `.js` 檔做什麼、誰用誰、一次評量的流程 |
