@@ -198,7 +198,8 @@ try {
 /* ---------- 4. 學生資料 ---------- */
 const ALLOW_DATA = ['docs/materials/material-review.xlsx', 'docs/materials/parts-table.xlsx', 'docs/materials/custom-parts-draft.xlsx', 'docs/materials/mask-fix.json',
   'docs/materials/stroke-ranges-confirmed.json',   /* 維護者確認的部件筆畫範圍（只有數字，2026-11-23） */
-  'package.json', 'package-lock.json'];   /* 教材資料，沒有學生資料 */
+  'package.json', 'package-lock.json',   /* 教材資料，沒有學生資料 */
+  'docs/scripts/fake-records-2026-11-11.json.gz'];   /* 假資料：9 位假學生（假學生甲～壬、代號 X01～X09），analysis-check.js 自動對答案用；沒有任何真實學生資料（2026-12-15） */
 const ALLOW_IMAGES = [...['R3', 'R4', 'R5', 'R6', 'R8', 'W1', 'W2', 'W3', 'W4'].map(g => `tools/literacy/img/goal-${g}.jpg`),   /* 選評量目標畫面的作答截圖（2026-12-07 全部重截；用假資料「測試一號」截、只截題目和選項區，沒有學生代號和頭像） */
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14].map(n => `tools/literacy/img/guide/g${n}.png`)];   /* 平板教學的 Google 表單操作截圖（2026-11-01 維護者決定放真截圖）；已遮掉帳號頭像、沒有學生資料，逐檔放行 */   /* 選評量目標畫面的遊戲截圖（2026-10-25 維護者要求）；用假資料截的、不套主題背景，已裁掉學生代號和頭像 */
 const ALLOW_IMAGE_DIRS = ['shared/stroke/'];   /* 教育部筆順圖（維護者 2026-11-12 決定放進 repo；只放行這個資料夾裡的 .png，用 docs/scripts/make_stroke.py 產生，不改圖） */
@@ -208,7 +209,7 @@ for (const f of files) {
   if (ext === '.png' && ALLOW_IMAGE_DIRS.some(d => f.startsWith(d))) continue;
   if (['.jpg', '.jpeg', '.png', '.gif', '.heic', '.webp', '.bmp', '.mp4', '.mov', '.m4a', '.mp3', '.wav'].includes(ext))
     err(f, '照片、影片、錄音不能放進 repo（可能是學生的）。網站要用的圖片請畫成 SVG，或先告訴維護者');
-  else if (['.xlsx', '.xls', '.csv', '.json'].includes(ext) && !ALLOW_DATA.includes(f))
+  else if (['.xlsx', '.xls', '.csv', '.json', '.gz', '.zip'].includes(ext) && !ALLOW_DATA.includes(f))   /* 壓縮檔也擋（2026-12-15）：裡面可能是備份檔 */
     err(f, '這種檔案可能是作答紀錄、學生名單或備份檔，不能放進 repo。確定是教材資料的話，請加進 docs/scripts/check.js 的 ALLOW_DATA');
   else if (['.js', '.html', '.css', '.md', '.txt', '.py', '.yml', '.svg'].includes(ext)) {
     const t = read(f);
