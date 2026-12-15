@@ -75,7 +75,7 @@
 | 維持原筆畫形狀與標準筆順，不變形、不創造新字形 | 圖原樣複製，頁面只等比例縮放；`check.js` 只放行 `shared/stroke/` 的 png | 部件切分、褪除、上色都不能改筆畫形狀；不能拿字型或手繪的字當筆順；不用 AI 重畫 |
 | 免費、無廣告、不商用 | 平台免費、沒有廣告 | **平台若要收費或放廣告，就不在信的範圍內**，要先問教育部 |
 | 明確標示出處 | 見下一節 | 平台上標示在「關於我們」頁；練習簿每頁照舊印；寫字考卷不另外印（2026-12-07 維護者決定：平台上已標示即可，`decisions/2026-12-07-exam-no-stroke-credit.md`）；作答畫面、寫字大螢幕也不標（2026-12-09 維護者決定，`decisions/2026-12-09-no-stroke-credit-on-play.md`） |
-| 遵守創用 CC 姓名標示－非商業性－禁止改作 3.0 臺灣版 | `shared/stroke/README.md` 寫明這個資料夾不適用專案其他部分的授權 | 專案將來放 LICENSE（傾向 GPLv3，`data-sources.md`「LICENSE 討論內容」）時，要排除 `shared/stroke/`，並在 LICENSE 說明 |
+| 遵守創用 CC 姓名標示－非商業性－禁止改作 3.0 臺灣版 | `shared/stroke/README.md` 寫明這個資料夾不適用專案其他部分的授權 | 專案將來放 LICENSE（傾向 GPLv3，`../plans/license-discussion.md`「LICENSE 討論內容」）時，要排除 `shared/stroke/`，並在 LICENSE 說明 |
 | 公益特教教學目的 | 給特教學生的教學用途 | 不拿去做別的用途（例如賣教材） |
 
 ### 出處標在哪裡
