@@ -42,13 +42,13 @@ https://slddq237-eng.github.io/Educational-Assessment-system-for-6-12-students-w
 
 - 分資料夾負責；`shared/`、首頁 `index.html`、`privacy.html`、`README.md`、`CLAUDE.md`、`docs/` 是共用檔案，改前提醒維護者告知夥伴，PR 說明要標出。
 - 開工前到 GitHub 的 Pull requests 檢查是否有未合併的 PR 動到同一批檔案（Files changed）；有的話先說好誰先改。
-- 開工就先發草稿 PR（2026-10-20 維護者決定），讓 PR 清單成為「誰正在改哪裡」的即時看板；做完再改成可合併。人多了之後（3～5 人）再加 GitHub Projects 看板與 CODEOWNERS，更多人時加 GitHub Actions 自動提醒同檔案衝突（規格書「合作規則」、待決問題 H 類）。
+- 開工就先發草稿 PR（2026-10-20 維護者決定），讓 PR 清單成為「誰正在改哪裡」的即時看板；做完再改成可合併。人多了之後（3～5 人）再加 GitHub Projects 看板（CODEOWNERS 2026-10-22 已先加，見下方「合併審核」），更多人時加 GitHub Actions 自動提醒同檔案衝突（規格書「合作規則」、待決問題 H 類）。
 - 新功能開分支、發 PR；不直接推 main。**一件事一個新分支**（2026-10-23 維護者決定）：從最新的 main 開，名字看得出在做什麼（例如 `claude/a8-leanings`）；PR 合併後這個分支就不再用，下一件事再開新的（同一個 Claude 對話換做別的事時也一樣）。合併後的分支由 GitHub 自動刪除（2026-10-23 已打開 Settings → General「Automatically delete head branches」）；要回溯用 PR 頁的「Revert」或「Restore branch」。**合併分級**（2026-10-22 維護者決定）：動到共用檔案（`shared/`、`docs/`、首頁、`privacy.html`、`CLAUDE.md`、`README.md`、`.github/`）、識字評量 `tools/literacy/`、作答紀錄格式或正式評量條件的，要 repo 擁有者（slddq237-eng）同意才合併，Claude 不自己合併；只改自己新工具資料夾 `tools/<工具名稱>/` 的，自動檢查通過後作者可以自己合併，合併後告知擁有者（首頁加入口那段仍要同意）。
 - **合併前先用 Vercel 預覽測試**（2026-10-24 維護者決定）：repo 已連上 Vercel（自動把每個 PR 做成一個可以點開試用的網站）。每次發 PR、推新的修改，`vercel` 機器人會在 PR 下面留言：Deployment 欄 **Ready** 是做好了、**Error** 是網頁建置失敗（要先修）；點 **Preview** 打開這個 PR 版本的網站，實際操作改到的頁面，確認沒問題再合併。Claude 發 PR 時在說明寫「預覽時要測哪些地方」。預覽網址的作答紀錄和正式網站分開（瀏覽器依網址各存各的），測試只用假名字（例如「測試一號」）。正式網站仍是 GitHub Pages（見第 1 節）；合併到 main 時 Vercel 也會更新一個 Vercel 正式網址，但不給老師用。夥伴打不開預覽網址時，由擁有者到 Vercel 專案 Settings → Deployment Protection 調整。
 - **文件同步分級**（2026-10-22 維護者決定）：新想法、老師回饋、做了決定都要記進 `docs/` 對應的檔案（規格書不同步，見「規格書的角色」）；新功能或改變行為的改動在同一個 PR 更新 `docs/`；修 bug、改錯字、小調整不用記。
 - **版本號（`?v=`）衝突怎麼處理**（2026-10-24 加，兩人同時改程式前先講好）：改了 js、css 都要跑 `node docs/scripts/bump.js` 換版本號，它會改所有網頁的 `?v=`，所以兩個 PR 同時改程式，後合併的那個一定會在 `?v=` 衝突。這種衝突不用比對：GitHub 或 Claude 處理衝突時 `?v=` 隨便留一邊，再跑一次 `bump.js`、推上去就好（自動檢查會擋各頁版本號不一致）。請 Claude 處理時說「把 main 合併進來，`?v=` 衝突照 rules.md 處理」。「版本號只寫在一個檔案」維護者決定不做（見 `refactor.md`）。
 - 純前端、無建置工具。repo 公開：嚴禁把學生姓名、照片、成績寫進任何檔案。
-- **自動檢查**（2026-10-22 加）：每次發 PR、改 main，GitHub Actions 會跑 `docs/scripts/check.js`（設定檔 `.github/workflows/check.yml`），檢查程式語法、教材資料（語詞裡有沒有這個字、干擾字有沒有包含答案等）、各頁版本號是否一致、有沒有照片或備份檔等學生資料。PR 頁面出現紅叉就先修好再合併；本機可以跑 `node docs/scripts/check.js`。已知、等決定的教材問題放在檔案裡的 `KNOWN`（只提醒不失敗）。2026-10-24 起同一個檢查也會跑「網頁打得開測試」`docs/scripts/smoke.js`：用瀏覽器打開每一頁和平板作答網址，有程式錯誤就紅叉（例如改了某個共用名稱，別的檔案還在用舊名字）；加了新網頁要加進它的 `PAGES`（漏加時 `check.js` 會報錯、紅叉）。建議 repo 擁有者在 Settings → Rules 設定「main 要檢查通過才能合併」。
+- **自動檢查**（2026-10-22 加）：每次發 PR、改 main，GitHub Actions 會跑 `docs/scripts/check.js`（設定檔 `.github/workflows/check.yml`），檢查程式語法、教材資料（語詞裡有沒有這個字、干擾字有沒有包含答案等）、各頁版本號是否一致、有沒有照片或備份檔等學生資料。PR 頁面出現紅叉就先修好再合併；本機可以跑 `node docs/scripts/check.js`。已知、等決定的教材問題放在檔案裡的 `KNOWN`（只提醒不失敗）。2026-10-24 起同一個檢查也會跑「網頁打得開測試」`docs/scripts/smoke.js`：用瀏覽器打開每一頁和平板作答網址，有程式錯誤就紅叉（例如改了某個共用名稱，別的檔案還在用舊名字）；加了新網頁要加進它的 `PAGES`（漏加時 `check.js` 會報錯、紅叉）。「main 要檢查通過才能合併」2026-10-23 擁有者已在 Settings → Rules 設好（見下方「合併審核」）。
 - 維護者是新手：回覆用繁體中文，術語附白話解釋；程式碼每個段落開頭加中文說明（不逐行註解）。
 - **檔案放哪裡**：每個小工具放 `tools/<工具名稱>/`，入口是該資料夾的 `index.html`，首頁 `index.html` 列出工具。教材資料只放 `shared/lessons.js`、工具間共用的小工具只寫在 `shared/common.js`，不要在工具資料夾另外複製一份。各檔案的關係見 `architecture.md`。
 - **教材與字型**：新增課本後執行 `docs/scripts/make_parts.py`、`make_bpmf.py`、`make_kai.py`（改了頁面文字也要跑 `make_kai.py`）；讀音、注音以課本為主（見 `pronunciation.md`）；楷書一律用 `TWKai`（全字庫正楷體），不要用霞鶩文楷或 Kaiti TC 等大陸字形的楷體。維護者上傳教材檔案時，先說哪些讀得到、哪些讀不到和解決方法（見 `data-sources.md`「上傳教材檔案、課本改版時」），原檔不放進 repo。
@@ -75,7 +75,8 @@ https://slddq237-eng.github.io/Educational-Assessment-system-for-6-12-students-w
 - ③ **可以直接分工**：確認教材待確認清單 `docs/materials/material-review.xlsx`（資料校對組依課本分人）、確認部件拆法、B2 實機測試（測試組依裝置分）、提供出版社檔案（有檔案的老師）、回報問題（所有人，用問題回報表單）。
 - 建議順序：週日會議 → ③ 先開始 → 同時安排 ① 的全體討論 → 定案後做紀錄格式第 3 版 → B4 老師試用。
 
-### 合併審核要不要用 GitHub 強制執行（已決定要做，等夥伴發測試 PR 確認）
-（2026-10-22 從 `docs/plans/pending.md` 移來；pending.md 只留一行摘要）
-- **合併審核要不要用 GitHub 強制執行（CODEOWNERS）**（2026-10-22 加）：現在「動到共用檔案、識字評量要 repo 擁有者同意」只是約定。等夥伴用自己的 GitHub 帳號發 PR，就可以加 `.github/CODEOWNERS`（列出歸擁有者管的路徑）、在 Settings → Rules 設定「要 Code Owners 審核」與「自動檢查要通過」，並把擁有者加進 Bypass list（GitHub 不允許自己審核自己的 PR，不加會卡住擁有者自己的 PR），再發測試 PR 確認。步驟寫在「GitHub 新手使用說明」的「合併規則與審核設定」。
-  - **進度**（2026-10-22）：維護者決定要做。已加 `.github/CODEOWNERS`（共用檔案、`tools/literacy/` 要擁有者 @slddq237-eng 審核）；2026-10-23 擁有者已在 GitHub 網頁 Settings → Rules 設好規則（要發 PR、要 Code Owners 審核、核准人數 0）。還差：請夥伴發測試 PR 確認（改共用檔案要擁有者審核、只改新工具資料夾不用）。測試完成後把這一項移到 `history.md`。2026-10-24：`docs/changelog/changes/`（每個 PR 都要加的變更紀錄小檔）改成不用審核，否則只改新工具資料夾的 PR 也會被 `/docs/` 卡住。
+### 合併審核（CODEOWNERS，2026-12-15 結案）
+- **現在怎麼運作**：`.github/CODEOWNERS`（列出哪些路徑歸擁有者管的設定檔）列了共用檔案和 `tools/literacy/`，動到這些路徑的 PR 要擁有者 @slddq237-eng 按「核准」才能合併；`docs/changelog/changes/` 除外。GitHub 網頁 Settings → Rules 的「main 保護」規則（2026-10-23 擁有者設好）：要發 PR、要 Code Owners 核准、核准人數 0（其他路徑不用人核准）、自動檢查要通過、不能直接推或刪除 main；擁有者設在 Bypass list（GitHub 不允許自己核准自己的 PR，不加會卡住擁有者自己的 PR）。設定步驟寫在「GitHub 新手使用說明」的「合併規則與審核設定」。
+- **結案**（2026-12-15 維護者決定）：不另外發測試 PR。2026-11-17～12-03 夥伴發的 9 個 PR 都動到共用檔案，每個都是擁有者按「核准」後才合併，規則確實有作用。
+- **「只改新工具資料夾不用審核」實際上很少用到**：改了 js、css 要跑 `bump.js`，它會改所有網頁（包括首頁）的版本號，首頁要審核，所以改程式的 PR 幾乎都要擁有者核准；只改新工具資料夾的文字、圖片才不用。目前這樣可以接受；要放寬時和 `plans/process-simplify.md` 項目 4 一起討論。
+- 為什麼這樣決定：`decisions/2026-12-15-close-codeowners.md`；原本的說明和進度見 `history/history-2026-11-11.md`「2026-12-15 合併審核（CODEOWNERS）結案前的說明」。
