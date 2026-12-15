@@ -122,6 +122,22 @@ async function visit(browser, base, url, after){
     }
   }));
 
+  /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，
+     老師看到「已匯入」馬上重新整理或關掉網頁，紀錄一筆都沒存到（records.js 的 saveRecords） */
+  report('tools/literacy/index.html 匯入備份檔後馬上重新整理，紀錄都還在', await visit(browser, base, 'tools/literacy/index.html', async (page, errs) => {
+    const N = 2000;   /* 假資料：測試學生 T01，沒有任何真實學生 */
+    const msg = await page.evaluate(n => restoreBackup({app:'literacy', kind:'backup', version:2,
+      kids:[{code:'T01', name:'測試學生', grade:2, sy:115, since:'2026-09-01'}],
+      records:Array.from({length:n}, (_, i) => ({fmt:3, device:'電腦', kid:'T01', kidName:'測試學生', grade:2, kind:'practice', goal:'R3',
+        book:'2', lesson:'1', session:'smoke-' + (i >> 4), at:new Date(Date.UTC(2026, 8, 1) + i * 60000).toISOString(), char:'一', word:'一個', firstPick:'一', correct:true}))}), N)
+      .catch(e => { errs.push(`匯入出錯：${e.message.split('\n')[0]}`); return ''; });
+    if (msg && !msg.startsWith(`已匯入 ${N} 筆`)) errs.push(`匯入的訊息不對：${msg.slice(0, 40)}`);
+    await page.goto(page.url(), { waitUntil: 'load' });   /* 一看到訊息就重新整理 */
+    await page.waitForFunction(() => typeof recordsLoaded !== 'undefined' && recordsLoaded, null, { timeout: 10000 });
+    const n = await page.evaluate(() => records.length);
+    if (n !== N) errs.push(`匯入 ${N} 筆，馬上重新整理後只剩 ${n} 筆（畫面說「已匯入」時資料庫還沒寫完）`);
+  }));
+
   /* 3. 平板作答：在電腦版用產生 QR code 的同一個函數做出網址，再用新分頁打開 */
   let tabUrl = '';
   report('tools/literacy/index.html 產生平板網址', await visit(browser, base, 'tools/literacy/index.html', async (page, errs) => {
