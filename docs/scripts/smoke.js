@@ -23,6 +23,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const PAGES = [
   'index.html', 'about.html', 'privacy.html',
   'tools/literacy/index.html',   /* 寫字評量（?area=write）在下面「只顯示寫字評量的目標」另外打開 */
+  'tools/literacy/say-check.html',   /* 電腦語音試聽頁（2026-12-15）；下面另外檢查題目有列出來 */
   'tools/prep/index.html',
   'tools/practice/index.html',   /* 直式生字練習簿雛形（2026-11-12） */
 ];
@@ -122,6 +123,28 @@ async function visit(browser, base, url, after){
       if (await page.evaluate(() => T.tab) !== 'one') errs.push('進階分析已隱藏，T.tab 應該回到 one');
       if ((await page.evaluate(() => document.querySelector('#tTabs').innerText)).includes('進階分析')) errs.push('進階分析已隱藏，分頁不該出現');
     }
+  }));
+
+  /* 電腦語音試聽頁（2026-12-15，tools/literacy/say-check.html）：唸法換過字的題目都要列出來（另外算一次對照），
+     按「▶ 唸」唸的要是 Bpmf.say 的文字（和評量一樣），按「對／不對」後結果文字跟著更新。不寫死哪些字，改 SAY 不會讓它失敗 */
+  report('tools/literacy/say-check.html 列出換過字的題目、唸法和評量一樣', await visit(browser, base, 'tools/literacy/say-check.html', async (page, errs) => {
+    const r = await page.evaluate(() => {
+      const want = new Set();
+      for (const b of Object.keys(BOOKS)) for (const L of Object.values(BOOKS[b].lessons))
+        for (const c of (L.write || '') + (L.read || '')) { const w = wordOf(c, b); if (w && Bpmf.say(w, c) !== `${w}的${c}`) want.add(`${w}的${c}`); }
+      const said = []; speechSynthesis.speak = u => said.push(u.text);
+      const rows = [...document.querySelectorAll('#list .row')];
+      rows[0].querySelector('.play').click();
+      rows[0].querySelector('.no').click();
+      document.querySelectorAll('#list .row')[1].querySelector('.yes').click();
+      return { want: want.size, rows: rows.length, said: said[0], expect: Bpmf.say(items[0].w, items[0].c), heard: !!document.querySelector('#list .row .heard'),
+        out: document.querySelector('#out').value };
+    });
+    if (!r.want) errs.push('教材裡找不到唸法換過字的題目（BPMF_SAY 沒載入？）');
+    if (r.rows !== r.want) errs.push(`應該列出 ${r.want} 題，畫面上有 ${r.rows} 題`);
+    if (r.said !== r.expect) errs.push(`按「▶ 唸」唸的是「${r.said}」，評量會唸「${r.expect}」`);
+    if (!r.heard) errs.push('按「不對」後沒有出現「聽到什麼」的輸入框');
+    if (!/不對（1 題）/.test(r.out) || !/^對（1 題）/m.test(r.out)) errs.push(`按了一題對、一題不對，結果文字沒跟著更新：${r.out.split('\n').slice(2, 5).join(' / ')}`);
   }));
 
   /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，
