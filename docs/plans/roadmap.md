@@ -63,7 +63,7 @@
 |---|---|---|---|
 | D1 | 首頁工具清單資料化 | ⏳ | `roadmap-plans.md`「平台首頁規劃」 |
 | D2 | 賓果入口改連識字評量 | ✅ 2026-10-21 | `docs/history/history-roadmap.md` |
-| D3 | 協作看板 | 🔶 2026-10-22 先做自動檢查與文件拆分；人多時再加看板與 CODEOWNERS | `docs/history/history-roadmap.md`、`rules.md`「合併審核」 |
+| D3 | 協作看板 | 🔶 2026-10-22 先做自動檢查與文件拆分、CODEOWNERS（2026-12-15 結案）；人多時再加看板 | `docs/history/history-roadmap.md`、`rules.md`「合併審核」 |
 | D4 | 瀏覽量統計 | ⏳ 之後再做 | `roadmap-plans.md`「網站瀏覽量統計」 |
 | D5 | 學童字頻、全字庫、TBCL | ⏳ | `data-sources.md` |
 | D6 | 獨立分析工具：老師專區的分析變成專門工具，匯入平台資料檔，也能輸入歷年學生資料做比較；前提是 A7、C1 | 💬 之後討論（2026-10-21 維護者提出） | — |
