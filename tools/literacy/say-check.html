@@ -13,7 +13,7 @@
   不存任何東西、不連外網、不讀這台電腦存的資料（唸讀速度用這頁的拉桿，預設和識字評量一樣 0.85）。
 -->
 <!-- 注音字型：題目的語詞和字加上注音，看得出應該唸哪個音 -->
-<link rel="stylesheet" href="../../shared/fonts/bpmf-kai.css?v=2026-12-16">
+<link rel="stylesheet" href="../../shared/fonts/bpmf-kai.css?v=2026-12-16b">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -64,9 +64,9 @@ textarea{width:100%;font:inherit;font-size:.9rem;padding:8px;border:1px solid #b
 <p><button id="copy">複製結果</button> <span id="copyMsg" class="note"></span></p>
 
 <!-- 教材資料（shared/lessons.js 會再載入各本課本的檔案）、注音和語音替換字（shared/bpmf.js）、課本名稱和語詞（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-16"></script>
-<script src="../../shared/bpmf.js?v=2026-12-16"></script>
-<script src="../../shared/common.js?v=2026-12-16"></script>
+<script src="../../shared/lessons.js?v=2026-12-16b"></script>
+<script src="../../shared/bpmf.js?v=2026-12-16b"></script>
+<script src="../../shared/common.js?v=2026-12-16b"></script>
 <script>
 /* 1. 找出所有唸法換過字的題目：每本課本、每一課的字，評量唸「語詞的字」；
       Bpmf.say 唸出來的和原本的「語詞的字」不一樣，就是換過字的。同一題出現在好幾課只列一次，記下出現在哪幾課 */
@@ -82,8 +82,9 @@ const items = [];
       if (!w || Bpmf.say(w, c) === `${w}的${c}`) continue;
       const q = `${w}的${c}`;
       if (!byQ[q]) items.push(byQ[q] = {q, w, c, b, where: [],
-        /* 用到的替換規則裡最晚加的那筆（BPMF_SAY 的順序大致就是加進來的先後），越晚加的排越前面 */
-        newest: Math.max(...SAY_KEYS.map((k, i) => w.includes(k) ? i : -1))});
+        /* 用到的替換規則裡最晚加的那筆（BPMF_SAY 的順序大致就是加進來的先後），越晚加的排越前面；
+           這台裝置照瀏覽器分開唸的（BPMF_SAY_BY，2026-12-16）排最前面，每種裝置都要聽 */
+        newest: (BPMF_SAY_BY[q] || {})[Bpmf.engine] ? SAY_KEYS.length : Math.max(...SAY_KEYS.map((k, i) => w.includes(k) ? i : -1))});
       byQ[q].where.push(`${bookName(b)}${lessonName(b, n)}`);
     }
   }
@@ -132,7 +133,9 @@ function deviceName(){
     : /(Firefox|FxiOS)\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "其他瀏覽器";
   const v = hasSpeech ? pickVoice() : null;
   const list = hasSpeech ? vlist() : [];
-  return {os, br, voice: v ? `${v.name}（${v.lang}）` : "", count: `聲音清單 ${list.length} 個（中文 ${list.filter(x => ZH.test(x.lang)).length} 個）`};
+  /* 唸法分組（shared/bpmf.js 的 Bpmf.engine）：同一題不同瀏覽器唸法不一樣時，照這個分組唸 BPMF_SAY_BY 寫好的文字 */
+  const group = {apple: "蘋果", edge: "Edge", chrome: "Chrome"}[Bpmf.engine] || "其他";
+  return {os, br, voice: v ? `${v.name}（${v.lang}）` : "", count: `聲音清單 ${list.length} 個（中文 ${list.filter(x => ZH.test(x.lang)).length} 個）；唸法分組：${group}`};
 }
 /* 唸不出來時的提醒，和識字評量平板作答（tablet.js 的 VOICE_HELP、VOICE_HELP_SAMSUNG）同一套說法：
    三星網際網路瀏覽器常常有聲音清單卻唸不出來（2026-12-09 維護者實測），一律請他改用 Chrome；
@@ -203,10 +206,10 @@ function renderOut(){
 /* 6. 自己打字試唸：試新的唸法（例如換哪個同音字），不用改程式就能在這台裝置聽；「|」換成零寬空格再唸。
       聽完按對／不對，記進結果（同一段文字再按一次就改成最新的） */
 /* 目前在試的候選：按一下填進輸入框。改好 SAY 之後可以換成新的或刪掉（pronunciation.md）。
-   2026-12-16：塞進、建築已改（腮進的腮、建竹的竹），油炸維持油閘的閘；還沒定的：領子的領、
-   歌曲的曲（平板最後的曲唸成ㄑㄩ，候選換「取」ㄑㄩˇ）、鑽石的鑽（平板最後的鑽唸成ㄗㄨㄢ，候選換「攥」ㄗㄨㄢˋ）。
+   2026-12-16：塞進、建築、歌曲已改（腮進的腮、建竹的竹、歌曲的取），領子照瀏覽器分開唸（BPMF_SAY_BY），油炸維持油閘的閘；
+   還沒定的：鑽石的鑽（平板最後的鑽唸成ㄗㄨㄢ，候選換「攥」ㄗㄨㄢˋ）。
    \u6525＝攥：楷書字型沒收這個字，直接寫的話自動檢查會要求重做整套楷書字型（這頁沒用楷書），所以寫成代碼 */
-const TRY_IDEAS = ["領|子的領", "嶺|子的領", "領字的領", "嶺子的嶺", "歌曲的取", "鑽石的\u6525", "\u6525石的\u6525"];
+const TRY_IDEAS = ["鑽石的\u6525", "\u6525石的\u6525"];
 const tries = [];
 const tryEl = document.getElementById("tryText");
 const tryText = () => tryEl.value.trim();
