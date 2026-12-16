@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<title>電腦語音試聽</title>
+<!--
+  電腦語音試聽頁（2026-12-15，docs/materials/pronunciation.md「語音唸錯了，怎麼修」）
+  識字評量唸題目時，電腦語音會唸錯的破音字，唸的時候換成同音字（shared/bpmf.js 的 BPMF_SAY）。不同裝置的語音不一樣，
+  換了以後要在平板、學校電腦、大螢幕實際聽過才算數。這頁把所有「唸法換過字」的題目列出來，用和評量一模一樣的唸法唸，
+  聽完按「對／不對」，最後複製結果貼給 Claude。題目從教材資料自動算出來，SAY 加了新的一筆，這頁就會多一題。
+  不存任何東西、不連外網、不讀這台電腦存的資料（唸讀速度用這頁的拉桿，預設和識字評量一樣 0.85）。
+-->
+<!-- 注音字型：題目的語詞和字加上注音，看得出應該唸哪個音 -->
+<link rel="stylesheet" href="../../shared/fonts/bpmf-kai.css?v=2026-12-15b">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:900px;padding:16px;background:#f7f6f2;color:#222;line-height:1.6;
+  font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+h1{font-size:1.5rem;margin:.2em 0}
+h2{font-size:1.15rem;margin:1.4em 0 .4em}
+.note{color:#555;margin:.3em 0}
+.dev{background:#fff;border:1px solid #ddd;border-radius:10px;padding:8px 12px}
+.warn{color:#b03a2e;font-weight:600}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0;padding:10px 12px;
+  background:#fff;border:2px solid #ddd;border-radius:12px}
+.row.ok{border-color:#3a8f4b;background:#f0f8f1}
+.row.bad{border-color:#c0392b;background:#fdf0ee}
+.q{font-family:"BpmfKai",serif;font-size:2rem;line-height:1.2;min-width:6.5em}
+.info{flex:1 1 14em;font-size:.9rem;color:#555}
+.info b{color:#222;font-weight:600}
+.btns{display:flex;gap:6px}
+button{font:inherit;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid #999;background:#fff;cursor:pointer}
+button.play{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
+.row.ok button.yes{background:#3a8f4b;border-color:#3a8f4b;color:#fff}
+.row.bad button.no{background:#c0392b;border-color:#c0392b;color:#fff}
+.heard{flex:1 1 100%;font:inherit;padding:6px 10px;border:1px solid #c0392b;border-radius:8px}
+.try input{flex:1 1 12em;font:inherit;font-size:1.4rem;padding:6px 10px;border:1px solid #999;border-radius:8px;min-width:0}
+.ideas button{min-height:36px;padding:2px 10px;margin:2px;font-size:1rem}
+#tryLog{margin:4px 0;padding-left:1.4em}
+textarea{width:100%;font:inherit;font-size:.9rem;padding:8px;border:1px solid #bbb;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>電腦語音試聽</h1>
+<p class="note">識字評量唸題目時，電腦語音會唸錯的破音字，唸的時候換成同音字（畫面上的字和注音不變）。不同裝置的電腦語音不一樣，所以要在平板、學校電腦、大螢幕各聽一次。</p>
+<p class="note">沒有聲音時先確認：平板不是靜音、音量（媒體音量）有開大。按「▶ 唸」聽一題，唸得和注音一樣就按「對」，不一樣就按「不對」，可以寫下聽到什麼。最新加的排在最前面。聽完按最下面的「複製結果」，貼給 Claude。想試別的唸法，用最下面的「自己打字試唸」。</p>
+<p class="dev"><span id="dev"></span><br>
+  唸的狀態：<b id="sayState">還沒按「▶ 唸」</b><br>
+  <span id="help" class="warn" hidden></span> <button id="copyUrl" hidden>複製這一頁的網址</button><br>
+  <label>唸讀速度 <input id="rate" type="range" min="0.5" max="1.2" step="0.05" value="0.85" aria-label="唸讀速度"> <b id="rateV"></b></label>
+  <span class="note">（識字評量預設 0.85；這台裝置在識字評量改過唸讀速度的話，這裡也調成一樣）</span></p>
+<div id="list"></div>
+<h2>自己打字試唸</h2>
+<p class="note">想試別的唸法時用（例如換一個同音字）：打字後按「▶ 唸」，聽完按「對」或「不對」，會記進下面的結果。打「|」代表零寬空格（看不見的空格，讓電腦一個字一個字唸）。</p>
+<div class="row try"><input id="tryText" placeholder="例如：領字的領" aria-label="要試唸的文字">
+  <span class="btns"><button class="play" id="tryPlay">▶ 唸</button><button id="tryYes">對</button><button id="tryNo">不對</button></span></div>
+<p class="ideas note" id="ideas"></p>
+<ul id="tryLog"></ul>
+<h2>結果</h2>
+<textarea id="out" rows="10" readonly aria-label="試聽結果"></textarea>
+<p><button id="copy">複製結果</button> <span id="copyMsg" class="note"></span></p>
+
+<!-- 教材資料（shared/lessons.js 會再載入各本課本的檔案）、注音和語音替換字（shared/bpmf.js）、課本名稱和語詞（shared/common.js） -->
+<script src="../../shared/lessons.js?v=2026-12-15b"></script>
+<script src="../../shared/bpmf.js?v=2026-12-15b"></script>
+<script src="../../shared/common.js?v=2026-12-15b"></script>
+<script>
+/* 1. 找出所有唸法換過字的題目：每本課本、每一課的字，評量唸「語詞的字」；
+      Bpmf.say 唸出來的和原本的「語詞的字」不一樣，就是換過字的。同一題出現在好幾課只列一次，記下出現在哪幾課 */
+const SAY_KEYS = Object.keys(BPMF_SAY);
+const ZW = String.fromCharCode(0x200b);   /* 零寬空格（看不見）：畫面上用「·」標出來 */
+const items = [];
+{
+  const byQ = {};
+  for (const b of BOOK_ORDER) for (const n of lessonKeys(b)) {
+    const L = BOOKS[b].lessons[n];
+    for (const c of new Set([...(L.write || ""), ...(L.read || "")])) {
+      const w = wordOf(c, b);
+      if (!w || Bpmf.say(w, c) === `${w}的${c}`) continue;
+      const q = `${w}的${c}`;
+      if (!byQ[q]) items.push(byQ[q] = {q, w, c, b, where: [],
+        /* 用到的替換規則裡最晚加的那筆（BPMF_SAY 的順序大致就是加進來的先後），越晚加的排越前面 */
+        newest: Math.max(...SAY_KEYS.map((k, i) => w.includes(k) ? i : -1))});
+      byQ[q].where.push(`${bookName(b)}${lessonName(b, n)}`);
+    }
+  }
+  items.sort((x, y) => y.newest - x.newest);
+}
+
+/* 2. 語音：和識字評量 play.js 的 pickVoice、speak 同一套挑法（優先台灣中文的 Google 語音）；改那邊時這裡也要跟著改 */
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch(e){} };
+const hasSpeech = "speechSynthesis" in window;
+if(hasSpeech){ loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); showDevice(); }; }
+const vlist = () => { if(!voices.length) loadVoices(); return voices; };
+const ZH = /^(zh|cmn)/i, TW = /(zh|cmn)[-_](Hant[-_])?TW/i;
+const pickVoice = () => vlist().find(v => v.lang === "zh-TW" && /Google/i.test(v.name)) || voices.find(v => v.lang === "zh-TW")
+  || voices.find(v => TW.test(v.lang)) || voices.find(v => ZH.test(v.lang)) || null;
+/* 唸讀速度：這頁的拉桿（預設 0.85，和識字評量 data.js 的預設一樣）；不讀識字評量存的設定（存資料一律走 data.js 的入口，見 refactor.md 規則 1） */
+let rate = 0.85;
+const rateEl = document.getElementById("rate");
+rateEl.addEventListener("input", () => { rate = Number(rateEl.value); showDevice(); });
+let lastUtter = null;
+/* 唸的狀態（2026-12-16 加：維護者的三星手機用 Chrome 也沒聲音）：記下瀏覽器有沒有開始唸、唸完、出錯，寫進結果，
+   才分得出是「瀏覽器說唸完了卻沒聲音」（多半是音量、靜音）、「出錯」（看錯誤代碼）、還是「按了沒反應」 */
+let sayState = "還沒按「▶ 唸」";
+const setSayState = t => { sayState = t; document.getElementById("sayState").textContent = t; renderOut(); };
+function speak(text){
+  if(!hasSpeech) return;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if(busy) speechSynthesis.cancel();
+  const u = lastUtter = new SpeechSynthesisUtterance(text), v = pickVoice();
+  u.lang = "zh-TW"; if(v) u.voice = v; u.rate = rate;
+  let started = false;
+  setSayState("已經請瀏覽器唸，等它開始…");
+  u.onstart = () => { started = true; if(lastUtter === u) setSayState("正在唸…"); };
+  u.onend = () => { if(lastUtter === u) setSayState(started ? "瀏覽器說唸完了（沒聽到聲音的話，多半是媒體音量太小或靜音）" : "瀏覽器說唸完了，但沒有開始唸的通知"); };
+  u.onerror = e => { if(lastUtter === u) setSayState(`瀏覽器回報出錯：${e.error || "沒有說原因"}`); };
+  setTimeout(() => { if(lastUtter === u && !started && sayState.startsWith("已經請")) setSayState("按了 3 秒還沒開始唸（瀏覽器沒有反應）"); }, 3000);
+  if(busy) setTimeout(() => { if(lastUtter === u) speechSynthesis.speak(u); }, 80); else speechSynthesis.speak(u);
+}
+
+/* 3. 這台裝置：系統、瀏覽器、用的是哪個聲音（結果要寫，才知道是哪台裝置唸錯） */
+function deviceName(){
+  const ua = navigator.userAgent;
+  const os = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(ua) ? "iPhone"
+    : /Android/.test(ua) ? "Android" : /CrOS/.test(ua) ? "Chromebook" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "其他系統";
+  const br = /SamsungBrowser/.test(ua) ? "三星瀏覽器" : /Edg\//.test(ua) ? "Edge" : /(Chrome|CriOS)\//.test(ua) ? "Chrome"
+    : /(Firefox|FxiOS)\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "其他瀏覽器";
+  const v = hasSpeech ? pickVoice() : null;
+  const list = hasSpeech ? vlist() : [];
+  return {os, br, voice: v ? `${v.name}（${v.lang}）` : "", count: `聲音清單 ${list.length} 個（中文 ${list.filter(x => ZH.test(x.lang)).length} 個）`};
+}
+/* 唸不出來時的提醒，和識字評量平板作答（tablet.js 的 VOICE_HELP、VOICE_HELP_SAMSUNG）同一套說法：
+   三星網際網路瀏覽器常常有聲音清單卻唸不出來（2026-12-09 維護者實測），一律請他改用 Chrome；
+   聲音清單出來了卻沒有中文，教他怎麼裝中文語音（清單還是空的先不提醒，iPhone、Android 一開始常這樣） */
+const SAMSUNG_BROWSER = /SamsungBrowser/i.test(navigator.userAgent);
+const HELP_SAMSUNG = "三星瀏覽器常常唸不出聲音。請改用 Chrome 打開這一頁：按「複製這一頁的網址」，打開 Chrome，貼到網址列。";
+const HELP_NO_ZH = "這台裝置找不到中文語音。Android：設定 → 一般管理 → 語言 → 文字轉換語音輸出，偏好的引擎選「Google 語音服務」，語言選「中文（台灣）」並下載語音資料；"
+  + "iPad：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（台灣）。設定好後重新整理這一頁。";
+function showDevice(){
+  const d = deviceName();
+  document.getElementById("rateV").textContent = rate;
+  const noZh = hasSpeech && vlist().length > 0 && !vlist().some(v => ZH.test(v.lang));
+  const help = SAMSUNG_BROWSER ? HELP_SAMSUNG : noZh ? HELP_NO_ZH : "";
+  document.getElementById("help").textContent = help;
+  document.getElementById("help").hidden = !help;
+  document.getElementById("copyUrl").hidden = !SAMSUNG_BROWSER;
+  document.getElementById("dev").innerHTML = `這台裝置：${esc(d.os)}／${esc(d.br)}；聲音：${d.voice ? esc(d.voice) : hasSpeech && !vlist().length ? (waited ? '<span class="warn">聲音清單是空的</span>（有些 iPhone 還是唸得出來，按「▶ 唸」試試）' : "（還在讀取，等一下或按一次「▶ 唸」）") : '<span class="warn">找不到中文語音</span>'}；${esc(d.count)}`
+    + (hasSpeech ? "" : '<br><span class="warn">這個瀏覽器不能唸，請換 Chrome、Edge 或 Safari。</span>');
+  renderOut();
+}
+
+/* 4. 畫面：一題一列。題目用注音字型（看得出應該唸哪個音），旁邊寫實際唸的文字和出現在哪幾課 */
+const marks = {};   /* 題目 → {ok: true／false, heard: "聽到什麼"} */
+const shown = s => s.split(ZW).join("·");
+function render(){
+  document.getElementById("list").innerHTML = items.map((it, i) => {
+    const m = marks[it.q];
+    return `<div class="row${m ? (m.ok ? " ok" : " bad") : ""}" data-i="${i}">
+      <span class="q">${esc(Bpmf.text(it.w))}的${esc(Bpmf.char(it.c, it.b))}</span>
+      <span class="info"><b>唸成：${esc(shown(Bpmf.say(it.w, it.c)))}</b><br>${esc(it.where.join("、"))}</span>
+      <span class="btns"><button class="play">▶ 唸</button><button class="yes">對</button><button class="no">不對</button></span>
+      ${m && !m.ok ? `<input class="heard" placeholder="聽到什麼？（可以不填，例如：最後一個字唸成第三聲）" value="${esc(m.heard || "")}">` : ""}
+    </div>`;
+  }).join("") + `<p class="note">共 ${items.length} 題。「·」是看不見的零寬空格（讓電腦一個字一個字唸）。</p>`;
+}
+document.getElementById("list").addEventListener("click", e => {
+  const row = e.target.closest(".row"), btn = e.target.closest("button");
+  if(!row || !btn) return;
+  const it = items[row.dataset.i];
+  if(btn.classList.contains("play")) { speak(Bpmf.say(it.w, it.c)); return showDevice(); }
+  const ok = btn.classList.contains("yes");
+  marks[it.q] = {ok, heard: (marks[it.q] || {}).heard || ""};
+  render(); renderOut();
+  if(!ok) { const h = document.querySelector(`.row[data-i="${row.dataset.i}"] .heard`); if(h) h.focus(); }
+});
+document.getElementById("list").addEventListener("input", e => {
+  if(!e.target.classList.contains("heard")) return;
+  marks[items[e.target.closest(".row").dataset.i].q].heard = e.target.value;
+  renderOut();
+});
+
+/* 5. 結果：不對的寫清楚（唸成什麼、聽到什麼、在哪幾課），對的和還沒聽的只列題目 */
+function renderOut(){
+  const d = deviceName(), today = new Date().toLocaleDateString("zh-TW");
+  const bad = items.filter(it => marks[it.q] && !marks[it.q].ok), ok = items.filter(it => marks[it.q] && marks[it.q].ok);
+  const todo = items.filter(it => !marks[it.q]);
+  document.getElementById("out").value = [
+    `電腦語音試聽結果（${today}）`,
+    `裝置：${d.os}／${d.br}；聲音：${d.voice || "找不到中文語音"}；唸讀速度 ${rate}；${d.count}`,
+    `唸的狀態：${sayState}`,
+    `不對（${bad.length} 題）：`,
+    ...bad.map(it => `- ${it.q}：唸成「${shown(Bpmf.say(it.w, it.c))}」；聽到：${marks[it.q].heard || "（沒寫）"}；${it.where.join("、")}`),
+    `對（${ok.length} 題）：${ok.map(it => it.q).join("、")}`,
+    `還沒聽（${todo.length} 題）：${todo.map(it => it.q).join("、")}`,
+    ...(tries.length ? [`自己打字試唸（${tries.length} 個）：`, ...tries.map(t => `- ${t.text}：${t.ok ? "對" : "不對"}`)] : [])
+  ].join("\n");
+}
+/* 6. 自己打字試唸：試新的唸法（例如換哪個同音字），不用改程式就能在這台裝置聽；「|」換成零寬空格再唸。
+      聽完按對／不對，記進結果（同一段文字再按一次就改成最新的） */
+/* 目前在試的候選（2026-12-16 iPad 唸錯的兩題，pronunciation.md）：按一下填進輸入框。改好 SAY 之後可以換成新的或刪掉。
+   \u672d＝札、\u9598＝閘：楷書字型沒收這兩個字，直接寫的話自動檢查會要求重做整套楷書字型（這頁沒用楷書），所以寫成代碼 */
+const TRY_IDEAS = ["領字的領", "領|子的領", "油\u672d的\u672d", "油|\u9598的\u9598"];
+const tries = [];
+const tryEl = document.getElementById("tryText");
+const tryText = () => tryEl.value.trim();
+document.getElementById("ideas").innerHTML = TRY_IDEAS.length ? "候選：" + TRY_IDEAS.map(t => `<button data-t="${esc(t)}">${esc(t)}</button>`).join("") : "";
+document.getElementById("ideas").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ tryEl.value = b.dataset.t; tryEl.focus(); } });
+document.getElementById("tryPlay").addEventListener("click", () => { if(tryText()){ speak(tryText().split("|").join(ZW)); showDevice(); } });
+function markTry(ok){
+  const text = tryText(); if(!text) return;
+  const old = tries.findIndex(t => t.text === text); if(old >= 0) tries.splice(old, 1);
+  tries.push({text, ok});
+  document.getElementById("tryLog").innerHTML = tries.map(t => `<li>${esc(t.text)}：${t.ok ? "對" : "<b class=\"warn\">不對</b>"}</li>`).join("");
+  renderOut();
+}
+document.getElementById("tryYes").addEventListener("click", () => markTry(true));
+document.getElementById("tryNo").addEventListener("click", () => markTry(false));
+tryEl.addEventListener("keydown", e => { if(e.key === "Enter") document.getElementById("tryPlay").click(); });
+
+/* 複製文字：先用新的剪貼簿功能，不行再用舊方法（選取一個文字框再複製） */
+function copyText(text, msg, okText){
+  const fallback = () => { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); msg.textContent = okText; } catch(e){ msg.textContent = "沒有複製成功，請手動選取文字複製。"; } t.remove(); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => { msg.textContent = okText; }, fallback); else fallback();
+}
+document.getElementById("copy").addEventListener("click", () => copyText(document.getElementById("out").value, document.getElementById("copyMsg"), "已複製，可以貼給 Claude 了。"));
+document.getElementById("copyUrl").addEventListener("click", () => copyText(location.href, document.getElementById("help"), "已複製網址。請打開 Chrome，貼到網址列。"));
+
+/* 聲音清單有些裝置過一下子才出來：2 秒、5 秒後再看一次（和 tablet.js 一樣） */
+let waited = false;   /* 等了 5 秒聲音清單還是空的，就不再寫「還在讀取」 */
+render(); showDevice(); setTimeout(showDevice, 2000); setTimeout(() => { waited = true; showDevice(); }, 5000);
+</script>
+</body>
+</html>
