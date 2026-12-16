@@ -48,6 +48,7 @@ textarea{width:100%;font:inherit;font-size:.9rem;padding:8px;border:1px solid #b
 <p class="note">識字評量唸題目時，電腦語音會唸錯的破音字，唸的時候換成同音字（畫面上的字和注音不變）。不同裝置的電腦語音不一樣，所以要在平板、學校電腦、大螢幕各聽一次。</p>
 <p class="note">沒有聲音時先確認：平板不是靜音、音量（媒體音量）有開大。按「▶ 唸」聽一題，唸得和注音一樣就按「對」，不一樣就按「不對」，可以寫下聽到什麼。最新加的排在最前面。聽完按最下面的「複製結果」，貼給 Claude。想試別的唸法，用最下面的「自己打字試唸」。</p>
 <p class="dev"><span id="dev"></span><br>
+  唸的狀態：<b id="sayState">還沒按「▶ 唸」</b><br>
   <span id="help" class="warn" hidden></span> <button id="copyUrl" hidden>複製這一頁的網址</button><br>
   <label>唸讀速度 <input id="rate" type="range" min="0.5" max="1.2" step="0.05" value="0.85" aria-label="唸讀速度"> <b id="rateV"></b></label>
   <span class="note">（識字評量預設 0.85；這台裝置在識字評量改過唸讀速度的話，這裡也調成一樣）</span></p>
@@ -103,12 +104,22 @@ let rate = 0.85;
 const rateEl = document.getElementById("rate");
 rateEl.addEventListener("input", () => { rate = Number(rateEl.value); showDevice(); });
 let lastUtter = null;
+/* 唸的狀態（2026-12-16 加：維護者的三星手機用 Chrome 也沒聲音）：記下瀏覽器有沒有開始唸、唸完、出錯，寫進結果，
+   才分得出是「瀏覽器說唸完了卻沒聲音」（多半是音量、靜音）、「出錯」（看錯誤代碼）、還是「按了沒反應」 */
+let sayState = "還沒按「▶ 唸」";
+const setSayState = t => { sayState = t; document.getElementById("sayState").textContent = t; renderOut(); };
 function speak(text){
   if(!hasSpeech) return;
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
   if(busy) speechSynthesis.cancel();
   const u = lastUtter = new SpeechSynthesisUtterance(text), v = pickVoice();
   u.lang = "zh-TW"; if(v) u.voice = v; u.rate = rate;
+  let started = false;
+  setSayState("已經請瀏覽器唸，等它開始…");
+  u.onstart = () => { started = true; if(lastUtter === u) setSayState("正在唸…"); };
+  u.onend = () => { if(lastUtter === u) setSayState(started ? "瀏覽器說唸完了（沒聽到聲音的話，多半是媒體音量太小或靜音）" : "瀏覽器說唸完了，但沒有開始唸的通知"); };
+  u.onerror = e => { if(lastUtter === u) setSayState(`瀏覽器回報出錯：${e.error || "沒有說原因"}`); };
+  setTimeout(() => { if(lastUtter === u && !started && sayState.startsWith("已經請")) setSayState("按了 3 秒還沒開始唸（瀏覽器沒有反應）"); }, 3000);
   if(busy) setTimeout(() => { if(lastUtter === u) speechSynthesis.speak(u); }, 80); else speechSynthesis.speak(u);
 }
 
@@ -120,7 +131,8 @@ function deviceName(){
   const br = /SamsungBrowser/.test(ua) ? "三星瀏覽器" : /Edg\//.test(ua) ? "Edge" : /(Chrome|CriOS)\//.test(ua) ? "Chrome"
     : /(Firefox|FxiOS)\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "其他瀏覽器";
   const v = hasSpeech ? pickVoice() : null;
-  return {os, br, voice: v ? `${v.name}（${v.lang}）` : ""};
+  const list = hasSpeech ? vlist() : [];
+  return {os, br, voice: v ? `${v.name}（${v.lang}）` : "", count: `聲音清單 ${list.length} 個（中文 ${list.filter(x => ZH.test(x.lang)).length} 個）`};
 }
 /* 唸不出來時的提醒，和識字評量平板作答（tablet.js 的 VOICE_HELP、VOICE_HELP_SAMSUNG）同一套說法：
    三星網際網路瀏覽器常常有聲音清單卻唸不出來（2026-12-09 維護者實測），一律請他改用 Chrome；
@@ -137,7 +149,7 @@ function showDevice(){
   document.getElementById("help").textContent = help;
   document.getElementById("help").hidden = !help;
   document.getElementById("copyUrl").hidden = !SAMSUNG_BROWSER;
-  document.getElementById("dev").innerHTML = `這台裝置：${esc(d.os)}／${esc(d.br)}；聲音：${d.voice ? esc(d.voice) : hasSpeech && !vlist().length ? "（還在讀取，等一下或按一次「▶ 唸」）" : '<span class="warn">找不到中文語音</span>'}`
+  document.getElementById("dev").innerHTML = `這台裝置：${esc(d.os)}／${esc(d.br)}；聲音：${d.voice ? esc(d.voice) : hasSpeech && !vlist().length ? (waited ? '<span class="warn">聲音清單是空的</span>（有些 iPhone 還是唸得出來，按「▶ 唸」試試）' : "（還在讀取，等一下或按一次「▶ 唸」）") : '<span class="warn">找不到中文語音</span>'}；${esc(d.count)}`
     + (hasSpeech ? "" : '<br><span class="warn">這個瀏覽器不能唸，請換 Chrome、Edge 或 Safari。</span>');
   renderOut();
 }
@@ -179,7 +191,8 @@ function renderOut(){
   const todo = items.filter(it => !marks[it.q]);
   document.getElementById("out").value = [
     `電腦語音試聽結果（${today}）`,
-    `裝置：${d.os}／${d.br}；聲音：${d.voice || "找不到中文語音"}；唸讀速度 ${rate}`,
+    `裝置：${d.os}／${d.br}；聲音：${d.voice || "找不到中文語音"}；唸讀速度 ${rate}；${d.count}`,
+    `唸的狀態：${sayState}`,
     `不對（${bad.length} 題）：`,
     ...bad.map(it => `- ${it.q}：唸成「${shown(Bpmf.say(it.w, it.c))}」；聽到：${marks[it.q].heard || "（沒寫）"}；${it.where.join("、")}`),
     `對（${ok.length} 題）：${ok.map(it => it.q).join("、")}`,
@@ -219,7 +232,8 @@ document.getElementById("copy").addEventListener("click", () => copyText(documen
 document.getElementById("copyUrl").addEventListener("click", () => copyText(location.href, document.getElementById("help"), "已複製網址。請打開 Chrome，貼到網址列。"));
 
 /* 聲音清單有些裝置過一下子才出來：2 秒、5 秒後再看一次（和 tablet.js 一樣） */
-render(); showDevice(); setTimeout(showDevice, 2000); setTimeout(showDevice, 5000);
+let waited = false;   /* 等了 5 秒聲音清單還是空的，就不再寫「還在讀取」 */
+render(); showDevice(); setTimeout(showDevice, 2000); setTimeout(() => { waited = true; showDevice(); }, 5000);
 </script>
 </body>
 </html>
