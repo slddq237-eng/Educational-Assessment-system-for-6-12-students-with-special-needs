@@ -37,18 +37,27 @@ button.play{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
 .row.ok button.yes{background:#3a8f4b;border-color:#3a8f4b;color:#fff}
 .row.bad button.no{background:#c0392b;border-color:#c0392b;color:#fff}
 .heard{flex:1 1 100%;font:inherit;padding:6px 10px;border:1px solid #c0392b;border-radius:8px}
+.try input{flex:1 1 12em;font:inherit;font-size:1.4rem;padding:6px 10px;border:1px solid #999;border-radius:8px;min-width:0}
+.ideas button{min-height:36px;padding:2px 10px;margin:2px;font-size:1rem}
+#tryLog{margin:4px 0;padding-left:1.4em}
 textarea{width:100%;font:inherit;font-size:.9rem;padding:8px;border:1px solid #bbb;border-radius:8px}
 </style>
 </head>
 <body>
 <h1>電腦語音試聽</h1>
 <p class="note">識字評量唸題目時，電腦語音會唸錯的破音字，唸的時候換成同音字（畫面上的字和注音不變）。不同裝置的電腦語音不一樣，所以要在平板、學校電腦、大螢幕各聽一次。</p>
-<p class="note">沒有聲音時先確認：平板不是靜音、音量（媒體音量）有開大。按「▶ 唸」聽一題，唸得和注音一樣就按「對」，不一樣就按「不對」，可以寫下聽到什麼。最新加的排在最前面。聽完按最下面的「複製結果」，貼給 Claude。</p>
+<p class="note">沒有聲音時先確認：平板不是靜音、音量（媒體音量）有開大。按「▶ 唸」聽一題，唸得和注音一樣就按「對」，不一樣就按「不對」，可以寫下聽到什麼。最新加的排在最前面。聽完按最下面的「複製結果」，貼給 Claude。想試別的唸法，用最下面的「自己打字試唸」。</p>
 <p class="dev"><span id="dev"></span><br>
   <span id="help" class="warn" hidden></span> <button id="copyUrl" hidden>複製這一頁的網址</button><br>
   <label>唸讀速度 <input id="rate" type="range" min="0.5" max="1.2" step="0.05" value="0.85" aria-label="唸讀速度"> <b id="rateV"></b></label>
   <span class="note">（識字評量預設 0.85；這台裝置在識字評量改過唸讀速度的話，這裡也調成一樣）</span></p>
 <div id="list"></div>
+<h2>自己打字試唸</h2>
+<p class="note">想試別的唸法時用（例如換一個同音字）：打字後按「▶ 唸」，聽完按「對」或「不對」，會記進下面的結果。打「|」代表零寬空格（看不見的空格，讓電腦一個字一個字唸）。</p>
+<div class="row try"><input id="tryText" placeholder="例如：領字的領" aria-label="要試唸的文字">
+  <span class="btns"><button class="play" id="tryPlay">▶ 唸</button><button id="tryYes">對</button><button id="tryNo">不對</button></span></div>
+<p class="ideas note" id="ideas"></p>
+<ul id="tryLog"></ul>
 <h2>結果</h2>
 <textarea id="out" rows="10" readonly aria-label="試聽結果"></textarea>
 <p><button id="copy">複製結果</button> <span id="copyMsg" class="note"></span></p>
@@ -174,9 +183,32 @@ function renderOut(){
     `不對（${bad.length} 題）：`,
     ...bad.map(it => `- ${it.q}：唸成「${shown(Bpmf.say(it.w, it.c))}」；聽到：${marks[it.q].heard || "（沒寫）"}；${it.where.join("、")}`),
     `對（${ok.length} 題）：${ok.map(it => it.q).join("、")}`,
-    `還沒聽（${todo.length} 題）：${todo.map(it => it.q).join("、")}`
+    `還沒聽（${todo.length} 題）：${todo.map(it => it.q).join("、")}`,
+    ...(tries.length ? [`自己打字試唸（${tries.length} 個）：`, ...tries.map(t => `- ${t.text}：${t.ok ? "對" : "不對"}`)] : [])
   ].join("\n");
 }
+/* 6. 自己打字試唸：試新的唸法（例如換哪個同音字），不用改程式就能在這台裝置聽；「|」換成零寬空格再唸。
+      聽完按對／不對，記進結果（同一段文字再按一次就改成最新的） */
+/* 目前在試的候選（2026-12-16 iPad 唸錯的兩題，pronunciation.md）：按一下填進輸入框。改好 SAY 之後可以換成新的或刪掉。
+   \u672d＝札、\u9598＝閘：楷書字型沒收這兩個字，直接寫的話自動檢查會要求重做整套楷書字型（這頁沒用楷書），所以寫成代碼 */
+const TRY_IDEAS = ["領字的領", "領|子的領", "油\u672d的\u672d", "油|\u9598的\u9598"];
+const tries = [];
+const tryEl = document.getElementById("tryText");
+const tryText = () => tryEl.value.trim();
+document.getElementById("ideas").innerHTML = TRY_IDEAS.length ? "候選：" + TRY_IDEAS.map(t => `<button data-t="${esc(t)}">${esc(t)}</button>`).join("") : "";
+document.getElementById("ideas").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ tryEl.value = b.dataset.t; tryEl.focus(); } });
+document.getElementById("tryPlay").addEventListener("click", () => { if(tryText()){ speak(tryText().split("|").join(ZW)); showDevice(); } });
+function markTry(ok){
+  const text = tryText(); if(!text) return;
+  const old = tries.findIndex(t => t.text === text); if(old >= 0) tries.splice(old, 1);
+  tries.push({text, ok});
+  document.getElementById("tryLog").innerHTML = tries.map(t => `<li>${esc(t.text)}：${t.ok ? "對" : "<b class=\"warn\">不對</b>"}</li>`).join("");
+  renderOut();
+}
+document.getElementById("tryYes").addEventListener("click", () => markTry(true));
+document.getElementById("tryNo").addEventListener("click", () => markTry(false));
+tryEl.addEventListener("keydown", e => { if(e.key === "Enter") document.getElementById("tryPlay").click(); });
+
 /* 複製文字：先用新的剪貼簿功能，不行再用舊方法（選取一個文字框再複製） */
 function copyText(text, msg, okText){
   const fallback = () => { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();

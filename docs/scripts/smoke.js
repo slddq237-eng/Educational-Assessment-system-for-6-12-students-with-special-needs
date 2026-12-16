@@ -127,7 +127,7 @@ async function visit(browser, base, url, after){
 
   /* 電腦語音試聽頁（2026-12-15，tools/literacy/say-check.html）：唸法換過字的題目都要列出來（另外算一次對照），
      按「▶ 唸」唸的要是 Bpmf.say 的文字（和評量一樣），按「對／不對」後結果文字跟著更新。不寫死哪些字，改 SAY 不會讓它失敗 */
-  report('tools/literacy/say-check.html 列出換過字的題目、唸法和評量一樣', await visit(browser, base, 'tools/literacy/say-check.html', async (page, errs) => {
+  report('tools/literacy/say-check.html 列出換過字的題目、唸法和評量一樣、自己打字試唸', await visit(browser, base, 'tools/literacy/say-check.html', async (page, errs) => {
     const r = await page.evaluate(() => {
       const want = new Set();
       for (const b of Object.keys(BOOKS)) for (const L of Object.values(BOOKS[b].lessons))
@@ -137,13 +137,17 @@ async function visit(browser, base, url, after){
       rows[0].querySelector('.play').click();
       rows[0].querySelector('.no').click();
       document.querySelectorAll('#list .row')[1].querySelector('.yes').click();
+      /* 自己打字試唸（2026-12-16）：「|」要換成零寬空格再唸，按「對」後記進結果 */
+      document.querySelector('#tryText').value = '甲|乙的乙'; document.querySelector('#tryPlay').click(); document.querySelector('#tryYes').click();
       return { want: want.size, rows: rows.length, said: said[0], expect: Bpmf.say(items[0].w, items[0].c), heard: !!document.querySelector('#list .row .heard'),
-        out: document.querySelector('#out').value };
+        out: document.querySelector('#out').value, tried: said[1] };
     });
     if (!r.want) errs.push('教材裡找不到唸法換過字的題目（BPMF_SAY 沒載入？）');
     if (r.rows !== r.want) errs.push(`應該列出 ${r.want} 題，畫面上有 ${r.rows} 題`);
     if (r.said !== r.expect) errs.push(`按「▶ 唸」唸的是「${r.said}」，評量會唸「${r.expect}」`);
     if (!r.heard) errs.push('按「不對」後沒有出現「聽到什麼」的輸入框');
+    if (r.tried !== '甲\u200b乙的乙') errs.push(`自己打字試唸：打「甲|乙的乙」應該唸「甲（零寬空格）乙的乙」，唸的是「${r.tried}」`);
+    if (!/自己打字試唸（1 個）：\n- 甲\|乙的乙：對/.test(r.out)) errs.push('自己打字試唸按「對」後，結果文字沒有記下來');
     if (!/不對（1 題）/.test(r.out) || !/^對（1 題）/m.test(r.out)) errs.push(`按了一題對、一題不對，結果文字沒跟著更新：${r.out.split('\n').slice(2, 5).join(' / ')}`);
   }));
 
