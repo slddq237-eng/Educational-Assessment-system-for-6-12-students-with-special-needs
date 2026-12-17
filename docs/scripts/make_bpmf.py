@@ -138,11 +138,26 @@ SAY = {'削價': ('削', '消'),   # 2026-10-22 老師反應唸成「ㄒㄩㄝ�
        # （「書童」是同一個詞，語詞和例句跟著換也唸一樣）。還要實機聽過才算數
        '書僮': ('僮', '童'),
        # 2026-12-07 維護者回報（翰林六年級）：「塞進的塞」最後單獨的塞唸成ㄙㄞˋ，課本是ㄙㄞ；把最後單獨的字換成同音同調（ㄙㄞ）、只有一種唸法的「腮」。
-       # 語詞「塞進」唸得對，所以第三格 'end' 不換語詞和例句。還要實機聽過才算數
-       '塞進': ('塞', '腮', 'end'),
+       # 語詞「塞進」唸得對，所以第三格 'end' 不換語詞和例句。
+       # 2026-12-16 試聽頁實測：Windows Edge 把語詞「塞進」的塞也唸成ㄙㄞˋ（iPad、Chrome 對）。維護者試過後決定語詞也換：拿掉 'end'，唸成「腮進的腮」
+       '塞進': ('塞', '腮'),
        # 2026-12-08 維護者要求：「鑰匙的匙」最後單獨的匙唸成ㄔˊ，課本是˙ㄕ；電腦語音沒辦法單獨唸輕聲，
        # 把最後單獨的字換成「史」（ㄕˇ，只有一種唸法）。第三格 'end'：只換最後單獨的字，語詞和例句照原字唸。還要實機聽過才算數
-       '鑰匙': ('匙', '史', 'end')}
+       '鑰匙': ('匙', '史', 'end'),
+       # 2026-12-16 試聽頁實測：上面「築 → 竹」讓「建築的築」唸成「建竹的築」，最後單獨的築沒換，Windows Edge 唸成ㄓㄨˋ（課本ㄓㄨˊ）。
+       # 維護者試過後決定最後單獨的字也換成「竹」，唸成「建竹的竹」；第三格 'end'：語詞和例句已經由「築 → 竹」那筆換過
+       '建築': ('築', '竹', 'end'),
+       # 2026-12-16 試聽頁實測（維護者，iPad）：「歌曲的曲」最後單獨的曲唸成ㄑㄩ（課本ㄑㄩˇ）；維護者試過後決定換成同音同調（ㄑㄩˇ）、只有一種唸法的「取」，
+       # 唸成「歌曲的取」。第三格 'end'：語詞「歌曲」唸得對，只換最後單獨的字（彎曲的曲ㄑㄩ不受影響）
+       '歌曲': ('曲', '取', 'end')}
+# 同一題在不同瀏覽器的語音要用不同唸法時，在這裡照「語音分組」直接寫好整題「語詞的字」要唸的文字（只換題目，例句照上面的 SAY）。
+# 分組：apple＝iPad、iPhone（不管用哪個瀏覽器）和 Mac 的 Safari；edge＝電腦版 Edge；chrome＝其他 Chrome 系列（含 Android，還沒實機試）。
+# 沒寫到的分組照 SAY 唸。分組的判斷在下面 api 的 engine
+SAY_BY = {
+    # 2026-12-16 試聽頁實測：「嶺子的嶺」在 iPad、Windows Chrome 都把第一個字唸成ㄌㄧㄥˊ（Edge 對）。維護者在三台裝置試過後決定：
+    # iPad 唸「領，子的領」（逗號停一下）、Edge 唸「嶺·子的領」、Chrome 唸「領·子的領」（·＝零寬空格）；其他裝置照舊「嶺子的嶺」
+    '領子的領': {'apple': '領，子的領', 'edge': '嶺\u200b子的領', 'chrome': '領\u200b子的領'},
+}
 # 比對審訂表時，已經確認沒錯的（語詞或例句, 字）→ 原因；不會再列出來
 CHECKED = {('肚子', '肚'): '人的肚子（例句：把肚皮都吃撐了），審訂表的ㄉㄨˇ是「豬肚子」',
            ('淡淡', '淡'): '淡淡的花香、清香，審訂表的ㄧㄢˇ是「若隱若現貌」',
@@ -262,7 +277,8 @@ head = '''/* =========================================================
 
    BPMF_TXT：語詞、例句 → 要換讀音的位置 [[第幾個字(從 0 算), 第幾個讀音(0＝預設)], ...]
    BPMF_CH：各課本的生字 → 在這本課本語詞裡的讀音（選項加注音時用）
-   BPMF_SAY：電腦語音會唸錯的詞 → [要換的字, 換成的同音字]（只改唸出來的聲音）；第三格 "end"＝只換題目最後單獨的字，語詞和例句照原字唸
+   BPMF_SAY：電腦語音會唸錯的詞 → [要換的字, 換成的同音字]（只改唸出來的聲音）；第三格 "end"＝只換題目最後單獨的字，語詞和例句照原字唸；"all"＝語詞、中間的「的」、最後單獨的字都換
+   BPMF_SAY_BY：同一題在不同瀏覽器要唸不同文字時，題目「語詞的字」→ {語音分組: 要唸的文字}（分組見 Bpmf.engine）
    ========================================================= */
 '''
 api = '''
@@ -278,13 +294,19 @@ const Bpmf = (() => {
   const sayText = s => Object.entries(BPMF_SAY).reduce((t, [w, [c, r, only]]) => only === "end" ? t : t.split(w).join(w.split(c).join(r)), s);
   /* 唸題目「語詞的字」：語詞和最後那個字都照同一個讀音唸。第三格寫 "end" 的（例如衣裳）語詞本身電腦唸得對，只換最後單獨的那個字（2026-11-27） */
   /* Chrome 的語音會把零寬空格濾掉（2026-12-10 維護者實測：Edge 唸對、Chrome 仍唸成「我ㄉㄧ˙的的」），第三格 "all" 的詞在 Chrome 改用逗號：拿掉零寬空格，改成「我的，的，的」，其他瀏覽器照舊 */
-  const chromeOnly = typeof navigator !== "undefined" && /Chrome\\//.test(navigator.userAgent) && !/Edg\\//.test(navigator.userAgent);
+  /* 語音分組（2026-12-16）：同一題在不同瀏覽器的語音唸法不一樣時，BPMF_SAY_BY 照分組寫好整題要唸的文字。
+     apple＝iPad、iPhone（不管用哪個瀏覽器都是蘋果的語音）和 Mac 的 Safari；edge＝電腦版 Edge；chrome＝其他 Chrome 系列；其他瀏覽器＝"" */
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const engine = /iPad|iPhone|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? "apple"
+    : /Edg\\//.test(ua) ? "edge" : /Chrome\\//.test(ua) ? "chrome" : /Macintosh/.test(ua) && /Safari\\//.test(ua) ? "apple" : "";
   const say = (w, c) => {
+    const by = (BPMF_SAY_BY[`${w}的${c}`] || {})[engine];
+    if (by) return by;
     const f = BPMF_SAY[w];
-    if (f && f[2] === "all" && chromeOnly) return `${sayText(w).split(String.fromCharCode(0x200b)).join("")}，的，${c}`;
+    if (f && f[2] === "all" && engine === "chrome") return `${sayText(w).split(String.fromCharCode(0x200b)).join("")}，的，${c}`;
     return `${sayText(w)}${f && f[2] === "all" ? f[1] : "的"}${f && f[0] === c ? f[1] : c}`;
   };
-  return {text, blank, char, sayText, say};
+  return {text, blank, char, sayText, say, engine};
 })();
 '''
 with open(OUT_JS, 'w', encoding='utf8') as f:
@@ -292,6 +314,7 @@ with open(OUT_JS, 'w', encoding='utf8') as f:
     f.write('const BPMF_TXT = ' + json.dumps(TXT, ensure_ascii=False, separators=(',', ':')) + ';\n')
     f.write('const BPMF_CH = ' + json.dumps(CH, ensure_ascii=False, separators=(',', ':')) + ';\n')
     f.write('const BPMF_SAY = ' + json.dumps({w: list(v) for w, v in SAY.items()}, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    f.write('const BPMF_SAY_BY = ' + json.dumps(SAY_BY, ensure_ascii=False, separators=(',', ':')) + ';\n')
     f.write(api)
 
 # 6. 比對教育部《國語一字多音審訂表》88 年版（有給 PDF 才做）
