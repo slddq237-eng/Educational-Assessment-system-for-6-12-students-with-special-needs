@@ -5,6 +5,7 @@
 
    怎麼判斷（writing-v3.md 第 1 節）：
      1. 學生寫的字先依外框對齊到標準字（只縮放、平移，長寬比限制在 0.7～1.4），再用配得比較好的筆畫重新對齊一次。
+        少寫了最外圍的一筆或一個部件時外框會變小，所以也試「假設少了某一筆、某一塊部件」的外框，挑寫對最多筆的那一種（2026-12-18 修）。
      2. 學生的每一筆配一筆最像的標準筆畫（越像越先配）；配不到的標準筆畫＝少寫，配不到的學生筆畫＝多寫。
      3. 配好的每一對比：位置（起點、終點離多遠）、筆形（扣掉位置後的形狀、每一小段的走向）、方向（起點到終點的角度）。
         太短的筆畫（點）不看方向和筆形的走向。
@@ -52,11 +53,9 @@ window.Handwriting = (() => {
   function bboxOf(pts){ const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
   /* 筆形：把一筆切成幾小段，比每一小段的走向（橫、豎、折、鉤的差別在這裡） */
   function segAngles(a){ const out = []; for(let i = 1; i < a.length; i++) out.push(Math.atan2(a[i][1] - a[i - 1][1], a[i][0] - a[i - 1][0]) * 180 / Math.PI); return out; }
-  function bendDiff(a, b){
-    const x = segAngles(resample(a, 7)), y = segAngles(resample(b, 7)); let s = 0;
-    for(let i = 0; i < x.length; i++){ let d = Math.abs(x[i] - y[i]) % 360; if(d > 180) d = 360 - d; s += d; }
-    return s / x.length;
-  }
+  const bends = a => segAngles(resample(a, 7));
+  function angDiff(x, y){ let s = 0; for(let i = 0; i < x.length; i++){ let d = Math.abs(x[i] - y[i]) % 360; if(d > 180) d = 360 - d; s += d; } return s / x.length; }
+  const bendDiff = (a, b) => angDiff(bends(a), bends(b));
   const apply = (T, p) => [T.ax * p[0] + T.bx, T.ay * p[1] + T.by];
   function clampRatio(T){
     const m = Math.sqrt(Math.abs(T.ax * T.ay)) || 1, r = Math.min(1.4, Math.max(.7, T.ay / T.ax));
@@ -117,38 +116,62 @@ window.Handwriting = (() => {
     const m = strokes.length;
     if(!m) return {c, tol, n, m, correct: false, pct: {total: 0, stroke: 0, order: 0, struct: 0}, hearts: 0, errors: ["沒寫"], badParts: null, missing: [...Array(n).keys()], per: [], T: null};
     const gb = bboxOf(std.flat()), size = Math.max(gb[2] - gb[0], gb[3] - gb[1]);
-    let T = fitByBox(gb, strokes.flat()), match = null;
-    for(let round = 0; round < 2; round++){
-      /* 每一筆找最像的標準筆畫，成本最小的先配；寫的順序和標準順序差越多成本加一點點，兩筆很像時優先照順序配 */
+    const stdR = std.map(e => resample(e)), stdB = stdR.map(bends), stdShort = std.map(e => lenOf(e) < .12 * size);   /* 先算好，每種對齊都用 */
+    /* 對齊一次：從外框 box 開始，配對、用配得好的筆畫重新對齊、再配對一次 */
+    function align(box){
+      let T = fitByBox(box, strokes.flat()), match = null, costs = null;
+      for(let round = 0; round < 2; round++){
+        /* 每一筆找最像的標準筆畫，成本最小的先配；寫的順序和標準順序差越多成本加一點點，兩筆很像時優先照順序配 */
+        const S = strokes.map(s => resample(s.map(p => apply(T, p))));
+        costs = [];
+        for(let i = 0; i < m; i++){
+          const a = S[i], ar = a.slice().reverse(), ab = bends(a), arb = bends(ar);
+          for(let j = 0; j < n; j++){
+            const b = stdR[j], dist = Math.min(meanDist(a, b), meanDist(ar, b)) / size;
+            const bd = stdShort[j] ? 0 : Math.min(angDiff(ab, stdB[j]), angDiff(arb, stdB[j])) / 180;
+            costs.push({i, j, g: dist + .5 * bd, c: dist + .5 * bd + .02 * Math.abs(i - j)});   /* g：只看形狀和位置像不像（比較幾種對齊時用） */
+          }
+        }
+        costs.sort((x, y) => x.c - y.c);
+        const usedI = new Set(), usedJ = new Set(); match = new Array(m).fill(-1);
+        for(const k of costs){ if(usedI.has(k.i) || usedJ.has(k.j)) continue; match[k.i] = k.j; usedI.add(k.i); usedJ.add(k.j); }
+        /* 用配得好的筆畫重新對齊一次；變動太大就不採用 */
+        if(round === 0){
+          const good = new Set(costs.filter(k => match[k.i] === k.j && k.c < .12).map(k => k.i)), pairs = [];
+          for(let i = 0; i < m; i++) if(good.has(i)){
+            const a = resample(strokes[i]), b = stdR[match[i]], aT = a.map(p => apply(T, p));
+            const bb = meanDist(aT, b) <= meanDist(aT.slice().reverse(), b) ? b : b.slice().reverse();
+            a.forEach((p, k) => pairs.push([p, bb[k]]));
+          }
+          if(good.size >= Math.max(3, n / 2)){
+            const T1 = fitByPairs(pairs), mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+            const inv = (X, p) => [(p[0] - X.bx) / X.ax, (p[1] - X.by) / X.ay];
+            const c0 = apply(T1, inv(T, mid));
+            if(Math.abs(T1.ax / T.ax - 1) < .2 && Math.abs(T1.ay / T.ay - 1) < .2 && Math.hypot(c0[0] - mid[0], c0[1] - mid[1]) < .1 * size) T = T1;
+          }
+        }
+      }
       const S = strokes.map(s => s.map(p => apply(T, p)));
-      const costs = [];
-      for(let i = 0; i < m; i++) for(let j = 0; j < n; j++){
-        const a = resample(S[i]), b = resample(std[j]), ar = a.slice().reverse();
-        const dist = Math.min(meanDist(a, b), meanDist(ar, b)) / size;
-        const bd = lenOf(std[j]) < .12 * size ? 0 : Math.min(bendDiff(a, b), bendDiff(ar, b)) / 180;
-        costs.push({i, j, c: dist + .5 * bd + .02 * Math.abs(i - j)});
-      }
-      costs.sort((x, y) => x.c - y.c);
-      const usedI = new Set(), usedJ = new Set(); match = new Array(m).fill(-1);
-      for(const k of costs){ if(usedI.has(k.i) || usedJ.has(k.j)) continue; match[k.i] = k.j; usedI.add(k.i); usedJ.add(k.j); }
-      /* 用配得好的筆畫重新對齊一次；變動太大就不採用 */
-      if(round === 0){
-        const good = new Set(costs.filter(k => match[k.i] === k.j && k.c < .12).map(k => k.i)), pairs = [];
-        for(let i = 0; i < m; i++) if(good.has(i)){
-          const a = resample(strokes[i]), b = resample(std[match[i]]), aT = a.map(p => apply(T, p));
-          const bb = meanDist(aT, b) <= meanDist(aT.slice().reverse(), b) ? b : b.slice().reverse();
-          a.forEach((p, k) => pairs.push([p, bb[k]]));
-        }
-        if(good.size >= Math.max(3, n / 2)){
-          const T1 = fitByPairs(pairs), mid = [(gb[0] + gb[2]) / 2, (gb[1] + gb[3]) / 2];
-          const inv = (X, p) => [(p[0] - X.bx) / X.ax, (p[1] - X.by) / X.ay];
-          const c0 = apply(T1, inv(T, mid));
-          if(Math.abs(T1.ax / T.ax - 1) < .2 && Math.abs(T1.ay / T.ay - 1) < .2 && Math.hypot(c0[0] - mid[0], c0[1] - mid[1]) < .1 * size) T = T1;
-        }
-      }
+      const per = S.map((s, i) => match[i] >= 0 ? Object.assign({j: match[i]}, compare(s, std[match[i]], size, t)) : {j: -1, pos: false, shape: false, dir: "ok"});
+      const cost = costs.filter(k => match[k.i] === k.j).reduce((x, k) => x + k.g, 0);
+      return {T, per, ok: per.filter(r => r.pos && r.shape).length, cost};
     }
-    const S = strokes.map(s => s.map(p => apply(T, p)));
-    const per = S.map((s, i) => match[i] >= 0 ? Object.assign({j: match[i]}, compare(s, std[match[i]], size, t)) : {j: -1, pos: false, shape: false, dir: "ok"});
+    /* 對齊從哪個外框開始（2026-12-18 修）：學生少寫了最外圍的一筆（例如「主」上面的點）或一整個部件，
+       字的外框會變小，拿整個字的外框對齊會把字拉歪，寫對的筆被判錯、少寫的那一筆反而被別的筆補上。
+       所以除了整個字的外框，也試「假設少了第 j 筆」「假設少了第一層第 k 塊部件」的外框（外框一樣的只試一次），
+       挑寫對（筆形和位置都對）最多筆的；一樣多就挑形狀和位置最像的（不算寫的順序，不然少了一整塊部件時，
+       例如「顛」只寫「頁」，會被當成寫在左邊的「真」），再一樣就用整個字的外框 */
+    const boxes = [gb], seen = new Set([gb.map(Math.round).join()]);
+    const tryBox = js => { const rest = std.filter((_, j) => !js.has(j)); if(!rest.length) return;
+      const b = bboxOf(rest.flat()), key = b.map(Math.round).join(); if(!seen.has(key)){ seen.add(key); boxes.push(b); } };
+    if(n > 1) for(let j = 0; j < n; j++) tryBox(new Set([j]));
+    for(const g of (typeof Strokes.ranges === "function" && Strokes.ranges(c, 1)) || []) tryBox(new Set(g));
+    let best = null;
+    for(const box of boxes){
+      const a = align(box);
+      if(!best || a.ok > best.ok || (a.ok === best.ok && a.cost < best.cost - 1e-9)) best = a;
+    }
+    const {T, per} = best;
     const matchedIdx = per.map((r, i) => r.j >= 0 ? i : -1).filter(i => i >= 0);
     const keep = inOrder(matchedIdx.map(i => per[i].j)), okOrder = new Set(matchedIdx.filter((_, k) => keep.has(k)));
     per.forEach((r, i) => { r.order = r.j >= 0 && okOrder.has(i) && r.dir !== "reverse"; r.ok = r.j >= 0 && r.pos && r.shape; });

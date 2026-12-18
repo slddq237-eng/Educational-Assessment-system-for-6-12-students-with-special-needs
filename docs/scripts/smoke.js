@@ -177,6 +177,22 @@ async function visit(browser, base, url, after){
     if (!/書寫工具\s*觸控筆/.test(r.a.tbl)) errs.push('用觸控筆寫（手掌同時碰到），書寫工具應該只有「觸控筆」');
     if (!/✘ 沒寫對/.test(r.b.tbl) || !/少寫一筆/.test(r.b.tbl)) errs.push(`「${r.c}」少寫第一筆應該判斷沒寫對、少寫一筆：${r.b.tbl.replace(/\n/g, ' ').slice(0, 80)}`);
     if ((r.out.match(new RegExp(`^- ${r.c}：`, 'gm')) || []).length !== 2) errs.push('按了兩次「老師判斷」，結果文字應該有兩行');
+    /* 少寫最外圍的一筆或一整塊部件（2026-12-18 修）：外框變小也要對得準，判斷「少寫的是哪幾筆」要對、其他筆都算寫對。
+       課本字裡挑「拿掉後外框變最多」的那一筆、和第一層的每一塊部件，照標準軌跡寫（縮小、移位）；不寫死哪些字 */
+    const miss = await page.evaluate(() => {
+      const bb = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
+      const bad = [], cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 20 === 0 && Strokes.track(c).length >= 4);
+      for (const c of cs) {
+        const std = Strokes.track(c), b0 = bb(std.flat()), gap = k => { const b = bb(std.filter((_, i) => i !== k).flat()); return b.reduce((s, v, i) => s + Math.abs(v - b0[i]), 0); };
+        const edge = std.map((_, k) => k).sort((x, y) => gap(y) - gap(x))[0];
+        for (const gone of [[edge], ...(Strokes.ranges(c, 1) || []).filter(g => g.length < std.length - 1)]) {
+          const r = Handwriting.score(c, std.filter((_, i) => !gone.includes(i)).map(s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30])));
+          if (r.missing.join() !== gone.slice().sort((x, y) => x - y).join() || !r.per.every(p => p.ok)) bad.push(`${c}少第${gone.map(k => k + 1).join(',')}筆→判少第${r.missing.map(k => k + 1).join(',')}筆`);
+        }
+      }
+      return {n: cs.length, bad};
+    });
+    if (miss.bad.length) errs.push(`少寫最外圍的一筆或一塊部件，判斷錯了 ${miss.bad.length} 次（試了 ${miss.n} 個字）：${miss.bad.slice(0, 5).join('、')}`);
   }));
 
   /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，
