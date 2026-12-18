@@ -28,7 +28,7 @@
 | 有人提出新想法、要排優先順序 | `plans/roadmap.md`、`plans/idea-triage.md`、`plans/pending.md`；還沒做的計畫細節在 `plans/roadmap-plans.md`（老師學習單在 `plans/worksheet-plans.md`） |
 | 數學工具、國語數學共用的遊戲玩法（闖關大地圖、攻城對抗、組合拖曳）、AI 出題 | `plans/math-and-games.md`（2026-11-06 討論稿） |
 | 直式生字練習簿（`tools/practice/`）、筆順圖、用教育部筆順資料做新功能 | `design/practice-design.md`（現況）；筆順資料的內容、教育部回信、授權要遵守什麼讀 `materials/stroke-data.md`；部件切分做法讀 `design/parts-strokes.md` |
-| 寫字評量（W1～W4）、寫字入口、螢幕出題、考卷 | `design/writing-design.md`（現況）、`plans/writing-discussion.md`（2026-11-07 討論稿） |
+| 寫字評量（W1～W4）、寫字入口、螢幕出題、考卷 | `design/writing-design.md`（現況）、`plans/writing-discussion.md`（2026-11-07 討論稿）；第 3 版線上書寫（紀錄、正式評量、愛心分數、遊戲）讀 `plans/writing-v3.md` |
 | 要討論、還沒決定的事 | `plans/pending.md`；A3 正式評量條件讀 `plans/a3-conditions.md`；老師專區簡潔畫面讀 `design/analysis-page-draft.md` |
 | 查「當初為什麼這樣決定」、已完成的實作細節 | `decisions/README.md`（2026-11-02 起的決策紀錄索引）；更早的說法、已完成的細節在 `history/` 各檔（每份放什麼見下表） |
 | 研究方法（單一受試、介入設計） | `design/research-method-spec.md` |
@@ -83,6 +83,7 @@
 | `design/writing-design.md` | 寫字評量（W1～W4）的現況：螢幕出題（第 1 版）、考卷格式（第 2 版：表頭、格子大小、字型尺、版本、調整題目） |
 | `design/surround-ruler.md` | 包圍字（辶、走、广、囗…）的字形尺方框和筆畫褪除：做到哪、沒做的字和原因 |
 | `plans/writing-discussion.md` | 寫字評量開工前要決定的事：入口、出題的版本路線、紙本不登錄、設定步驟已定案；每題記什麼、紀錄放哪、正式評量移到第 3 版再定 |
+| `plans/writing-v3.md` | 寫字評量第 3 版（線上書寫）討論稿（2026-12-18，等夥伴確認）：程式判斷得出什麼、每題記什麼、紀錄放哪、正式評量、練習的愛心分數、提示、打怪獸、闖關、抽貼紙 |
 | `plans/a3-conditions.md` | A3 正式評量標準條件表（草案）：已定案項目、待決項目與 Claude 的建議，回答用題號 |
 | `plans/pending.md` | 所有待決問題的總清單（每題一行，依誰決定分組，細節在各主題檔案） |
 | `decisions/README.md` | 決策紀錄：每個決定一則短檔案（為什麼這樣決定、以前怎麼想），只在做決定時寫；含格式、索引（2026-11-02 新增）。查「當初為什麼」先看這裡的索引，需要才打開單則 |
