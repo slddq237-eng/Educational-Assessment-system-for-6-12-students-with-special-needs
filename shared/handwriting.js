@@ -21,6 +21,10 @@
      missing      少寫的是標準字的第幾筆（0 起算）；per：學生每一筆的結果 {j 配到第幾筆（-1＝多寫）, pos, shape, dir, order, ok}
      T            學生座標換到標準字座標的縮放和平移（畫對照圖用：x' = ax*x + bx）
    Handwriting.hearts(百分比)：換成愛心數；Handwriting.TOL：三級寬鬆度的門檻；Handwriting.TOL_NAME：寬、中、嚴
+   Handwriting.cover(字, 學生的筆畫, 寬鬆度)：字形吻合（2026-12-18 試驗，只在試寫頁給老師比較，不影響 score 的寫對）。
+     不管寫了幾筆、先寫哪一筆，對齊後看每一筆標準筆畫有幾成被學生的筆跡蓋到、學生的筆跡有幾成離標準字太遠（多出來的）；
+     兩筆一筆寫完（連筆）也算寫到。看不出筆順、方向，也分不出差一點點的形近字（例如末和未、己和已）。
+     回傳 {pct 字形吻合度 0～100, correct 每一筆都蓋到八成以上而且多出來的不到一成, per 每一筆蓋到幾成 0～1, missing 沒蓋到八成的是第幾筆（0 起算）, extra 多出來的比例 0～1}；沒有軌跡回傳 null
    ========================================================= */
 window.Handwriting = (() => {
   /* 門檻都是「字的大小」的比例，方向和走向是角度（和原型一樣；要調整改這裡，記得寬鬆度改了以前的分數也會不同） */
@@ -192,5 +196,82 @@ window.Handwriting = (() => {
     return {c, tol, n, m, correct, pct, hearts: hearts(pct.total), errors, badParts, missing, per, T};
   }
 
-  return {score, hearts, TOL, TOL_NAME};
+  /* ---------- 字形吻合（2026-12-18 試驗；說明見最上面 Handwriting.cover） ---------- */
+  /* r：離標準筆畫多近算「蓋到」（字的大小的比例）；a：走向差幾度以內（橫的筆跡蓋不到豎的筆畫；點和很短的筆不看走向） */
+  const COVER = {loose: {r: .12, a: 55}, mid: {r: .09, a: 45}, strict: {r: .06, a: 35}};
+  const COVER_OK = .8, EXTRA_OK = .1;   /* 每一筆要蓋到八成；多出來的筆跡不能超過一成 */
+  /* 沿著筆畫每隔 step 取一個點，記下這一小段的走向（0～180 度，不分從哪一頭寫）和是不是很短的筆 */
+  function dense(pts, step, short, j = -1){
+    const out = [];
+    for(let i = 1; i < pts.length; i++){
+      const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if(!L) continue;
+      const ang = ((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) + 180) % 180, k = Math.max(1, Math.ceil(L / step));
+      for(let u = out.length ? 1 : 0; u <= k; u++) out.push({x: a[0] + (b[0] - a[0]) * u / k, y: a[1] + (b[1] - a[1]) * u / k, a: ang, s: short, j});
+    }
+    return out.length ? out : [{x: pts[0][0], y: pts[0][1], a: 0, s: true, j}];
+  }
+  function grid(points, cell){
+    const g = new Map();
+    for(const p of points){ const k = Math.floor(p.x / cell) + "," + Math.floor(p.y / cell); if(!g.has(k)) g.set(k, []); g.get(k).push(p); }
+    return {g, cell};
+  }
+  /* 附近 9 格裡，距離 cell 以內、走向也接近的最近一點；沒有就 null（給 j 時只找屬於第 j 筆的點） */
+  function nearest(G, p, maxA, j){
+    const cx = Math.floor(p.x / G.cell), cy = Math.floor(p.y / G.cell); let best = G.cell, bp = null;
+    for(let dx = -1; dx <= 1; dx++) for(let dy = -1; dy <= 1; dy++) for(const q of G.g.get((cx + dx) + "," + (cy + dy)) || []){
+      if(j !== undefined && q.j !== j) continue;
+      const d = Math.hypot(p.x - q.x, p.y - q.y);
+      if(d > best) continue;
+      if(!p.s && !q.s){ let da = Math.abs(p.a - q.a); if(da > 90) da = 180 - da; if(da > maxA) continue; }
+      best = d; bp = q;
+    }
+    return bp;
+  }
+  function cover(c, strokes, tol = "mid"){
+    const std = typeof Strokes !== "undefined" && Strokes.track(c);
+    if(!std) return null;
+    const n = std.length, ct = COVER[tol] || COVER.mid;
+    strokes = (strokes || []).filter(s => s && s.length);
+    if(!strokes.length) return {c, tol, pct: 0, correct: false, per: std.map(() => 0), missing: [...Array(n).keys()], extra: 0};
+    const gb = bboxOf(std.flat()), size = Math.max(gb[2] - gb[0], gb[3] - gb[1]), r = ct.r * size;
+    const SD = std.map((s, j) => dense(s, size / 60, lenOf(s) < .12 * size, j)), all = SD.flat();
+    const G1 = grid(all, r), G2 = grid(all, 2 * r), total = all.length;
+    const ib = bboxOf(strokes.flat()), isz = Math.max(ib[2] - ib[0], ib[3] - ib[1], 15);
+    const ink = strokes.flatMap(s => dense(s, isz / 60, lenOf(s) < .12 * isz));
+    const move = (T, p) => { const [x, y] = apply(T, [p.x, p.y]); return {x, y, a: p.a, s: p.s}; };
+    /* 學生的每個點先算給離它最近（走向也接近）的那一筆標準筆畫，只能蓋到那一筆：少寫的橫線不會被旁邊的橫線「代打」 */
+    function judge(T){
+      const P = ink.map(p => { const q = move(T, p), m = nearest(G1, q, ct.a); q.j = m ? m.j : -1; return q; }), IG = grid(P, r);
+      const per = SD.map((d, j) => d.filter(p => nearest(IG, p, ct.a, j)).length / d.length);
+      const extra = P.filter(p => p.j < 0).length / P.length;
+      return {T, per, extra, ok: per.filter(v => v >= COVER_OK).length, fill: SD.reduce((x, d, j) => x + per[j] * d.length, 0) / total};
+    }
+    const better = (a, b) => !b || a.ok > b.ok || (a.ok === b.ok && a.fill * (1 - a.extra) > b.fill * (1 - b.extra) + 1e-9);
+    /* 用「學生每個點配最近、走向接近的標準點」微調對齊三次 */
+    function refine(T){
+      for(let k = 0; k < 3; k++){
+        const pairs = [];
+        for(let i = 0; i < ink.length; i += 2){ const q = nearest(G2, move(T, ink[i]), ct.a); if(q) pairs.push([[ink[i].x, ink[i].y], [q.x, q.y]]); }
+        if(pairs.length < 10) break;
+        const T1 = fitByPairs(pairs);
+        if(Math.abs(T1.ax / T.ax - 1) > .25 || Math.abs(T1.ay / T.ay - 1) > .25) break;
+        T = T1;
+      }
+      return judge(T);
+    }
+    /* 對齊從哪個外框開始：和 score 一樣也試少了某一筆、某一塊部件的外框；每一種先粗看，最好的兩種再微調 */
+    const boxes = [gb], seen = new Set([gb.map(Math.round).join()]);
+    const tryBox = js => { const rest = std.filter((_, j) => !js.has(j)); if(!rest.length) return;
+      const b = bboxOf(rest.flat()), key = b.map(Math.round).join(); if(!seen.has(key)){ seen.add(key); boxes.push(b); } };
+    if(n > 1) for(let j = 0; j < n; j++) tryBox(new Set([j]));
+    for(const g of (typeof Strokes.ranges === "function" && Strokes.ranges(c, 1)) || []) tryBox(new Set(g));
+    const rough = boxes.map(b => judge(fitByBox(b, strokes.flat()))).sort((a, b) => better(a, b) ? -1 : better(b, a) ? 1 : 0);
+    let best = null;
+    for(const a of rough.slice(0, 2)){ const x = refine(a.T); if(better(x, best)) best = x; if(better(a, best)) best = a; }
+    const missing = best.per.map((v, j) => v < COVER_OK ? j : -1).filter(j => j >= 0);
+    return {c, tol, pct: Math.round(100 * best.fill * (1 - best.extra)), correct: !missing.length && best.extra <= EXTRA_OK, per: best.per, missing, extra: best.extra};
+  }
+
+  return {score, cover, hearts, TOL, TOL_NAME};
 })();

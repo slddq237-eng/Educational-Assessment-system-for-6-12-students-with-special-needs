@@ -63,6 +63,7 @@ details.teacher summary{font-weight:600;cursor:pointer}
 table{border-collapse:collapse;margin:6px 0;font-size:.95rem}
 td,th{border:1px solid #ddd;padding:3px 8px;text-align:left;vertical-align:top}
 th{background:#f3f0e4;font-weight:600;white-space:nowrap}
+#tolTbl{display:block;max-width:100%;overflow-x:auto}   /* 欄位多，窄的時候可以左右捲動 */
 .judge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .judge button.on{background:#3a8f4b;border-color:#3a8f4b;color:#fff}
 .judge button.no.on{background:#c0392b;border-color:#c0392b}
@@ -128,6 +129,7 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
       <table id="tbl"></table>
       <p class="note" style="margin:6px 0 0">三種寬鬆度同時算一次（只有上面選的那一級會給學生看）：</p>
       <table id="tolTbl"></table>
+      <p class="note" style="margin:0">字形吻合（試驗）：不管寫了幾筆、先寫哪一筆，只看每一筆標準筆畫有沒有被寫到、有沒有多出來的線；兩筆連成一筆寫也算寫到。只給老師比較，不影響愛心和「寫對」。</p>
       <div class="judge">老師判斷：<button id="tYes">寫對</button><button class="no" id="tNo">沒寫對</button>
         <input type="text" id="tNote" placeholder="備註（例如：寫成什麼字）" aria-label="備註" style="flex:1 1 12em;min-width:0"></div>
     </details>
@@ -142,13 +144,13 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-18c"></script>
-<script src="../../shared/parts.js?v=2026-12-18c"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-18c"></script>
-<script src="../../shared/parts-api.js?v=2026-12-18c"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-18c"></script>
-<script src="../../shared/handwriting.js?v=2026-12-18c"></script>
-<script src="../../shared/common.js?v=2026-12-18c"></script>
+<script src="../../shared/lessons.js?v=2026-12-18d"></script>
+<script src="../../shared/parts.js?v=2026-12-18d"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-18d"></script>
+<script src="../../shared/parts-api.js?v=2026-12-18d"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-18d"></script>
+<script src="../../shared/handwriting.js?v=2026-12-18d"></script>
+<script src="../../shared/common.js?v=2026-12-18d"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -277,8 +279,9 @@ const tolNow = () => document.querySelector("input[name=tol]:checked").value;
 $("#done").onclick = () => {
   if(!cur || cur.res) return;
   cur.doneAt = performance.now();
-  cur.res = {};
-  for(const t of ["loose", "mid", "strict"]) cur.res[t] = Handwriting.score(cur.c, cur.strokes, t);
+  cur.res = {}; cur.cov = {};
+  /* 字形吻合（2026-12-18 試驗）：不管筆數、筆順，只看每一筆有沒有寫到；只給老師比較，不影響愛心和寫對 */
+  for(const t of ["loose", "mid", "strict"]){ cur.res[t] = Handwriting.score(cur.c, cur.strokes, t); cur.cov[t] = Handwriting.cover(cur.c, cur.strokes, t); }
   $("#hint").innerHTML = $("#ghost").innerHTML = "";
   setStatus();
   showResult();
@@ -320,16 +323,19 @@ function showResult(){
   const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
   const wrote = cur.firstAt === null ? "—" : sec(cur.firstAt - cur.shownAt);
   const hints = [cur.hints.trace ? "描寫範字" : "", cur.hints.next ? `提示下一筆 ${cur.hints.next} 次` : ""].filter(Boolean).join("、") || "沒有";
+  const cv = cur.cov[tolNow()], covText = x => `${x.correct ? "✔" : "✘"} ${x.pct}%` +
+    (x.correct ? "" : `（${[x.missing.length ? `沒寫到第 ${x.missing.map(j => j + 1).join("、")} 筆` : "", x.extra > .1 ? `多出來的筆跡 ${Math.round(x.extra * 100)}%` : ""].filter(Boolean).join("；")}）`);
   $("#tbl").innerHTML = !r
     ? row("寫對（程式判斷）", "程式不能判斷（沒有書寫軌跡）") + row("寫了幾筆", cur.strokes.length) + row("書寫工具", toolText()) + row("開始寫秒數", wrote) + row("寫完秒數", sec(cur.doneAt - cur.shownAt)) + row("提示", hints)
     : row("寫對（程式判斷）", r.correct ? "✔ 寫對" : "✘ 沒寫對") +
       row("綜合", r.pct.total + "%") + row("筆畫", r.pct.stroke + "%") + row("筆順", r.pct.order + "%") + row("結構", r.pct.struct + "%") +
       row("愛心", `${r.hearts} 顆`) + row("筆數", `標準 ${r.n} 畫，寫了 ${r.m} 筆`) +
+      row("字形吻合（試驗）", covText(cv)) +
       row("錯誤類型", r.errors.join("、") || "沒有") + row("沒寫對的部件", r.badParts === null ? "—（這個字沒有拆第一層部件）" : partNames(c, r.badParts) || "沒有") +
       row("寬鬆度", Handwriting.TOL_NAME[r.tol]) + row("書寫工具", toolText()) + row("開始寫秒數", wrote) + row("寫完秒數", sec(cur.doneAt - cur.shownAt)) + row("提示", hints);
-  $("#tolTbl").innerHTML = "<tr><th>寬鬆度</th><th>寫對</th><th>綜合</th><th>筆畫</th><th>筆順</th><th>結構</th><th>錯誤類型</th></tr>" +
-    ["loose", "mid", "strict"].map(t => { const x = cur.res[t]; return x ? `<tr><td>${Handwriting.TOL_NAME[t]}</td><td>${x.correct ? "✔" : "✘"}</td><td>${x.pct.total}%</td><td>${x.pct.stroke}%</td><td>${x.pct.order}%</td><td>${x.pct.struct}%</td><td>${x.errors.join("、") || "—"}</td></tr>` : ""; }).join("");
-  $("#tolTbl").previousElementSibling.hidden = $("#tolTbl").hidden = !r;
+  $("#tolTbl").innerHTML = "<tr><th>寬鬆度</th><th>寫對</th><th>字形吻合（試驗）</th><th>綜合</th><th>筆畫</th><th>筆順</th><th>結構</th><th>錯誤類型</th></tr>" +
+    ["loose", "mid", "strict"].map(t => { const x = cur.res[t]; return x ? `<tr><td>${Handwriting.TOL_NAME[t]}</td><td>${x.correct ? "✔" : "✘"}</td><td>${covText(cur.cov[t])}</td><td>${x.pct.total}%</td><td>${x.pct.stroke}%</td><td>${x.pct.order}%</td><td>${x.pct.struct}%</td><td>${x.errors.join("、") || "—"}</td></tr>` : ""; }).join("");
+  $("#tolTbl").previousElementSibling.hidden = $("#tolTbl").nextElementSibling.hidden = $("#tolTbl").hidden = !r;
   $("#tYes").classList.toggle("on", cur.judged === true);
   $("#tNo").classList.toggle("on", cur.judged === false);
 }
@@ -372,18 +378,20 @@ function inkText(strokes){
 }
 function renderOut(){
   const scored = log.filter(x => x.res[tolNow()]);
-  const agree = t => scored.filter(x => x.res[t].correct === x.judged).length;
+  const agree = t => scored.filter(x => x.res[t].correct === x.judged).length, agreeCov = t => scored.filter(x => x.cov[t].correct === x.judged).length;
   const pc = k => scored.length ? Math.round(100 * k / scored.length) : 0;
+  const rate = f => ["loose", "mid", "strict"].map(t => `${Handwriting.TOL_NAME[t]} ${f(t)} 個（${pc(f(t))}%）`).join("、");
   $("#tally").textContent = log.length
-    ? `老師判斷了 ${log.length} 個字（程式能判斷的 ${scored.length} 個）。程式和老師一樣：寬 ${agree("loose")} 個（${pc(agree("loose"))}%）、中 ${agree("mid")} 個（${pc(agree("mid"))}%）、嚴 ${agree("strict")} 個（${pc(agree("strict"))}%）。目標是九成（writing-v3.md 3-1）。`
+    ? `老師判斷了 ${log.length} 個字（程式能判斷的 ${scored.length} 個）。和老師一樣——現在的判斷（每一筆配對）：${rate(agree)}；字形吻合（試驗）：${rate(agreeCov)}。目標是九成（writing-v3.md 3-1）。`
     : "還沒有判斷過的字。";
   const lines = [`線上書寫試寫結果（${new Date().toLocaleString("zh-TW")}）`, `裝置：${device}`,
-    `一致率：寬 ${pc(agree("loose"))}%、中 ${pc(agree("mid"))}%、嚴 ${pc(agree("strict"))}%（程式能判斷的 ${scored.length} 個字）`, ""];
+    `一致率（程式能判斷的 ${scored.length} 個字）：每一筆配對 寬 ${pc(agree("loose"))}%、中 ${pc(agree("mid"))}%、嚴 ${pc(agree("strict"))}%；字形吻合 寬 ${pc(agreeCov("loose"))}%、中 ${pc(agreeCov("mid"))}%、嚴 ${pc(agreeCov("strict"))}%`, ""];
   for(const x of log){
     const tools = [...x.tools].map(t => TOOL_NAME[t] || t).join("、") || "—";
     const prog = ["loose", "mid", "strict"].map(t => x.res[t] ? `${Handwriting.TOL_NAME[t]}${x.res[t].correct ? "對" : "錯"}${x.res[t].pct.total}%` : "").filter(Boolean).join(" ") || "程式不能判斷";
+    const cov = ["loose", "mid", "strict"].map(t => x.cov[t] ? `${Handwriting.TOL_NAME[t]}${x.cov[t].correct ? "對" : "錯"}${x.cov[t].pct}%` : "").filter(Boolean).join(" ");
     const m = x.res.mid;
-    lines.push(`- ${x.c}：老師${x.judged ? "對" : "錯"}｜程式 ${prog}｜${m ? `標準 ${m.n} 畫寫 ${m.m} 筆｜${m.errors.join("、") || "沒有錯"}｜` : ""}${tools}｜開始 ${x.firstAt === null ? "—" : sec(x.firstAt - x.shownAt)} 秒、寫完 ${sec(x.doneAt - x.shownAt)} 秒` +
+    lines.push(`- ${x.c}：老師${x.judged ? "對" : "錯"}｜程式 ${prog}｜${cov ? `字形 ${cov}｜` : ""}${m ? `標準 ${m.n} 畫寫 ${m.m} 筆｜${m.errors.join("、") || "沒有錯"}｜` : ""}${tools}｜開始 ${x.firstAt === null ? "—" : sec(x.firstAt - x.shownAt)} 秒、寫完 ${sec(x.doneAt - x.shownAt)} 秒` +
       `${x.hints.trace || x.hints.next ? "｜用了提示" : ""}${x.note ? `｜備註：${x.note}` : ""}`);
     if($("#withInk").checked) lines.push(`  筆跡：${inkText(x.strokes)}`);
   }

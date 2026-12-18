@@ -175,6 +175,7 @@ async function visit(browser, base, url, after){
     });
     if (r.a.verdict !== '寫對了！' || r.a.hearts !== 5) errs.push(`照標準軌跡寫「${r.c}」應該寫對、5 顆愛心，結果是「${r.a.verdict}」${r.a.hearts} 顆`);
     if (!/書寫工具\s*觸控筆/.test(r.a.tbl)) errs.push('用觸控筆寫（手掌同時碰到），書寫工具應該只有「觸控筆」');
+    if (!/字形吻合（試驗）\s*✔/.test(r.a.tbl)) errs.push('照標準軌跡寫，老師區的「字形吻合（試驗）」應該是 ✔');
     if (!/✘ 沒寫對/.test(r.b.tbl) || !/少寫一筆/.test(r.b.tbl)) errs.push(`「${r.c}」少寫第一筆應該判斷沒寫對、少寫一筆：${r.b.tbl.replace(/\n/g, ' ').slice(0, 80)}`);
     if ((r.out.match(new RegExp(`^- ${r.c}：`, 'gm')) || []).length !== 2) errs.push('按了兩次「老師判斷」，結果文字應該有兩行');
     /* 少寫最外圍的一筆或一整塊部件（2026-12-18 修）：外框變小也要對得準，判斷「少寫的是哪幾筆」要對、其他筆都算寫對。
@@ -192,6 +193,20 @@ async function visit(browser, base, url, after){
       }
       return {n: cs.length, bad};
     });
+    /* 字形吻合（2026-12-18 試驗）：兩筆連成一筆寫要算寫到；少寫一筆要指出是哪一筆。課本字每 20 個挑一個，不寫死 */
+    const cov = await page.evaluate(() => {
+      const bad = [], cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 20 === 0 && Strokes.track(c).length >= 4);
+      for (const c of cs) {
+        const std = Strokes.track(c), mv = s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30]);
+        const k = Math.floor(std.length / 2), merged = std.slice(); merged.splice(k, 2, [...std[k], ...std[k + 1]]);
+        const a = Handwriting.cover(c, std.map(mv)), b = Handwriting.cover(c, merged.map(mv)), m = Handwriting.cover(c, std.filter((_, i) => i !== k).map(mv));
+        if (!a.correct) bad.push(`${c}照標準寫判錯`);
+        if (!b.correct && b.extra <= .1) bad.push(`${c}第${k + 1}、${k + 2}筆連寫判沒寫到第${b.missing.map(j => j + 1)}筆`);
+        if (m.correct) bad.push(`${c}少第${k + 1}筆判寫對`);
+      }
+      return {n: cs.length, bad};
+    });
+    if (cov.bad.length > cov.n * .1) errs.push(`字形吻合：試了 ${cov.n} 個字，判錯 ${cov.bad.length} 次（超過一成）：${cov.bad.slice(0, 5).join('、')}`);
     if (miss.bad.length) errs.push(`少寫最外圍的一筆或一塊部件，判斷錯了 ${miss.bad.length} 次（試了 ${miss.n} 個字）：${miss.bad.slice(0, 5).join('、')}`);
   }));
 
