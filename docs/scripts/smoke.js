@@ -24,6 +24,7 @@ const PAGES = [
   'index.html', 'about.html', 'privacy.html',
   'tools/literacy/index.html',   /* 寫字評量（?area=write）在下面「只顯示寫字評量的目標」另外打開 */
   'tools/literacy/say-check.html',   /* 電腦語音試聽頁（2026-12-15）；下面另外檢查題目有列出來 */
+  'tools/literacy/write-check.html',   /* 線上書寫試寫頁（2026-12-18）；下面另外照標準軌跡寫一個字 */
   'tools/prep/index.html',
   'tools/practice/index.html',   /* 直式生字練習簿雛形（2026-11-12） */
 ];
@@ -149,6 +150,64 @@ async function visit(browser, base, url, after){
     if (r.tried !== '甲\u200b乙的乙') errs.push(`自己打字試唸：打「甲|乙的乙」應該唸「甲（零寬空格）乙的乙」，唸的是「${r.tried}」`);
     if (!/自己打字試唸（1 個）：\n- 甲\|乙的乙：對/.test(r.out)) errs.push('自己打字試唸按「對」後，結果文字沒有記下來');
     if (!/不對（1 題）/.test(r.out) || !/^對（1 題）/m.test(r.out)) errs.push(`按了一題對、一題不對，結果文字沒跟著更新：${r.out.split('\n').slice(2, 5).join(' / ')}`);
+  }));
+
+  /* 線上書寫試寫頁（2026-12-18，tools/literacy/write-check.html）：筆畫和軌跡檔載得到；照教育部軌跡用觸控筆寫一個字（手掌同時碰到不算一筆），
+     要判斷寫對、5 顆愛心；少寫一筆要判斷沒寫對、錯誤類型有「少寫一筆」；按「老師判斷」後結果文字跟著更新。換字不寫死，用課本第一個有軌跡的字 */
+  report('tools/literacy/write-check.html 照標準寫判斷寫對、少寫一筆判斷沒寫對', await visit(browser, base, 'tools/literacy/write-check.html', async (page, errs) => {
+    await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { timeout: 15000 })
+      .catch(() => errs.push('筆畫資料或書寫軌跡檔載不到（Strokes.load、Strokes.loadTrack）'));
+    if (errs.length) return;
+    const r = await page.evaluate(() => {
+      const c = Object.keys(STROKE_TRACK).find(ch => Strokes.track(ch).length >= 3);
+      const own = document.querySelector('#own'); own.value = c; own.dispatchEvent(new Event('input'));
+      const pad = document.querySelector('#pad'), R = pad.getBoundingClientRect();
+      const ev = (type, id, kind, [x, y]) => pad.dispatchEvent(new PointerEvent(type, {pointerId: id, pointerType: kind, isPrimary: true, bubbles: true, cancelable: true, button: 0,
+        clientX: R.left + x / 512 * R.width, clientY: R.top + y / 512 * R.height}));
+      const write = strokes => { for (const s of strokes) { ev('pointerdown', 2, 'pen', s[0]); ev('pointerdown', 3, 'touch', [400, 450]);
+        s.slice(1).forEach(p => ev('pointermove', 2, 'pen', p)); ev('pointerup', 3, 'touch', [400, 450]); ev('pointerup', 2, 'pen', s[s.length - 1]); } };
+      const look = () => ({ verdict: document.querySelector('#verdict').textContent, hearts: document.querySelectorAll('#hearts .on').length, tbl: document.querySelector('#tbl').innerText });
+      write(Strokes.track(c)); document.querySelector('#done').click(); const a = look();
+      document.querySelector('#tYes').click();
+      document.querySelector('#again').click(); write(Strokes.track(c).slice(1)); document.querySelector('#done').click(); const b = look();
+      document.querySelector('#tNo').click();
+      return { c, a, b, out: document.querySelector('#out').value };
+    });
+    if (r.a.verdict !== '寫對了！' || r.a.hearts !== 5) errs.push(`照標準軌跡寫「${r.c}」應該寫對、5 顆愛心，結果是「${r.a.verdict}」${r.a.hearts} 顆`);
+    if (!/書寫工具\s*觸控筆/.test(r.a.tbl)) errs.push('用觸控筆寫（手掌同時碰到），書寫工具應該只有「觸控筆」');
+    if (!/字形吻合（試驗）\s*✔/.test(r.a.tbl)) errs.push('照標準軌跡寫，老師區的「字形吻合（試驗）」應該是 ✔');
+    if (!/✘ 沒寫對/.test(r.b.tbl) || !/少寫一筆/.test(r.b.tbl)) errs.push(`「${r.c}」少寫第一筆應該判斷沒寫對、少寫一筆：${r.b.tbl.replace(/\n/g, ' ').slice(0, 80)}`);
+    if ((r.out.match(new RegExp(`^- ${r.c}：`, 'gm')) || []).length !== 2) errs.push('按了兩次「老師判斷」，結果文字應該有兩行');
+    /* 少寫最外圍的一筆或一整塊部件（2026-12-18 修）：外框變小也要對得準，判斷「少寫的是哪幾筆」要對、其他筆都算寫對。
+       課本字裡挑「拿掉後外框變最多」的那一筆、和第一層的每一塊部件，照標準軌跡寫（縮小、移位）；不寫死哪些字 */
+    const miss = await page.evaluate(() => {
+      const bb = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
+      const bad = [], cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 20 === 0 && Strokes.track(c).length >= 4);
+      for (const c of cs) {
+        const std = Strokes.track(c), b0 = bb(std.flat()), gap = k => { const b = bb(std.filter((_, i) => i !== k).flat()); return b.reduce((s, v, i) => s + Math.abs(v - b0[i]), 0); };
+        const edge = std.map((_, k) => k).sort((x, y) => gap(y) - gap(x))[0];
+        for (const gone of [[edge], ...(Strokes.ranges(c, 1) || []).filter(g => g.length < std.length - 1)]) {
+          const r = Handwriting.score(c, std.filter((_, i) => !gone.includes(i)).map(s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30])));
+          if (r.missing.join() !== gone.slice().sort((x, y) => x - y).join() || !r.per.every(p => p.ok)) bad.push(`${c}少第${gone.map(k => k + 1).join(',')}筆→判少第${r.missing.map(k => k + 1).join(',')}筆`);
+        }
+      }
+      return {n: cs.length, bad};
+    });
+    /* 字形吻合（2026-12-18 試驗）：兩筆連成一筆寫要算寫到；少寫一筆要指出是哪一筆。課本字每 20 個挑一個，不寫死 */
+    const cov = await page.evaluate(() => {
+      const bad = [], cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 20 === 0 && Strokes.track(c).length >= 4);
+      for (const c of cs) {
+        const std = Strokes.track(c), mv = s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30]);
+        const k = Math.floor(std.length / 2), merged = std.slice(); merged.splice(k, 2, [...std[k], ...std[k + 1]]);
+        const a = Handwriting.cover(c, std.map(mv)), b = Handwriting.cover(c, merged.map(mv)), m = Handwriting.cover(c, std.filter((_, i) => i !== k).map(mv));
+        if (!a.correct) bad.push(`${c}照標準寫判錯`);
+        if (!b.correct && b.extra <= .1) bad.push(`${c}第${k + 1}、${k + 2}筆連寫判沒寫到第${b.missing.map(j => j + 1)}筆`);
+        if (m.correct) bad.push(`${c}少第${k + 1}筆判寫對`);
+      }
+      return {n: cs.length, bad};
+    });
+    if (cov.bad.length > cov.n * .1) errs.push(`字形吻合：試了 ${cov.n} 個字，判錯 ${cov.bad.length} 次（超過一成）：${cov.bad.slice(0, 5).join('、')}`);
+    if (miss.bad.length) errs.push(`少寫最外圍的一筆或一塊部件，判斷錯了 ${miss.bad.length} 次（試了 ${miss.n} 個字）：${miss.bad.slice(0, 5).join('、')}`);
   }));
 
   /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，

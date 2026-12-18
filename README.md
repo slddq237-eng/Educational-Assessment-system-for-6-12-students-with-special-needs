@@ -49,6 +49,7 @@
 │   ├─ parts.js      部件（自動產生；要改部件請改 lessons.js，見下方）
 │   ├─ parts-layers.js、parts-api.js  部件三層（自動產生）和讀部件的入口 window.Parts
 │   ├─ stroke-parts.js、strokes-api.js  教育部筆畫外形（約 5 MB，用到才下載）和入口 window.Strokes
+│   ├─ stroke-track.js、handwriting.js  教育部書寫軌跡（約 580 KB，用到才下載）和線上書寫計分 window.Handwriting
 │   ├─ ruler.js、ruler-cell.js  字形尺（寫字考卷、練習簿、部件拼圖）
 │   ├─ bpmf.js       注音讀音表、唸題目的替換字（自動產生）
 │   ├─ freq.js       字頻排名
