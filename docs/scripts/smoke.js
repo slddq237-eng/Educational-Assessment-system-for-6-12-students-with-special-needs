@@ -24,6 +24,7 @@ const PAGES = [
   'index.html', 'about.html', 'privacy.html',
   'tools/literacy/index.html',   /* 寫字評量（?area=write）在下面「只顯示寫字評量的目標」另外打開 */
   'tools/literacy/say-check.html',   /* 電腦語音試聽頁（2026-12-15）；下面另外檢查題目有列出來 */
+  'tools/literacy/write-check.html',   /* 線上書寫試寫頁（2026-12-18）；下面另外照標準軌跡寫一個字 */
   'tools/prep/index.html',
   'tools/practice/index.html',   /* 直式生字練習簿雛形（2026-11-12） */
 ];
@@ -149,6 +150,33 @@ async function visit(browser, base, url, after){
     if (r.tried !== '甲\u200b乙的乙') errs.push(`自己打字試唸：打「甲|乙的乙」應該唸「甲（零寬空格）乙的乙」，唸的是「${r.tried}」`);
     if (!/自己打字試唸（1 個）：\n- 甲\|乙的乙：對/.test(r.out)) errs.push('自己打字試唸按「對」後，結果文字沒有記下來');
     if (!/不對（1 題）/.test(r.out) || !/^對（1 題）/m.test(r.out)) errs.push(`按了一題對、一題不對，結果文字沒跟著更新：${r.out.split('\n').slice(2, 5).join(' / ')}`);
+  }));
+
+  /* 線上書寫試寫頁（2026-12-18，tools/literacy/write-check.html）：筆畫和軌跡檔載得到；照教育部軌跡用觸控筆寫一個字（手掌同時碰到不算一筆），
+     要判斷寫對、5 顆愛心；少寫一筆要判斷沒寫對、錯誤類型有「少寫一筆」；按「老師判斷」後結果文字跟著更新。換字不寫死，用課本第一個有軌跡的字 */
+  report('tools/literacy/write-check.html 照標準寫判斷寫對、少寫一筆判斷沒寫對', await visit(browser, base, 'tools/literacy/write-check.html', async (page, errs) => {
+    await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { timeout: 15000 })
+      .catch(() => errs.push('筆畫資料或書寫軌跡檔載不到（Strokes.load、Strokes.loadTrack）'));
+    if (errs.length) return;
+    const r = await page.evaluate(() => {
+      const c = Object.keys(STROKE_TRACK).find(ch => Strokes.track(ch).length >= 3);
+      const own = document.querySelector('#own'); own.value = c; own.dispatchEvent(new Event('input'));
+      const pad = document.querySelector('#pad'), R = pad.getBoundingClientRect();
+      const ev = (type, id, kind, [x, y]) => pad.dispatchEvent(new PointerEvent(type, {pointerId: id, pointerType: kind, isPrimary: true, bubbles: true, cancelable: true, button: 0,
+        clientX: R.left + x / 512 * R.width, clientY: R.top + y / 512 * R.height}));
+      const write = strokes => { for (const s of strokes) { ev('pointerdown', 2, 'pen', s[0]); ev('pointerdown', 3, 'touch', [400, 450]);
+        s.slice(1).forEach(p => ev('pointermove', 2, 'pen', p)); ev('pointerup', 3, 'touch', [400, 450]); ev('pointerup', 2, 'pen', s[s.length - 1]); } };
+      const look = () => ({ verdict: document.querySelector('#verdict').textContent, hearts: document.querySelectorAll('#hearts .on').length, tbl: document.querySelector('#tbl').innerText });
+      write(Strokes.track(c)); document.querySelector('#done').click(); const a = look();
+      document.querySelector('#tYes').click();
+      document.querySelector('#again').click(); write(Strokes.track(c).slice(1)); document.querySelector('#done').click(); const b = look();
+      document.querySelector('#tNo').click();
+      return { c, a, b, out: document.querySelector('#out').value };
+    });
+    if (r.a.verdict !== '寫對了！' || r.a.hearts !== 5) errs.push(`照標準軌跡寫「${r.c}」應該寫對、5 顆愛心，結果是「${r.a.verdict}」${r.a.hearts} 顆`);
+    if (!/書寫工具\s*觸控筆/.test(r.a.tbl)) errs.push('用觸控筆寫（手掌同時碰到），書寫工具應該只有「觸控筆」');
+    if (!/✘ 沒寫對/.test(r.b.tbl) || !/少寫一筆/.test(r.b.tbl)) errs.push(`「${r.c}」少寫第一筆應該判斷沒寫對、少寫一筆：${r.b.tbl.replace(/\n/g, ' ').slice(0, 80)}`);
+    if ((r.out.match(new RegExp(`^- ${r.c}：`, 'gm')) || []).length !== 2) errs.push('按了兩次「老師判斷」，結果文字應該有兩行');
   }));
 
   /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，
