@@ -176,6 +176,7 @@ window.Practice = (() => {
     /* 三種寬鬆度、字形吻合、老師判斷是「自己寫」用的，練習不顯示 */
     $("#tolTbl").hidden = $("#tolTbl").previousElementSibling.hidden = $("#tolTbl").nextElementSibling.hidden = true;
     $(".judge").hidden = true;
+    $("#howBody").innerHTML = Explain.practice(cur);
   }
   /* 結果文字 */
   function tally(list){
