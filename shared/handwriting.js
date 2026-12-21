@@ -21,6 +21,10 @@
      missing      少寫的是標準字的第幾筆（0 起算）；per：學生每一筆的結果 {j 配到第幾筆（-1＝多寫）, pos, shape, dir, order, ok}
      T            學生座標換到標準字座標的縮放和平移（畫對照圖用：x' = ax*x + bx）
    Handwriting.hearts(百分比)：換成愛心數；Handwriting.TOL：三級寬鬆度的門檻；Handwriting.TOL_NAME：寬、中、嚴
+   Handwriting.check(字, 第k筆, 學生這一筆, 前面寫對的筆, 寬鬆度, {fixed})：寫一筆就檢查（2026-12-21，描寫練習、筆順練習用）。
+     學生這一筆＝[[x,y],…]；前面寫對的筆＝[{k 標準第幾筆, pts 學生寫的點}]；fixed：描寫時字就畫在格子裡，不移動對齊。
+     回傳 {ok 這一筆是不是寫對了第 k 筆（位置、筆形、方向都要對）, error 順序不對／方向相反／筆形不對／位置偏移, wrote 順序不對時寫成第幾筆（0 起算，-1＝不像任何一筆）}；沒有軌跡回傳 null。
+     對齊：描寫不移動；筆順練習的第一筆用格子本身（長度先縮放成和標準一樣，位置放寬），之後用前面寫對的筆算縮放和平移。
    Handwriting.cover(字, 學生的筆畫, 寬鬆度)：字形吻合（2026-12-18 試驗，只在試寫頁給老師比較，不影響 score 的寫對）。
      不管寫了幾筆、先寫哪一筆，對齊後看每一筆標準筆畫有幾成被學生的筆跡蓋到、學生的筆跡有幾成離標準字太遠（多出來的）；
      兩筆一筆寫完（連筆）也算寫到。看不出筆順、方向，也分不出差一點點的形近字（例如末和未、己和已）。
@@ -196,6 +200,60 @@ window.Handwriting = (() => {
     return {c, tol, n, m, correct, pct, hearts: hearts(pct.total), errors, badParts, missing, per, T};
   }
 
+  /* ---------- 寫一筆就檢查（2026-12-21，描寫練習、筆順練習；說明見最上面 Handwriting.check） ---------- */
+  /* 等比例縮放＋平移（前面寫對的筆不到 3 筆時用：筆太少，長寬分開算會不準） */
+  function fitUniform(pairs){
+    const n = pairs.length, mp = [0, 0], mq = [0, 0];
+    for(const [p, q] of pairs){ mp[0] += p[0] / n; mp[1] += p[1] / n; mq[0] += q[0] / n; mq[1] += q[1] / n; }
+    let num = 0, den = 0;
+    for(const [p, q] of pairs){ num += (p[0] - mp[0]) * (q[0] - mq[0]) + (p[1] - mp[1]) * (q[1] - mq[1]); den += (p[0] - mp[0]) ** 2 + (p[1] - mp[1]) ** 2; }
+    const s = Math.min(2.5, Math.max(.4, den > 1e-6 ? num / den : 1));
+    return {ax: s, ay: s, bx: mq[0] - s * mp[0], by: mq[1] - s * mp[1]};
+  }
+  function check(c, k, pts, done = [], tol = "mid", opt = {}){
+    const std = typeof Strokes !== "undefined" && Strokes.track(c);
+    if(!std || k < 0 || k >= std.length || !pts || !pts.length) return null;
+    const gb = bboxOf(std.flat()), size = Math.max(gb[2] - gb[0], gb[3] - gb[1]);
+    let t = TOL[tol] || TOL.mid, T = {ax: 1, bx: 0, ay: 1, by: 0};
+    if(!opt.fixed && done.length){
+      const pairs = [];
+      for(const d of done){
+        const a = resample(d.pts), b = resample(std[d.k]), bb = meanDist(a, b) <= meanDist(a.slice().reverse(), b) ? b : b.slice().reverse();
+        a.forEach((p, i) => pairs.push([p, bb[i]]));
+      }
+      T = done.length >= 3 ? fitByPairs(pairs) : fitUniform(pairs);
+    } else if(!opt.fixed){
+      /* 第一筆：還不知道學生的字寫多大，先把這一筆的長度縮放成和標準一樣（最多 2 倍），位置用格子本身、用寬鬆的門檻 */
+      const L = lenOf(pts), s = Math.min(2, Math.max(.5, L > 1 ? lenOf(std[k]) / L : 1)), m = centroid(pts);
+      T = {ax: s, ay: s, bx: m[0] - s * m[0], by: m[1] - s * m[1]};
+      t = Object.assign({}, t, {pos: Math.max(t.pos, TOL.loose.pos)});
+    }
+    const s = pts.map(p => apply(T, p)), want = compare(s, std[k], size, t), fit = want.pos && want.shape;
+    /* 這一筆和標準第 j 筆差多少（位置＋走向，方向不管） */
+    const a = resample(s), ab = bends(a), abr = bends(a.slice().reverse());
+    const cost = j => { const b = resample(std[j]); return Math.min(meanDist(a, b), meanDist(a.slice().reverse(), b)) / size + (lenOf(std[j]) < .12 * size ? 0 : .5 * Math.min(angDiff(ab, bends(b)), angDiff(abr, bends(b))) / 180); };
+    /* 還沒寫的另一筆裡，筆形、位置都對而且最像的那一筆 */
+    const doneK = new Set(done.map(d => d.k));
+    let wrote = -1, best = Infinity;
+    for(let j = 0; j < std.length; j++){
+      if(j === k || doneK.has(j)) continue;
+      const r = compare(s, std[j], size, t);
+      if(!r.pos || !r.shape) continue;
+      const d = cost(j);
+      if(d < best){ best = d; wrote = j; }
+    }
+    /* 第 k 筆也對得上，但明顯更像另一筆（例如兩條很近的平行短橫、氵的兩點寫錯順序）也算順序不對；
+       筆順練習的第一筆還不知道學生的字寫多大、寫在哪裡，要更明顯（0.5 倍）才算 */
+    const first = !opt.fixed && !done.length, clearly = wrote >= 0 && best < (first ? .5 : .6) * cost(k) && cost(k) >= .04;
+    if(fit && want.dir === "ok") return clearly ? {ok: false, error: "順序不對", wrote} : {ok: true, error: null, wrote: -1};
+    /* 筆順練習的第一筆只有位置不對（字寫得小又偏）：先放過，除非明顯更像另一筆（2026-12-21 試算：
+       字寫滿格子三分之二以上時，第一筆照標準寫幾乎不會被冤枉，先寫第二筆約 97% 抓得到） */
+    if(first && want.shape && want.dir === "ok" && !clearly) return {ok: true, error: null, wrote: -1};
+    /* 錯在哪裡：第 k 筆位置、筆形對但倒著寫＝方向相反（先看這個，倒過來常常剛好像另一筆）；像另一筆＝順序不對 */
+    const error = fit && want.dir === "reverse" ? "方向相反" : wrote >= 0 ? "順序不對" : !want.shape ? "筆形不對" : "位置偏移";
+    return {ok: false, error, wrote: error === "順序不對" ? wrote : -1};
+  }
+
   /* ---------- 字形吻合（2026-12-18 試驗；說明見最上面 Handwriting.cover） ---------- */
   /* r：離標準筆畫多近算「蓋到」（字的大小的比例）；a：走向差幾度以內（橫的筆跡蓋不到豎的筆畫；點和很短的筆不看走向） */
   const COVER = {loose: {r: .12, a: 55}, mid: {r: .09, a: 45}, strict: {r: .06, a: 35}};
@@ -273,5 +331,5 @@ window.Handwriting = (() => {
     return {c, tol, pct: Math.round(100 * best.fill * (1 - best.extra)), correct: !missing.length && best.extra <= EXTRA_OK, per: best.per, missing, extra: best.extra};
   }
 
-  return {score, cover, hearts, TOL, TOL_NAME};
+  return {score, check, cover, hearts, TOL, TOL_NAME};
 })();

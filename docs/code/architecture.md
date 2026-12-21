@@ -44,7 +44,7 @@
 | `tools/prep/index.html` | lessons → parts → freq → common → prep |
 | `tools/practice/index.html` | lessons → bpmf → parts → parts-layers → parts-api → ruler → ruler-cell → common（一個檔案，程式寫在頁面裡；2026-11-12 雛形） |
 | `tools/literacy/say-check.html` | lessons → bpmf → common（電腦語音試聽頁，一個檔案，程式寫在頁面裡；2026-12-15。挑聲音的方法抄自 `play.js` 的 `pickVoice`、`speak`，改那邊要一起改；不存任何資料，見 `pronunciation.md`） |
-| `tools/literacy/write-check.html` | lessons → parts → parts-layers → parts-api → strokes-api → handwriting → common（線上書寫試寫頁，一個檔案，程式寫在頁面裡；2026-12-18，寫字第 3 版開工第 1 步。開網頁後才下載筆畫檔和書寫軌跡檔（`Strokes.load`、`Strokes.loadTrack`）；判斷全靠 `Handwriting.score`，頁面只管寫字、畫結果；不存任何資料，見 `writing-v3.md` 第 5 節） |
+| `tools/literacy/write-check.html` | lessons → parts → parts-layers → parts-api → strokes-api → handwriting → common → write-practice（線上書寫試寫頁，程式寫在頁面裡；描寫練習、筆順練習（寫一筆就檢查，2026-12-21）在 `write-practice.js`（`window.Practice`，用頁面的 `cur`、`log` 等名稱，按下去才呼叫）；2026-12-18，寫字第 3 版開工第 1 步。開網頁後才下載筆畫檔和書寫軌跡檔（`Strokes.load`、`Strokes.loadTrack`）；判斷全靠 `Handwriting.score`、`check`，頁面只管寫字、畫結果；不存任何資料，見 `writing-v3.md` 第 5、6 節） |
 
 - 每個 `<script src>`、`<link>` 後面都有 `?v=日期`，**所有頁面要一樣**；改了任何 js、css 就全部換成新的版本號，老師的瀏覽器才會抓新檔（自動檢查第 3 項）。
 - Excel 元件 `shared/vendor/xlsx-0.18.5.full.min.js` 不在上表：要匯出、匯入 Excel 時才由 `common.js` 的 `loadXlsx()` 載入。QR code 元件 `shared/vendor/qrcode-generator-1.4.4.js` 也一樣，按「產生 QR code」時才由 `tablet.js` 的 `loadQr()` 載入。老師專區 `teacher.js`、`pivot.js` 也是用到才載入（見上表）：**其他檔案不能在網頁一打開時就用這兩個檔的東西**，要用的共用小工具放 `data.js`。
