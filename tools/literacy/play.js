@@ -466,13 +466,16 @@ function loadPic(theme){
 const setBar = (sel, n, all) => { const p = all ? Math.round(n / all * 100) : 100; $(sel + " i").style.width = p + "%"; $(sel).setAttribute("aria-valuenow", p); };
 /* 電腦：按「開始」後先下載；都下載過就直接開始。等超過 3 秒的，讀完要再按一次「開始」
    （瀏覽器要「使用者剛點過」才肯唸題目，等太久就不算剛點過） */
-/* 線上書寫（寫字第 3 版練習版，2026-12-21）：按「開始」時才下載書寫判斷（shared/handwriting.js）、作答畫面（write-play.js，app.js 的 loadScript），
-   和教育部筆畫、書寫軌跡；看遮擋寫國字還要遮擋調整資料。載不到（沒網路）就回設定畫面，請老師再按一次 */
+/* 線上書寫（寫字第 3 版練習版，2026-12-21）：按「開始」時才下載書寫判斷（shared/handwriting.js）、作答畫面（write-play.js），
+   和教育部筆畫、書寫軌跡；看遮擋寫國字還要遮擋調整資料。載不到（沒網路）就回設定畫面，請老師再按一次。
+   平板一打開就要下載（tablet.js 的 tabletStart），那時 app.js 的 loadScript 還沒載入，所以這裡自己載；網址帶本檔的版本號（?v=…） */
+const WR_VER = document.currentScript ? (document.currentScript.src.match(/\?v=[^&#]*/) || [""])[0] : "";
+const wrScript = src => new Promise((res, rej) => { const el = document.createElement("script"); el.src = src + WR_VER; el.onload = () => res(); el.onerror = () => { el.remove(); rej(new Error(src)); }; document.head.appendChild(el); });
 let wrLoading = null;
 const wrReady = () => typeof WrPlay !== "undefined" && typeof Handwriting !== "undefined";
 const wrLoad = () => wrLoading = wrLoading || Promise.all([
-  typeof Handwriting === "undefined" ? loadScript("../../shared/handwriting.js") : null,
-  typeof WrPlay === "undefined" ? loadScript("write-play.js") : null,
+  typeof Handwriting === "undefined" ? wrScript("../../shared/handwriting.js") : null,
+  typeof WrPlay === "undefined" ? wrScript("write-play.js") : null,
   Strokes.load(15000), Strokes.loadTrack(15000),
   state.goal === "W4" && typeof MASK_FIX === "undefined" ? loadMaskFix() : null
 ]).then(() => { if(!wrReady()) throw new Error("write-play"); }).catch(e => { wrLoading = null; throw e; });

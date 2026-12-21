@@ -8,7 +8,8 @@
    為什麼：check.js 只看語法和資料，不會真的打開網頁。識字評量的檔案靠共用名稱互相呼叫，
      改掉一個名稱可能一打開就是白畫面，check.js 還是通過；這支在合併前就抓得到（docs/code/architecture-notes.md「共用名稱」）。
    注意：外部網站（Google 字型等）一律擋掉不連，結果才不會因為網路不穩忽好忽壞；不檢查作答流程，只檢查打得開。
-   另外呼叫 combo.js（識字評量各種設定組合真的作答一題）、analysis-check.js（老師專區的判讀和 9 位假學生的標準答案對答案，2026-12-15）。
+   另外呼叫 combo.js（識字評量各種設定組合真的作答一題）、analysis-check.js（老師專區的判讀和 9 位假學生的標準答案對答案，2026-12-15）、
+   write-online.js（線上書寫照軌跡寫字、存紀錄、改判、平板分包，2026-12-21）。
    ========================================================= */
 const http = require('http');
 const fs = require('fs');
@@ -98,6 +99,7 @@ async function visit(browser, base, url, after){
   report('shared/parts-api.js 部件入口（不用瀏覽器）', partsApiErrors());
   report('識字評量 組合測試（目標×練習／正式×模式×玩法×作答方式）', await require('./combo.js')(browser, base));
   report('老師專區 分析對答案（9 位假學生的標準答案）', await require('./analysis-check.js')(browser, base));
+  report('識字評量 線上書寫（自己寫、再寫一次、描寫、筆順、紀錄、改判、平板分包）', await require('./write-online.js')(browser, base));
 
   /* 首頁兩張卡片（2026-11-10）：識字評量只看得到識字的目標，寫字評量只看得到寫字的目標，標題跟著換 */
   for (const [url, want, title] of [['tools/literacy/index.html', 'R', '識字評量'], ['tools/literacy/index.html?area=write', 'W', '寫字評量']])
