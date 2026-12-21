@@ -44,6 +44,7 @@
 | `tools/prep/index.html` | lessons → parts → freq → common → prep |
 | `tools/practice/index.html` | lessons → bpmf → parts → parts-layers → parts-api → ruler → ruler-cell → common（一個檔案，程式寫在頁面裡；2026-11-12 雛形） |
 | `tools/literacy/say-check.html` | lessons → bpmf → common（電腦語音試聽頁，一個檔案，程式寫在頁面裡；2026-12-15。挑聲音的方法抄自 `play.js` 的 `pickVoice`、`speak`，改那邊要一起改；不存任何資料，見 `pronunciation.md`） |
+| `tools/literacy/write-check.html` | lessons → parts → parts-layers → parts-api → strokes-api → handwriting → common（線上書寫試寫頁，一個檔案，程式寫在頁面裡；2026-12-18，寫字第 3 版開工第 1 步。開網頁後才下載筆畫檔和書寫軌跡檔（`Strokes.load`、`Strokes.loadTrack`）；判斷全靠 `Handwriting.score`，頁面只管寫字、畫結果；不存任何資料，見 `writing-v3.md` 第 5 節） |
 
 - 每個 `<script src>`、`<link>` 後面都有 `?v=日期`，**所有頁面要一樣**；改了任何 js、css 就全部換成新的版本號，老師的瀏覽器才會抓新檔（自動檢查第 3 項）。
 - Excel 元件 `shared/vendor/xlsx-0.18.5.full.min.js` 不在上表：要匯出、匯入 Excel 時才由 `common.js` 的 `loadXlsx()` 載入。QR code 元件 `shared/vendor/qrcode-generator-1.4.4.js` 也一樣，按「產生 QR code」時才由 `tablet.js` 的 `loadQr()` 載入。老師專區 `teacher.js`、`pivot.js` 也是用到才載入（見上表）：**其他檔案不能在網頁一打開時就用這兩個檔的東西**，要用的共用小工具放 `data.js`。
@@ -65,6 +66,8 @@
 只有 `index.html` 一個檔案，**不寫任何資料**，2026-11-14 起首頁有入口；字從課本課次選（讀 `BOOKS`，用 `common.js` 的課本名稱、`bpmf.js` 的讀音、`char-info.js` 的筆劃數和部首），也可以自己改字；格子大小可選小（1.5 公分）、中（1.8）、大（2.2），一頁放幾個字（小 7、中 6、大 5）和獨立練習放幾格都自動算，多的字自動分頁（最多 60 個字）；欄和欄中間有一條橫的摺線（沿線往上摺，蓋住上面的字再寫獨立練習）。一個字一欄、欄由右到左：看（旁邊印注音，只給看、不用寫）、筆順示範（教育部筆順圖原樣縮放，放在 `shared/stroke/`，用 `make_stroke.py` 從教育部下載的 zip 複製，`check.js` 只放行這個資料夾的 png；沒有圖的字顯示「沒有筆順圖」）、描、褪除、獨立練習（部件示範 2026-11-12 維護者決定刪掉）；格子用共用的 `RulerCell`，部件分區用 `RulerCell.blocks`，字放的位置、大小和 `ruler.js` 量分線時一致（頁面裡的 `fit`）。部件褪除依教育部筆畫（`shared/strokes-api.js` 的 `Strokes`，2026-11-16 起），沒有筆畫資料的字才用字型沿線切，再不行就字變淡（`docs/design/practice-design.md` 第 4、7 節）。設計與討論結論見 `docs/plans/roadmap-plans.md`「寫字學習單」。
 
 `shared/stroke-parts.js`（約 5 MB，自動產生，`make_ruler.py` 一起產生）：`STROKE_DATA`（2026-12-07 起，字 → `s` 每一筆的 SVG 路徑、`r1`／`r2` 部件表第一、二層每塊是第幾畫、`g` 練習簿的分組；格式見 `parts-strokes.md` 第 6 節），網頁只透過 `Strokes.of`、`Strokes.part` 讀。網址的版本號不跟網頁的 `?v=`，用檔案內容的指紋（`strokes-api.js` 的 `DATA_V`，筆畫資料沒變就不重新下載；`bump.js` 自動更新、`check.js` 檢查，2026-12-11）。練習簿的部件褪除用，開網頁時不載、用到才載；識字評量的聽音補部件、聽音選部件也用（2026-11-21，`tools/literacy/data.js` 的 `strokeMaskOf`，只用標了 `l`＝部件分組和第一層對得上的字；`play.js` 的 `partSources` 找部件從哪個字切）。下載和畫法都透過 `strokes-api.js` 的 `Strokes`，不要各自寫；沒有這個字或載不到就用字型切的備案。
+
+`shared/stroke-track.js`（約 580 KB，自動產生，`docs/scripts/make_track.py`，2026-12-18）：`STROKE_TRACK`（字 → 每一筆的書寫軌跡 `"x y x y;x y …"`，座標 0～512，和 `stroke-parts.js` 一筆對一筆，產生時逐筆檢查外形一模一樣），網頁只透過 `Strokes.track` 讀；版本號 `TRACK_V` 和 `DATA_V` 一樣是內容指紋（`bump.js` 更新、`check.js` 檢查）。`shared/handwriting.js` 的 `Handwriting.score` 用它判斷線上書寫寫得對不對（規則見 `writing-v3.md`）；現在只有線上書寫試寫頁用。
 
 ## 6. 資料存在哪裡
 

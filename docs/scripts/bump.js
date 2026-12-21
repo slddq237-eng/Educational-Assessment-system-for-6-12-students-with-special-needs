@@ -43,7 +43,10 @@ console.log(`版本號：${now || '（沒有）'} → ${next}，改了 ${changed
 /* 筆畫檔的版本號（2026-12-11 加）：內容指紋＝SHA-1 的前 8 碼（先把 Windows 的換行統一，不同電腦算出來才一樣；check.js 用同一個算法檢查） */
 const crypto = require('crypto');
 const API = path.join(root, 'shared', 'strokes-api.js');
-const fp = crypto.createHash('sha1').update(fs.readFileSync(path.join(root, 'shared', 'stroke-parts.js'), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
-const api = fs.readFileSync(API, 'utf8'), api2 = api.replace(/const DATA_V = "[^"]*"/, `const DATA_V = "${fp}"`);
-if (api2 !== api) { fs.writeFileSync(API, api2); console.log(`筆畫檔版本號：換成 ${fp}（筆畫資料有變，老師的瀏覽器會重新下載一次）`); }
-else console.log(`筆畫檔版本號：${fp}（筆畫資料沒變，不用重新下載）`);
+/* 2026-12-18 加書寫軌跡檔 stroke-track.js（寫字線上書寫計分用），版本號 TRACK_V，做法一樣 */
+for (const [file, key, name] of [['stroke-parts.js', 'DATA_V', '筆畫檔'], ['stroke-track.js', 'TRACK_V', '書寫軌跡檔']]) {
+  const fp = crypto.createHash('sha1').update(fs.readFileSync(path.join(root, 'shared', file), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
+  const api = fs.readFileSync(API, 'utf8'), api2 = api.replace(new RegExp(`const ${key} = "[^"]*"`), `const ${key} = "${fp}"`);
+  if (api2 !== api) { fs.writeFileSync(API, api2); console.log(`${name}版本號：換成 ${fp}（資料有變，老師的瀏覽器會重新下載一次）`); }
+  else console.log(`${name}版本號：${fp}（資料沒變，不用重新下載）`);
+}
