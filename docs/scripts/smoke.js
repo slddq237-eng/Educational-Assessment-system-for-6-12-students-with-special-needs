@@ -210,6 +210,54 @@ async function visit(browser, base, url, after){
     if (miss.bad.length) errs.push(`少寫最外圍的一筆或一塊部件，判斷錯了 ${miss.bad.length} 次（試了 ${miss.n} 個字）：${miss.bad.slice(0, 5).join('、')}`);
   }));
 
+  /* 描寫練習、筆順練習（2026-12-21，writing-v3.md 第 6 節）：寫一筆就檢查。
+     畫面：筆順練習第一筆倒著寫要跳紅色 ✘、那一筆不算，0.8 秒後亮出正確的那一筆；照順序寫完要有結果和「寫錯的筆」；
+     描寫練習描對的筆要填成黑色。判斷：課本字每 20 個挑一個（縮小、移位寫），照順序寫不能被冤枉（容許 2%），
+     先寫下一筆要抓到九成、倒著寫要抓到九成五。不寫死哪些字 */
+  report('tools/literacy/write-check.html 描寫練習、筆順練習寫錯跳 ✘、照順序寫完', await visit(browser, base, 'tools/literacy/write-check.html', async (page, errs) => {
+    await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { timeout: 15000 })
+      .catch(() => errs.push('筆畫資料或書寫軌跡檔載不到（Strokes.load、Strokes.loadTrack）'));
+    if (errs.length) return;
+    await page.evaluate(() => {
+      window.__c = Object.keys(STROKE_TRACK).find(ch => Strokes.track(ch).length >= 3);
+      window.__W = (s, mv = p => p) => { const pad = document.querySelector('#pad'), R = pad.getBoundingClientRect();
+        const ev = (type, [x, y]) => pad.dispatchEvent(new PointerEvent(type, {pointerId: 2, pointerType: 'pen', isPrimary: true, bubbles: true, cancelable: true, button: 0,
+          clientX: R.left + mv([x, y])[0] / 512 * R.width, clientY: R.top + mv([x, y])[1] / 512 * R.height}));
+        ev('pointerdown', s[0]); s.slice(1).forEach(p => ev('pointermove', p)); ev('pointerup', s[s.length - 1]); };
+      window.__pick = (mode, c) => { document.querySelector(`input[name=mode][value=${mode}]`).click(); const own = document.querySelector('#own'); own.value = c; own.dispatchEvent(new Event('input')); };
+    });
+    const a = await page.evaluate(() => { const c = __c, t = Strokes.track(c), mv = ([x, y]) => [x * .8 + 40, y * .8 + 30];
+      __pick('order', c); __W(t[0].slice().reverse(), mv);
+      return { c, x: !!document.querySelector('#fx line'), err: (cur.errs[0][0] || {}).error, ink: document.querySelectorAll('#ink polyline').length }; });
+    if (!a.x || a.err !== '方向相反') errs.push(`筆順練習「${a.c}」第一筆倒著寫，應該跳紅色 ✘、判「方向相反」，結果 ✘ ${a.x ? '有' : '沒有'}、判「${a.err}」`);
+    await page.waitForTimeout(1000);
+    const b = await page.evaluate(() => { const c = __c, t = Strokes.track(c), mv = ([x, y]) => [x * .8 + 40, y * .8 + 30];
+      const after = { ink: document.querySelectorAll('#ink polyline').length, hint: !!document.querySelector('#hint path'), oops: !document.querySelector('#oopsP').hidden };
+      for (const s of t) __W(s, mv);
+      return { after, res: !document.querySelector('#result').hidden, tbl: document.querySelector('#tbl').innerText, n: t.length }; });
+    if (b.after.ink || !b.after.hint || !b.after.oops) errs.push(`筆順練習寫錯 0.8 秒後：那一筆要拿掉（還有 ${b.after.ink} 筆）、正確的那一筆要亮（${b.after.hint}）、老師改判按鈕要出現（${b.after.oops}）`);
+    if (!b.res || !/寫錯的筆\s*第 1 筆 1 次（方向相反）/.test(b.tbl) || !new RegExp(`一次就寫對\\s*${b.n - 1} 筆／共 ${b.n} 筆`).test(b.tbl))
+      errs.push(`筆順練習照順序寫完，結果應該有「一次就寫對 ${b.n - 1} 筆」和「第 1 筆 1 次（方向相反）」：${b.tbl.replace(/\n/g, ' ').slice(0, 100)}`);
+    const t = await page.evaluate(() => { const c = __c, s = Strokes.track(c); __pick('trace', c); for (const x of s) __W(x);
+      return { c, fill: document.querySelectorAll('#fill path').length, n: s.length, verdict: document.querySelector('#verdict').textContent, out: document.querySelector('#out').value }; });
+    if (t.fill !== t.n || !/每一筆都一次就寫對/.test(t.verdict)) errs.push(`描寫練習照著描「${t.c}」：描對的 ${t.n} 筆都要填成黑色（填了 ${t.fill} 筆）、結果要是全對（「${t.verdict}」）`);
+    if (!/（描寫練習，嚴）/.test(t.out) || !/（筆順練習，中）/.test(t.out)) errs.push('結果文字應該有描寫練習（自動嚴一級＝嚴）和筆順練習（中）各一行');
+    const e = await page.evaluate(() => {
+      const cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 20 === 0 && Strokes.track(c).length >= 2), mv = s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30]);
+      let n = 0, fa = 0, nx = 0, nxOk = 0, rv = 0, rvOk = 0; const bad = [];
+      for (const c of cs) { const std = Strokes.track(c).map(mv), done = [];
+        for (let k = 0; k < std.length; k++) {
+          if (k + 1 < std.length) { nx++; if (!Handwriting.check(c, k, std[k + 1], done, 'mid').ok) nxOk++; }
+          rv++; if (!Handwriting.check(c, k, std[k].slice().reverse(), done, 'mid').ok) rvOk++;
+          n++; if (!Handwriting.check(c, k, std[k], done, 'mid').ok) { fa++; bad.push(`${c}第${k + 1}筆`); }
+          done.push({k, pts: std[k]}); } }
+      return { cs: cs.length, n, fa, bad, nx: nxOk / nx, rv: rvOk / rv };
+    });
+    if (e.fa > e.n * .02) errs.push(`筆順練習照順序寫，${e.n} 筆裡被冤枉 ${e.fa} 筆（超過 2%）：${e.bad.slice(0, 5).join('、')}`);
+    if (e.nx < .9) errs.push(`筆順練習先寫下一筆，只抓到 ${Math.round(e.nx * 100)}%（要九成）`);
+    if (e.rv < .95) errs.push(`筆順練習倒著寫，只抓到 ${Math.round(e.rv * 100)}%（要九成五）`);
+  }));
+
   /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，
      老師看到「已匯入」馬上重新整理或關掉網頁，紀錄一筆都沒存到（records.js 的 saveRecords） */
   report('tools/literacy/index.html 匯入備份檔後馬上重新整理，紀錄都還在', await visit(browser, base, 'tools/literacy/index.html', async (page, errs) => {

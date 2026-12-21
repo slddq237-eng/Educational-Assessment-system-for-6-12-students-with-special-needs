@@ -15,6 +15,7 @@
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
+[hidden]{display:none!important}   /* 有 display 的元素（例如表格、按鈕列）設 hidden 也要藏起來 */
 body{margin:0 auto;max-width:1000px;padding:16px;background:#f7f6f2;color:#222;line-height:1.6;
   font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 h1{font-size:1.5rem;margin:.2em 0}
@@ -40,7 +41,12 @@ button:disabled{opacity:.45;cursor:default}
 #pad .grid line{stroke:#e8a49c;stroke-width:2;stroke-dasharray:10 8}
 #pad .ink polyline{fill:none;stroke:#222;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
 #pad .ghost path{fill:#ccc;opacity:.55}
-#pad .hint path{fill:#f39c12;opacity:.8}
+#pad .hint path{fill:#f39c12;opacity:.8}#pad .hint path.pre{opacity:.35}
+#pad .fill path{fill:#222}
+#pad .ink polyline.bad{stroke:#c0392b}
+#pad .fx line{stroke:#e53935;stroke-width:24;stroke-linecap:round}#pad .fx circle,#pad .hint circle{fill:#f39c12;stroke:#fff;stroke-width:5}
+#pad .fx g{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+#pad .fx g{transform-box:fill-box;transform-origin:center}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .side{flex:1 1 300px;min-width:0}
 .big{font-size:1.25rem}
@@ -74,6 +80,7 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <h1>線上書寫試寫頁</h1>
 <p class="note">寫字評量第 3 版（線上書寫）還在試做。這一頁讓老師選一個字、在平板上用手指或觸控筆寫，按「寫好了」看程式怎麼判斷。<b>不存任何東西</b>，關掉就沒了。</p>
 <p class="note">怎麼用：選課本和課次（或自己打字）→ 點一個字 → 在紅框裡寫 → 按「寫好了」→ 看程式的判斷，再按「老師判斷：寫對／沒寫對」。寫了幾個字之後，按最下面的「複製結果」貼給 Claude，用來調整判斷的寬鬆度。請不要寫學生姓名。</p>
+<p class="note">「練習方式」可以改成<b>描寫練習</b>（照著淡淡的字描）或<b>筆順練習</b>（空白格子）：每寫一筆就檢查，寫錯會跳紅色 ✘、那一筆不算，正確的那一筆會亮起來，重寫一次。</p>
 <p class="box" id="dev"></p>
 <p class="warn" id="loading">正在下載筆畫資料…</p>
 
@@ -89,6 +96,14 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
     <label><input type="radio" name="tol" value="loose"> 寬</label>
     <label><input type="radio" name="tol" value="mid" checked> 中（正式評量固定用中）</label>
     <label><input type="radio" name="tol" value="strict"> 嚴</label></p>
+  <!-- 練習方式（2026-12-21）：描寫練習、筆順練習是「寫一筆就檢查」，程式在 write-practice.js -->
+  <p class="tol" style="margin:8px 0 0"><b>練習方式</b>
+    <label><input type="radio" name="mode" value="free" checked> 自己寫（寫完再判斷）</label>
+    <label><input type="radio" name="mode" value="trace"> 描寫練習</label>
+    <label><input type="radio" name="mode" value="order"> 筆順練習</label>
+    <span id="hintOpt" hidden>　<b>提示</b> <label><input type="radio" name="phint" value="none" checked> 不提示</label>
+      <label><input type="radio" name="phint" value="next"> 亮下一筆</label></span></p>
+  <p class="note" id="modeNote" hidden></p>
 </div>
 
 <div class="work">
@@ -96,16 +111,19 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
     <svg id="pad" viewBox="0 0 512 512" aria-label="寫字的格子">
       <g class="grid"><line x1="256" y1="0" x2="256" y2="512"/><line x1="0" y1="256" x2="512" y2="256"/></g>
       <g class="ghost" id="ghost"></g>
+      <g class="fill" id="fill"></g>
       <g class="hint" id="hint"></g>
       <g class="ink" id="ink"></g>
+      <g class="fx" id="fx"></g>
     </svg>
     <div class="tools">
       <button class="go" id="done">寫好了</button>
       <button id="undo">復原一筆</button>
       <button id="clear">清除</button>
       <button id="next1">提示下一筆</button>
-      <label style="align-self:center"><input type="checkbox" id="trace" style="width:20px;height:20px;vertical-align:-4px"> 描寫範字</label>
+      <label style="align-self:center" id="traceLbl"><input type="checkbox" id="trace" style="width:20px;height:20px;vertical-align:-4px"> 描寫範字</label>
     </div>
+    <p hidden id="oopsP"><button id="oops">老師：剛剛那一筆其實是對的</button></p>
     <p class="note" id="status"></p>
   </div>
 
@@ -144,13 +162,15 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-18d"></script>
-<script src="../../shared/parts.js?v=2026-12-18d"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-18d"></script>
-<script src="../../shared/parts-api.js?v=2026-12-18d"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-18d"></script>
-<script src="../../shared/handwriting.js?v=2026-12-18d"></script>
-<script src="../../shared/common.js?v=2026-12-18d"></script>
+<script src="../../shared/lessons.js?v=2026-12-21"></script>
+<script src="../../shared/parts.js?v=2026-12-21"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-21"></script>
+<script src="../../shared/parts-api.js?v=2026-12-21"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-21"></script>
+<script src="../../shared/handwriting.js?v=2026-12-21"></script>
+<script src="../../shared/common.js?v=2026-12-21"></script>
+<!-- 描寫練習、筆順練習（write-practice.js 的 window.Practice）：用到下面頁面程式的名稱，按下去才呼叫 -->
+<script src="write-practice.js?v=2026-12-21"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -207,10 +227,17 @@ function choose(i){
   $("#ink").innerHTML = $("#hint").innerHTML = $("#ghost").innerHTML = "";
   $("#result").hidden = true;
   $("#tNote").value = "";
+  cur.mode = modeNow();
+  if(cur.mode !== "free") Practice.start();
+  else { $("#fill").innerHTML = $("#fx").innerHTML = ""; $("#oopsP").hidden = true; }
   setStatus();
 }
+const modeNow = () => document.querySelector("input[name=mode]:checked").value;
+document.querySelectorAll("input[name=mode], input[name=phint]").forEach(r => r.onchange = () => { Practice.modeUI(); if(at >= 0 && Strokes.trackReady()) choose(at); });
 function setStatus(){
   if(!cur){ $("#status").textContent = "先點上面的一個字。"; return; }
+  if(cur.mode !== "free"){ Practice.status(); return; }
+  $("#done").hidden = $("#traceLbl").hidden = false;
   const n = (Strokes.track(cur.c) || []).length;
   $("#status").textContent = `要寫的字：「${cur.c}」${n ? `（標準 ${n} 畫）` : "（沒有書寫軌跡）"}，已經寫了 ${cur.strokes.length} 筆。`;
   for(const id of ["done", "undo", "clear", "next1"]) $("#" + id).disabled = !cur || !!cur.res;
@@ -225,7 +252,7 @@ function pt(e){
 }
 const ptsAttr = pts => (pts.length === 1 ? [pts[0], [pts[0][0] + .5, pts[0][1] + .5]] : pts).map(p => p.join(",")).join(" ");
 pad.addEventListener("pointerdown", e => {
-  if(!cur || cur.res || live) return;
+  if(!cur || cur.res || live || cur.busy || cur.blocked) return;
   if(e.pointerType === "mouse" && e.button !== 0) return;
   if(e.pointerType === "touch" && cur.tools.has("pen")) return;
   e.preventDefault();
@@ -236,6 +263,7 @@ pad.addEventListener("pointerdown", e => {
   el.setAttribute("points", ptsAttr(live.pts));
   cur.tools.add(e.pointerType || "mouse");
   if(cur.firstAt === null) cur.firstAt = performance.now();
+  if(cur.mode !== "free") Practice.down();
 });
 pad.addEventListener("pointermove", e => {
   if(!live || e.pointerId !== live.id) return;
@@ -249,6 +277,7 @@ pad.addEventListener("pointermove", e => {
 });
 function endStroke(e){
   if(!live || e.pointerId !== live.id) return;
+  if(cur.mode !== "free"){ const l = live; live = null; Practice.stroke(l.pts, l.el); return; }
   cur.strokes.push(live.pts);
   live = null;
   $("#hint").innerHTML = "";
@@ -258,8 +287,8 @@ pad.addEventListener("pointerup", endStroke);
 pad.addEventListener("pointercancel", endStroke);
 pad.addEventListener("contextmenu", e => e.preventDefault());
 
-$("#undo").onclick = () => { if(!cur || !cur.strokes.length) return; cur.strokes.pop(); $("#ink").lastChild.remove(); setStatus(); };
-$("#clear").onclick = () => { if(!cur) return; cur.strokes = []; $("#ink").innerHTML = $("#hint").innerHTML = ""; setStatus(); };
+$("#undo").onclick = () => { if(cur && cur.mode !== "free"){ Practice.undo(); return; } if(!cur || !cur.strokes.length) return; cur.strokes.pop(); $("#ink").lastChild.remove(); setStatus(); };
+$("#clear").onclick = () => { if(cur && cur.mode !== "free"){ choose(at); return; } if(!cur) return; cur.strokes = []; $("#ink").innerHTML = $("#hint").innerHTML = ""; setStatus(); };
 /* 提示：描寫範字＝淡淡的標準字；提示下一筆＝照標準筆順，學生已經寫了幾筆就亮下一筆（橘色，寫下一筆時消失） */
 $("#trace").onchange = () => {
   const s = cur && Strokes.each(cur.c);
@@ -267,6 +296,7 @@ $("#trace").onchange = () => {
   $("#ghost").innerHTML = $("#trace").checked && s ? s.map(d => `<path d="${d}"/>`).join("") : "";
 };
 $("#next1").onclick = () => {
+  if(cur && cur.mode !== "free"){ Practice.hintNext(); return; }
   const s = cur && Strokes.each(cur.c);
   if(!s) return;
   const k = Math.min(cur.strokes.length, s.length - 1);
@@ -297,8 +327,10 @@ function partNames(c, ks){
 }
 const toolText = () => [...cur.tools].map(t => TOOL_NAME[t] || t).join("、") || "—";
 function showResult(){
+  if(cur.mode !== "free"){ Practice.show(); return; }
   const r = cur.res[tolNow()], c = cur.c, s = Strokes.each(c) || [];
   $("#result").hidden = false;
+  $(".judge").hidden = false;
   /* 學生看到的 */
   if(!r){
     $("#verdict").textContent = "這個字請老師看（沒有教育部書寫軌跡，程式不能判斷）";
@@ -318,6 +350,7 @@ function showResult(){
     return `<polyline class="${cls}" points="${ptsAttr(st.map(tf))}"/>`;
   }).join("");
   $("#legend").hidden = !r;
+  $("#legend").innerHTML = '<i style="background:#2e8b3d"></i>寫對<i style="background:#c0392b"></i>沒寫對<i style="background:#8e44ad"></i>多寫<i style="background:#f39c12"></i>少寫';
   $("#anim").disabled = !s.length;
   /* 老師看的 */
   const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
@@ -377,16 +410,18 @@ function inkText(strokes){
     return out.map(p => p.map(Math.round).join(" ")).join(" "); }).join(";");
 }
 function renderOut(){
-  const scored = log.filter(x => x.res[tolNow()]);
+  const scored = log.filter(x => x.mode === "free" && x.res[tolNow()]);
   const agree = t => scored.filter(x => x.res[t].correct === x.judged).length, agreeCov = t => scored.filter(x => x.cov[t].correct === x.judged).length;
   const pc = k => scored.length ? Math.round(100 * k / scored.length) : 0;
   const rate = f => ["loose", "mid", "strict"].map(t => `${Handwriting.TOL_NAME[t]} ${f(t)} 個（${pc(f(t))}%）`).join("、");
-  $("#tally").textContent = log.length
-    ? `老師判斷了 ${log.length} 個字（程式能判斷的 ${scored.length} 個）。和老師一樣——現在的判斷（每一筆配對）：${rate(agree)}；字形吻合（試驗）：${rate(agreeCov)}。目標是九成（writing-v3.md 3-1）。`
-    : "還沒有判斷過的字。";
+  const free = log.filter(x => x.mode === "free"), prac = log.filter(x => x.mode !== "free");
+  $("#tally").textContent = (free.length
+    ? `老師判斷了 ${free.length} 個字（程式能判斷的 ${scored.length} 個）。和老師一樣——現在的判斷（每一筆配對）：${rate(agree)}；字形吻合（試驗）：${rate(agreeCov)}。目標是九成（writing-v3.md 3-1）。`
+    : prac.length ? "" : "還沒有判斷過的字。") + (prac.length ? (free.length ? " " : "") + Practice.tally(prac) : "");
   const lines = [`線上書寫試寫結果（${new Date().toLocaleString("zh-TW")}）`, `裝置：${device}`,
-    `一致率（程式能判斷的 ${scored.length} 個字）：每一筆配對 寬 ${pc(agree("loose"))}%、中 ${pc(agree("mid"))}%、嚴 ${pc(agree("strict"))}%；字形吻合 寬 ${pc(agreeCov("loose"))}%、中 ${pc(agreeCov("mid"))}%、嚴 ${pc(agreeCov("strict"))}%`, ""];
+    ...(free.length ? [`一致率（程式能判斷的 ${scored.length} 個字）：每一筆配對 寬 ${pc(agree("loose"))}%、中 ${pc(agree("mid"))}%、嚴 ${pc(agree("strict"))}%；字形吻合 寬 ${pc(agreeCov("loose"))}%、中 ${pc(agreeCov("mid"))}%、嚴 ${pc(agreeCov("strict"))}%`] : []), ""];
   for(const x of log){
+    if(x.mode !== "free"){ lines.push(...Practice.lines(x, $("#withInk").checked)); continue; }
     const tools = [...x.tools].map(t => TOOL_NAME[t] || t).join("、") || "—";
     const prog = ["loose", "mid", "strict"].map(t => x.res[t] ? `${Handwriting.TOL_NAME[t]}${x.res[t].correct ? "對" : "錯"}${x.res[t].pct.total}%` : "").filter(Boolean).join(" ") || "程式不能判斷";
     const cov = ["loose", "mid", "strict"].map(t => x.cov[t] ? `${Handwriting.TOL_NAME[t]}${x.cov[t].correct ? "對" : "錯"}${x.cov[t].pct}%` : "").filter(Boolean).join(" ");
