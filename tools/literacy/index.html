@@ -1152,6 +1152,60 @@ table.rec th,table.rec td{border-bottom:1px solid var(--grid);padding:6px 8px;te
 body.writing .writing-only{display:block}
 body.writing section[aria-labelledby="hq"],body.writing section[aria-labelledby="h2"],body.writing #ppBox,
 body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #ppWarn,body.writing section[aria-labelledby="h6"]{display:none!important}
+/* 線上書寫（寫字第 3 版練習版，2026-12-21）：和識字一樣 4 步，要選學生、作答方式；沒有紙筆的出題設定，第 4 步換成書寫設定 */
+.wonline-only{display:none}
+body.wonline .wonline-only{display:block}
+body.writing.wonline section[aria-labelledby="h4"],body.writing.wonline section[aria-labelledby="h6"]{display:block!important}
+body.wonline .writing-only,body.wonline #wrRecent,body.wonline section[aria-labelledby="h7"],body.wonline section[aria-labelledby="h3"],body.wonline #themeSec{display:none!important}
+#wrHow .sub{margin-top:18px}.wrhow{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.wrhow .opt{flex:1 1 220px}
+/* 線上書寫作答（write-play.js）：左邊題目、中間寫字的格子（底下是字形尺或十字格，shared/ruler-cell.js）、右邊按鈕；手機直放時題目在上 */
+.wrq{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(12px,3vw,40px);align-items:stretch}
+.wrprompt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-width:0;text-align:center;align-self:center}
+.wrprompt .wword{font-size:clamp(48px,7vw,110px)}
+.wrmain{display:flex;gap:clamp(10px,2vw,24px);align-items:center;justify-content:center;height:100%;min-height:0}
+.wrpadbox{position:relative;height:min(100%,52vw,640px);aspect-ratio:1;flex:none}   /* 格子跟著作答區的高度（上方輪到誰、進度列以外的空間），不會超出畫面 */
+.wrpadbox .excell{position:absolute;inset:0;width:100%;height:100%;border:3px solid #c0392b;border-radius:6px}
+.wrpad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.wrpad .ink polyline{fill:none;stroke:#222;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+.wrpad .ink polyline.bad{stroke:#c0392b}
+.wrpad .ghost path{fill:#bbb;opacity:.55}
+.wrpad .fill path{fill:#222}
+.wrpad .hint path{fill:#f39c12;opacity:.8}.wrpad .hint path.pre{opacity:.35}
+.wrpad .fx line{stroke:#e53935;stroke-width:24;stroke-linecap:round}.wrpad .fx circle,.wrpad .hint circle{fill:#f39c12;stroke:#fff;stroke-width:5}
+.wrpad .fx g{animation:wrpop .25s ease-out;transform-box:fill-box;transform-origin:center}@keyframes wrpop{from{transform:scale(.3)}to{transform:scale(1)}}
+.wrside{display:flex;flex-direction:column;gap:10px;width:10em}
+.wrtools{display:flex;flex-direction:column;gap:10px}
+.wrtools button{font-size:1.15rem;min-height:56px;padding:8px 14px}
+.wrtools button.on{background:#fff3d6;border-color:#e0a530}
+.wrstatus{margin:0;font-size:1.05rem;color:var(--muted,#5b6b65)}
+.wrres{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.wrverdict{font-size:clamp(26px,3.4vw,44px);font-weight:700;margin:0}.wrverdict.ok{color:var(--green,#2c7a69)}.wrverdict.no{color:#b5462f}
+.wrhearts{display:flex;gap:6px}.wrhearts svg{width:clamp(30px,4vw,48px);height:clamp(30px,4vw,48px)}
+.wrhearts .on{fill:#e8457a}.wrhearts .off{fill:none;stroke:#bbb;stroke-width:1.6}
+.wrcmp{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.wrcmp figure{margin:0}.wrcmp figcaption{font-size:1rem;color:var(--muted,#5b6b65)}
+.wrcmp svg,.wrstdch{display:block;width:min(36vh,30vw,300px);height:min(36vh,30vw,300px);background:#fff;border:2px solid #ccc;border-radius:8px;box-sizing:border-box}
+.wrstdch{display:grid;place-items:center;font-family:var(--kai);font-size:min(28vh,23vw,230px);line-height:1}
+.wrcmp .std path{fill:#333}.wrcmp .std path.bad{fill:#c0392b}.wrcmp .std path.miss{fill:#f39c12}.wrcmp .std path.hide{opacity:0}.wrcmp .std path.now{fill:#2d6cdf}
+.wrcmp .mine path{fill:#ddd}.wrcmp .mine polyline{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.wrcmp .mine .ok{stroke:#2e8b3d}.wrcmp .mine .bad{stroke:#c0392b}.wrcmp .mine .extra{stroke:#8e44ad}
+/* 作答紀錄的看筆跡、改判（records.js 的 renderWrDetail） */
+.wrdet{margin-top:10px;border-top:2px solid var(--grid,#ddd);padding-top:8px}.wrdet h3{margin:0 0 6px;font-size:1.1rem}
+.wrdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:8px}
+.wrdi{margin:0;text-align:left}.wrdi svg{display:block;width:100%;aspect-ratio:1;background:#fff;border:1px solid #ccc;border-radius:6px}
+.wrdi path{fill:#e3e3e3}.wrdi text{fill:#e3e3e3;font-family:var(--kai);font-size:400px}
+.wrdi polyline{fill:none;stroke:#222;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.wrdi figcaption{font-size:.92rem;line-height:1.5;margin-top:4px}.wrdi .group{display:flex;gap:6px;margin-top:4px}
+.wrlegend{font-size:.95rem;margin:0}.wrlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+.wrres .go{font-size:1.3rem;min-width:8em}
+:where([data-layout="stack"]) .wrq{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start}
+:where([data-layout="stack"]) .wrprompt{flex-direction:row}:where([data-layout="stack"]) .wrprompt .wword{font-size:clamp(36px,10vw,64px)}
+:where([data-layout="stack"]) .wrmain{flex-direction:column;height:auto;gap:8px}
+:where([data-layout="stack"]) .wrpadbox{height:auto;width:min(94vw,calc(100vh - 400px));width:min(94vw,calc(100dvh - 400px))}
+:where([data-layout="stack"]) .wrside{width:auto;gap:4px}:where([data-layout="stack"]) .wrtools{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px}
+:where([data-layout="stack"]) .wrtools button{font-size:1rem;min-height:44px;padding:4px 12px}:where([data-layout="stack"]) .wrstatus{font-size:.95rem;text-align:center}
+:where([data-layout="stack"]) .wrcmp svg,:where([data-layout="stack"]) .wrstdch{width:min(44vw,260px);height:min(44vw,260px)}
 .wrsum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 10px}
 .wrsum dt{color:var(--muted,#5b6b65);font-weight:700}.wrsum dd{margin:0}
 .wrchk{display:flex;gap:10px;align-items:center;font-size:1.05rem;margin:4px 0 10px;cursor:pointer}
@@ -1410,6 +1464,7 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
         <h2 id="h1">今天要評量哪一個目標？</h2>
         <div id="goals"></div>
         <div id="wrRecent" hidden></div>   <!-- 寫字評量：最近的題目（writing.js 的 renderWrRecent，2026-11-10） -->
+        <div id="wrHow"></div>   <!-- 寫字評量：紙筆或線上書寫（writing.js 的 renderWrOnline，2026-12-21） -->
       </section>
 
       <!-- 快速開始：三張卡片，選了就自動套用設定 -->
@@ -1487,6 +1542,13 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
         <h2 id="h3">提示與答錯後的處理</h2>
         <p class="hint" id="h3hint"></p>
         <div id="hintArea"></div>
+      </section>
+
+      <!-- 線上書寫的第 4 步：書寫設定（writing.js 的 renderWrOnline，2026-12-21） -->
+      <section class="panel wonline-only" aria-labelledby="hwo">
+        <h2 id="hwo">書寫設定</h2>
+        <p class="hint">學生在格子裡寫，按「寫好了」程式判斷，看標準字和愛心。每一題都會存下來，老師可以在作答紀錄裡改判。</p>
+        <div id="wrOnSet"></div>
       </section>
 
       <section class="panel" aria-labelledby="h8" id="themeSec">
@@ -1810,6 +1872,7 @@ body.writing section[aria-labelledby="h4"],body.writing #taught,body.writing #pp
     <header><h2 id="recTitle">作答紀錄</h2><button class="ghost" data-close>關閉</button></header>
     <p class="hint" style="margin:0" id="recInfo"></p>
     <div class="tablewrap"><table class="rec" id="recTable"></table></div>
+    <div id="recWr"></div>   <!-- 線上書寫：看筆跡、老師改判（records.js 的 renderWrDetail，2026-12-21） -->
     <p class="note" id="recMsg" role="status"></p>
     <div class="importask" id="importAsk" hidden></div>
     <!-- 兩種檔案分開標示用途：備份檔給程式讀（換電腦、還原），Excel 給人看（做報告） -->

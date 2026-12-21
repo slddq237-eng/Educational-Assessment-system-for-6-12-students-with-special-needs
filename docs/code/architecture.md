@@ -67,7 +67,7 @@
 
 `shared/stroke-parts.js`（約 5 MB，自動產生，`make_ruler.py` 一起產生）：`STROKE_DATA`（2026-12-07 起，字 → `s` 每一筆的 SVG 路徑、`r1`／`r2` 部件表第一、二層每塊是第幾畫、`g` 練習簿的分組；格式見 `parts-strokes.md` 第 6 節），網頁只透過 `Strokes.of`、`Strokes.part` 讀。網址的版本號不跟網頁的 `?v=`，用檔案內容的指紋（`strokes-api.js` 的 `DATA_V`，筆畫資料沒變就不重新下載；`bump.js` 自動更新、`check.js` 檢查，2026-12-11）。練習簿的部件褪除用，開網頁時不載、用到才載；識字評量的聽音補部件、聽音選部件也用（2026-11-21，`tools/literacy/data.js` 的 `strokeMaskOf`，只用標了 `l`＝部件分組和第一層對得上的字；`play.js` 的 `partSources` 找部件從哪個字切）。下載和畫法都透過 `strokes-api.js` 的 `Strokes`，不要各自寫；沒有這個字或載不到就用字型切的備案。
 
-`shared/stroke-track.js`（約 580 KB，自動產生，`docs/scripts/make_track.py`，2026-12-18）：`STROKE_TRACK`（字 → 每一筆的書寫軌跡 `"x y x y;x y …"`，座標 0～512，和 `stroke-parts.js` 一筆對一筆，產生時逐筆檢查外形一模一樣），網頁只透過 `Strokes.track` 讀；版本號 `TRACK_V` 和 `DATA_V` 一樣是內容指紋（`bump.js` 更新、`check.js` 檢查）。`shared/handwriting.js` 的 `Handwriting.score` 用它判斷線上書寫寫得對不對（規則見 `writing-v3.md`）；現在只有線上書寫試寫頁用。
+`shared/stroke-track.js`（約 580 KB，自動產生，`docs/scripts/make_track.py`，2026-12-18）：`STROKE_TRACK`（字 → 每一筆的書寫軌跡 `"x y x y;x y …"`，座標 0～512，和 `stroke-parts.js` 一筆對一筆，產生時逐筆檢查外形一模一樣），網頁只透過 `Strokes.track` 讀；版本號 `TRACK_V` 和 `DATA_V` 一樣是內容指紋（`bump.js` 更新、`check.js` 檢查）。`shared/handwriting.js` 的 `Handwriting.score` 用它判斷線上書寫寫得對不對（規則見 `writing-v3.md`；試寫頁、`write-play.js` 用）。
 
 ## 6. 資料存在哪裡
 

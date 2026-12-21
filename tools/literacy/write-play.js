@@ -1,0 +1,367 @@
+/* =========================================================
+   識字評量的線上書寫作答 window.WrPlay（寫字第 3 版練習版第 1 步，2026-12-21；docs/plans/writing-v3.md 第 7 節）
+   設定第 1 步選了「線上書寫」（data.js 的 isWrOnline），按「開始」時才和 shared/handwriting.js 一起下載（play.js 的 wrLoad）。
+   play.js 的 newItem 看到 G.wr 就交給 WrPlay.item：左邊是題目（同紙筆的 writing.js：看注音、聽音、看部件、看遮擋），
+   中間是寫字的格子（字形尺：格子依字的結構分區上淡色，同考卷的 shared/ruler-cell.js；沒開或這個字沒有分區就畫十字格），旁邊是按鈕。
+   三種練習方式（設定第 4 步，state.wr.mode；8-1）：
+     自己寫（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
+       寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：描寫範字、提示下一筆（7-3）。
+       沒有教育部書寫軌跡的字：程式不能判斷，寫完顯示「請老師看」，紀錄的程式判斷空白（records.md）。
+     描寫練習（trace）、筆順練習（order）：寫一筆就檢查，規則同試寫頁的 write-practice.js（writing-v3.md 第 6 節）：
+       寫錯跳紅色 ✘、那一筆不算、正確的那一筆亮起來；同一筆錯 3 次以後一直亮著；全部寫完看愛心（一次就寫對的筆數）。
+       沒有書寫軌跡的字不能一筆一筆檢查，這一題改成自己寫（紀錄的「書寫練習方式」記自己寫）。
+   一題做完交給 play.js 的 endItem 存紀錄，多出來的欄位由 WrPlay.rec 給（docs/design/records.md「寫字紀錄」）。
+   用到 play.js、writing.js 的名稱：G、lapTime、drawBar、endItem、speak、promptOf、speakerSvg、speakerStyle、sfx、
+   partTiles、tileHtml、wrZhuyinHtml、wrMaskZy、wrPickMi，都是出題時才呼叫。
+   ========================================================= */
+window.WrPlay = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const TOL_UP = {loose: "mid", mid: "strict", strict: "strict"};   /* 描寫自動嚴一級（6-2） */
+  const STUCK = 3;   /* 同一筆錯幾次以後一直亮著（5-3） */
+  const INK_N = 12;  /* 紀錄的筆跡每一筆取幾個點（records.md「筆跡」：一題約 1 千字） */
+  const HEART = "M12 21s-7-4.6-9.5-9C.8 8.6 2.6 4.5 6.4 4.5c2.1 0 3.4 1.2 5.6 3.4 2.2-2.2 3.5-3.4 5.6-3.4 3.8 0 5.6 4.1 3.9 7.5C19 16.4 12 21 12 21z";
+  const INTRO = {W1: "看注音，在格子裡寫出國字。", W2: "聽聽看，在格子裡寫出這個字。", W3: "看拆開的部件，在格子裡寫出組成的字。", W4: "看被遮住一部分的字，在格子裡寫出完整的字。"};
+  const MODE_HOW = {
+    free: "寫好了按「寫好了」，看看標準字和愛心。",
+    trace: "照著淡淡的字，一筆一筆照筆順描；描錯會跳紅色 ✘，再描一次。",
+    order: "一筆一筆照筆順寫；寫錯會跳紅色 ✘，正確的那一筆會亮起來，再寫一次。"
+  };
+  const intro = () => (INTRO[G.goal] || "") + MODE_HOW[G.wr.mode];
+  const sec = ms => Math.round(ms / 100) / 10;
+  const ptsAttr = pts => (pts.length === 1 ? [pts[0], [pts[0][0] + .5, pts[0][1] + .5]] : pts).map(p => p.join(",")).join(" ");
+  const hearts = n => `<div class="wrhearts" role="img" aria-label="${n} 顆愛心">${Array.from({length: 5}, (_, i) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="${i < n ? "on" : "off"}" d="${HEART}"/></svg>`).join("")}</div>`;
+  let cur = null, live = null, anim = 0, animT = 0;
+  const std = () => Strokes.each(cur.c) || [];
+  const tracks = () => Strokes.track(cur.c) || [];
+  const $p = s => document.querySelector("#pBody " + s);
+
+  /* ---------- 出一題 ---------- */
+  function item(it){
+    lapTime(it.kid);
+    const b = splitKey(it.k)[0], w = G.wr;
+    Object.assign(it, {b, w: it.w ?? wordOf(it.c, b)});
+    if(G.goal === "W4" && it.mi === undefined) it.mi = wrPickMi(it.c);
+    if(G.goal === "W3" && !it.tiles) it.tiles = shuffle(partTiles(it.c, G.useStrokes)).map(tileHtml).join("");
+    const now = performance.now();
+    cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {trace: false, next: 0},
+      res: null, k: 0, acc: [], errs: [], alarms: [], busy: false, lastBad: null};
+    if(cur.mode !== "free" && !tracks().length) cur.mode = "free";   /* 沒有書寫軌跡：這一題改成自己寫 */
+    cur.tol = cur.mode === "trace" ? TOL_UP[w.tol] : w.tol;
+    cur.pre = cur.mode !== "free" && !!w.pre;
+    cur.ruler = w.hints.includes("ruler") && cur.mode !== "trace" && !!(typeof RulerCell !== "undefined" && RulerCell.blocks(cur.c, true));
+    G.cur = {it, b, opts: [], wrong: 0, firstPick: null, firstSec: null, shown: [], hintPos: 0, teacher: 0, reads: new Set(), t0: now, tShown: now, done: false, wr: cur};
+    drawBar(it);
+    $("#pBody").innerHTML = `<div class="wrq">${promptHtml(it)}<div class="wrmain">${padHtml()}${toolsHtml()}</div></div>`;
+    bindPad(); bindTools();
+    if(cur.mode !== "free") startStrokes();
+    status();
+    if(G.goal === "W2") speak(promptOf(it));   /* 聽音寫字一出題就唸 */
+  }
+  /* 題目（同紙筆 writing.js 的 wrShow）；看注音、聽音有喇叭（看部件、看遮擋唸出來就是答案，不放） */
+  function promptHtml(it){
+    const g = G.goal;
+    const body = g === "W1" ? `<div class="wword zy">${wrZhuyinHtml(it)}</div>`
+      : g === "W3" ? `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>`
+      : g === "W4" ? `<div class="wmaskq">${wrMaskZy(it, G.useStrokes, "big")}</div>` : "";
+    const spk = g === "W1" || g === "W2" ? `<button class="speaker"${speakerStyle()} id="wpSpk" aria-label="${g === "W2" ? "再聽一次" : "唸題目"}">${speakerSvg()}</button>` : "";
+    return `<div class="wrprompt">${body}${spk}</div>`;
+  }
+  function padHtml(){
+    return `<div class="wrpadbox">${typeof RulerCell !== "undefined" ? RulerCell.html(cur.c, {ruler: cur.ruler}) : ""}
+      <svg class="wrpad" id="wpPad" viewBox="0 0 512 512" aria-label="寫字的格子">
+        <g class="ghost" id="wpGhost"></g><g class="fill" id="wpFill"></g><g class="hint" id="wpHint"></g><g class="ink" id="wpInk"></g><g class="fx" id="wpFx"></g>
+      </svg></div>`;
+  }
+  function toolsHtml(){
+    const h = G.wr.hints, free = cur.mode === "free";
+    return `<div class="wrside"><div class="wrtools">
+      ${free ? `<button class="go" id="wpDone">寫好了</button>` : ""}
+      <button class="ghost" id="wpUndo">擦掉一筆</button>
+      ${free ? `<button class="ghost" id="wpClear">全部擦掉</button>` : ""}
+      ${free && h.includes("trace") && std().length ? `<button class="ghost" id="wpTrace" aria-pressed="false">描寫範字</button>` : ""}
+      ${h.includes("next") && (free ? std().length : tracks().length) ? `<button class="ghost" id="wpNext">提示下一筆</button>` : ""}
+    </div><p class="wrstatus" id="wpStatus" aria-live="polite"></p></div>`;
+  }
+  function status(msg){
+    const el = $p("#wpStatus"); if(!el) return;
+    if(msg) return void (el.textContent = msg);
+    const n = tracks().length;
+    el.textContent = cur.mode === "free"
+      ? (G.wr.mode !== "free" ? "這個字沒有筆順資料，自己寫，寫好了按「寫好了」。" : cur.tries.length ? `再寫一次（第 ${cur.tries.length + 1} 次）。寫好了按「寫好了」。` : "寫好了按「寫好了」。")
+      : cur.busy ? "這一筆不對，再寫一次。" : `寫第 ${cur.k + 1} 筆（共 ${n} 筆）${cur.errs[cur.k] && cur.errs[cur.k].length >= STUCK ? "，照著亮的地方寫" : ""}。`;
+  }
+
+  /* ---------- 寫字：只認第一隻手指（或筆），用過觸控筆以後不收手指（手掌）；同試寫頁 write-check.html ---------- */
+  function bindPad(){
+    const pad = $p("#wpPad");
+    const pt = e => { const r = pad.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 5120) / 10, Math.round((e.clientY - r.top) / r.height * 5120) / 10]; };
+    pad.addEventListener("pointerdown", e => {
+      if(!cur || cur.res || live || cur.busy || G.cur.done) return;
+      if(e.pointerType === "mouse" && e.button !== 0) return;
+      if(e.pointerType === "touch" && cur.tools.has("pen")) return;
+      e.preventDefault();
+      try { pad.setPointerCapture(e.pointerId); } catch(err){}
+      const el = document.createElementNS(NS, "polyline");
+      $p("#wpInk").appendChild(el);
+      live = {id: e.pointerId, pts: [pt(e)], el};
+      el.setAttribute("points", ptsAttr(live.pts));
+      cur.tools.add(e.pointerType || "mouse");
+      if(cur.firstAt === null) cur.firstAt = performance.now();
+      if(cur.mode !== "free"){ cur.lastBad = null; showPre(); }
+      else $p("#wpHint").innerHTML = "";   /* 提示下一筆：開始寫就收起來 */
+    });
+    pad.addEventListener("pointermove", e => {
+      if(!live || e.pointerId !== live.id) return;
+      e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];   /* 畫面更新之間的每一個點（寫得快時才不會變成折線） */
+      for(const ev of evs.length ? evs : [e]){
+        const p = pt(ev), q = live.pts[live.pts.length - 1];
+        if(Math.hypot(p[0] - q[0], p[1] - q[1]) >= 1.5) live.pts.push(p);
+      }
+      live.el.setAttribute("points", ptsAttr(live.pts));
+    });
+    const end = e => {
+      if(!live || e.pointerId !== live.id) return;
+      const l = live; live = null;
+      /* 只點一下（筆跡不到格子的 1.5%）多半是不小心碰到，不算一筆 */
+      if(l.pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - l.pts[i][0], q[1] - l.pts[i][1]), 0) < 8){ l.el.remove(); if(cur.mode !== "free") showPre(); return; }
+      if(cur.mode !== "free") return stroke(l.pts, l.el);
+      cur.strokes.push(l.pts);
+    };
+    pad.addEventListener("pointerup", end);
+    pad.addEventListener("pointercancel", end);
+    pad.addEventListener("contextmenu", e => e.preventDefault());
+  }
+  function bindTools(){
+    const on = (id, f) => { const b = $p("#" + id); if(b) b.onclick = f; };
+    on("wpSpk", () => speak(promptOf(cur.it)));
+    on("wpDone", done);
+    on("wpUndo", undo);
+    on("wpClear", () => { if(cur.res || live) return; cur.strokes = []; $p("#wpInk").innerHTML = $p("#wpHint").innerHTML = ""; });
+    on("wpTrace", () => {   /* 描寫範字：淡淡的標準字（再按一次收起來） */
+      const b = $p("#wpTrace"), show = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", show); b.classList.toggle("on", show);
+      if(show) cur.used.trace = true;
+      $p("#wpGhost").innerHTML = show ? std().map(d => `<path d="${d}"/>`).join("") : "";
+    });
+    on("wpNext", hintNext);
+  }
+  function undo(){
+    if(cur.res || live || cur.busy) return;
+    if(cur.mode === "free"){ if(!cur.strokes.length) return; cur.strokes.pop(); $p("#wpInk").lastChild && $p("#wpInk").lastChild.remove(); return; }
+    if(!cur.acc.length) return;
+    const last = cur.acc.pop();
+    cur.k = last.k;
+    const g = cur.mode === "trace" ? $p("#wpFill") : $p("#wpInk");
+    if(g.lastChild) g.lastChild.remove();
+    showPre(); status();
+  }
+  /* 提示下一筆：自己寫照標準字，學生已經寫了幾筆就亮下一筆（橘色，開始寫就收起來）；描寫、筆順練習亮下一筆並走一次筆順 */
+  function hintNext(){
+    if(cur.res || cur.busy) return;
+    cur.used.next++;
+    if(cur.mode !== "free") return showHint();
+    const s = std(); if(!s.length) return;
+    $p("#wpHint").innerHTML = `<path d="${s[Math.min(cur.strokes.length, s.length - 1)]}"/>`;
+  }
+
+  /* ---------- 自己寫：按「寫好了」判斷 ---------- */
+  function done(){
+    if(cur.res || live || G.cur.done) return;
+    if(!cur.strokes.length) return status("還沒有寫喔，寫好了再按「寫好了」。");
+    const now = performance.now(), gc = G.cur;
+    const r = tracks().length ? Handwriting.score(cur.c, cur.strokes, cur.tol) : null;
+    const t = {strokes: cur.strokes, res: r, firstAt: cur.firstAt, doneAt: now};
+    cur.tries.push(t);
+    if(gc.firstSec === null) gc.firstSec = sec(now - gc.tShown);
+    const ok = !r || r.correct;   /* 程式不能判斷：請老師看，這一題就結束 */
+    if(r && !r.correct) gc.wrong++;
+    const more = !ok && cur.tries.length <= G.wr.retry;
+    cur.res = t;
+    if(r) (r.correct ? sfx.right : sfx.wrong)();
+    showResult(t, more, () => {
+      if(more){ cur.res = null; cur.strokes = []; cur.firstAt = null; reset(); return; }
+      endItem(ok, ok ? sec(now - gc.tShown) : null, gc.wrong > 0);
+    });
+  }
+  /* 再寫一次：格子清空，題目留著 */
+  function reset(){
+    const it = cur.it;
+    $("#pBody").innerHTML = `<div class="wrq">${promptHtml(it)}<div class="wrmain">${padHtml()}${toolsHtml()}</div></div>`;
+    bindPad(); bindTools(); status();
+  }
+  /* 結果：學生看到對錯、愛心、標準字（沒寫對的筆紅色、少寫的筆橘色）和自己寫的（對齊到標準字，錯的筆紅色、多寫紫色） */
+  function showResult(t, more, next){
+    const r = t.res, s = std(), c = cur.c, ok = r && r.correct;
+    const bad = new Set(r ? r.per.filter(p => p.j >= 0 && !p.ok).map(p => p.j) : []), miss = new Set(r ? r.missing : []);
+    const T = r && r.T, tf = p => T ? [T.ax * p[0] + T.bx, T.ay * p[1] + T.by] : p;
+    const mine = s.map(d => `<path d="${d}"/>`).join("") + t.strokes.map((st, i) => {
+      const p = r && r.per[i], cls = !r ? "ok" : p.j < 0 ? "extra" : p.ok ? "ok" : "bad";
+      return `<polyline class="${cls}" points="${ptsAttr(st.map(tf))}"/>`;
+    }).join("");
+    const verdict = !r ? "寫好了！請老師看看" : ok ? "寫對了！" : more ? "看看標準字，再寫一次" : "看看標準字，記住它的樣子";
+    const legend = !r || ok ? "" : `<p class="wrlegend"><i style="background:#c0392b"></i>沒寫對${miss.size ? '<i style="background:#f39c12"></i>少寫' : ""}${t.strokes.some((_, i) => r.per[i].j < 0) ? '<i style="background:#8e44ad"></i>多寫' : ""}</p>`;
+    result(`<p class="wrverdict ${ok ? "ok" : r ? "no" : ""}">${verdict}</p>${r ? hearts(r.hearts) : ""}
+      <div class="wrcmp">${stdFig(s, j => ok ? "" : miss.has(j) ? "miss" : bad.has(j) ? "bad" : "")}
+        <figure><svg class="mine" viewBox="0 0 512 512">${mine}</svg><figcaption>你寫的</figcaption></figure></div>${legend}`,
+      more ? "再寫一次" : "下一題", next);
+  }
+  const stdFig = (s, cls) => `<figure>${s.length ? `<svg class="std" viewBox="0 0 512 512">${s.map((d, j) => `<path d="${d}" class="${cls(j)}"/>`).join("")}</svg>` : `<span class="wrstdch">${esc(cur.c)}</span>`}<figcaption>標準字${s.length ? ` <button class="linkbtn" id="wpAnim">看筆順</button>` : ""}</figcaption></figure>`;
+  function result(html, label, next){
+    cancelAnimationFrame(anim);
+    const main = $p(".wrmain");
+    main.innerHTML = `<div class="wrres">${html}<button class="go" id="wpGo">${label}</button></div>`;
+    const go = $p("#wpGo");
+    go.onclick = () => { go.disabled = true; clearInterval(animT); next(); };
+    go.focus();
+    const a = $p("#wpAnim"); if(a) a.onclick = playOrder;
+  }
+  /* 看筆順：標準字一筆一筆出現（藍色是正在寫的那一筆） */
+  function playOrder(){
+    const ps = [...document.querySelectorAll("#pBody .wrres svg.std path")];
+    clearInterval(animT);
+    ps.forEach(p => p.classList.add("hide"));
+    let k = 0;
+    animT = setInterval(() => {
+      if(k > 0) ps[k - 1].classList.remove("now");
+      if(k >= ps.length) return clearInterval(animT);
+      ps[k].classList.remove("hide"); ps[k].classList.add("now"); k++;
+    }, 600);
+  }
+
+  /* ---------- 描寫練習、筆順練習：寫一筆就檢查（同試寫頁 write-practice.js） ---------- */
+  function startStrokes(){
+    cur.errs = tracks().map(() => []);
+    $p("#wpGhost").innerHTML = cur.mode === "trace" ? std().map(d => `<path d="${d}"/>`).join("") : "";
+    showPre();
+  }
+  /* 第 k 筆的提示畫在哪裡：筆順練習照前面寫對的筆，提示跟著學生的字（Handwriting.frame，2026-12-21） */
+  function place(k, cls = ""){
+    const d = std()[k], tr = tracks()[k], T = cur.mode === "order" && Handwriting.frame(cur.c, k, cur.acc);
+    const path = `<path${cls ? ` class="${cls}"` : ""} d="${d}"/>`;
+    if(!T) return {path, tr};
+    const m = [1 / T.ax, 0, 0, 1 / T.ay, -T.bx / T.ax, -T.by / T.ay].map(v => +v.toFixed(4)).join(" ");
+    return {path: `<g transform="matrix(${m})">${path}</g>`, tr: tr.map(([x, y]) => [(x - T.bx) / T.ax, (y - T.by) / T.ay])};
+  }
+  /* 寫之前要亮什麼：錯 3 次以上的那一筆一直亮著（加起筆點）；老師開了「亮下一筆」就淡淡亮出下一筆 */
+  function showPre(){
+    cancelAnimationFrame(anim);
+    const h = $p("#wpHint"); if(!h) return;
+    h.innerHTML = "";
+    if(cur.k >= std().length || !cur.errs[cur.k]) return;
+    if(cur.errs[cur.k].length >= STUCK){ const p = place(cur.k); h.innerHTML = `${p.path}<circle r="14" cx="${p.tr[0][0]}" cy="${p.tr[0][1]}"/>`; }
+    else if(cur.pre) h.innerHTML = place(cur.k, "pre").path;
+  }
+  /* 提示那一筆：亮成橘色，小圓點從起筆沿著筆畫走一次，再回到起筆停著 */
+  function showHint(){
+    const k = cur.k;
+    if(!tracks()[k] || !std()[k]) return;
+    const p = place(k), tr = p.tr;
+    $p("#wpHint").innerHTML = `${p.path}<circle r="14" cx="${tr[0][0]}" cy="${tr[0][1]}"/>`;
+    const dot = $p("#wpHint circle"), seg = [0];
+    for(let i = 1; i < tr.length; i++) seg.push(seg[i - 1] + Math.hypot(tr[i][0] - tr[i - 1][0], tr[i][1] - tr[i - 1][1]));
+    const L = seg[seg.length - 1], dur = 500 + L * 1.5, t0 = performance.now();
+    cancelAnimationFrame(anim);
+    const step = now => {
+      if(!dot.isConnected) return;
+      const d = Math.min(1, (now - t0) / dur) * L;
+      let i = 1; while(i < seg.length - 1 && seg[i] < d) i++;
+      const r = seg[i] > seg[i - 1] ? (d - seg[i - 1]) / (seg[i] - seg[i - 1]) : 0;
+      dot.setAttribute("cx", tr[i - 1][0] + (tr[i][0] - tr[i - 1][0]) * r);
+      dot.setAttribute("cy", tr[i - 1][1] + (tr[i][1] - tr[i - 1][1]) * r);
+      if(d < L) anim = requestAnimationFrame(step);
+      else setTimeout(() => { dot.setAttribute("cx", tr[0][0]); dot.setAttribute("cy", tr[0][1]); }, 300);
+    };
+    anim = requestAnimationFrame(step);
+  }
+  function stroke(pts, el){
+    const r = Handwriting.check(cur.c, cur.k, pts, cur.acc, cur.tol, {fixed: cur.mode === "trace"});
+    if(!r){ el.remove(); return; }
+    if(r.ok) return accept(pts, el);
+    cur.errs[cur.k].push({error: r.error, wrote: r.wrote});
+    G.cur.wrong++;
+    cur.lastBad = {k: cur.k, pts};
+    cur.busy = true;
+    el.classList.add("bad");
+    sfx.wrong();
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    $p("#wpFx").innerHTML = `<g><line x1="${cx - 50}" y1="${cy - 50}" x2="${cx + 50}" y2="${cy + 50}"/><line x1="${cx + 50}" y1="${cy - 50}" x2="${cx - 50}" y2="${cy + 50}"/></g>`;
+    status();
+    const c0 = cur;
+    setTimeout(() => {
+      if(cur !== c0 || !el.isConnected) return;
+      el.remove(); $p("#wpFx").innerHTML = "";
+      cur.busy = false;
+      showHint(); status();
+    }, 800);
+  }
+  function accept(pts, el){
+    const k = cur.k;
+    cur.acc.push({k, pts});
+    if(cur.mode === "trace"){ el.remove(); $p("#wpFill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); }
+    cur.k++; cur.lastBad = null;
+    $p("#wpFx").innerHTML = "";
+    if(cur.k >= tracks().length) return finishStrokes();
+    showPre(); status();
+  }
+  function finishStrokes(){
+    cancelAnimationFrame(anim);
+    $p("#wpHint").innerHTML = "";
+    const gc = G.cur, now = performance.now(), n = tracks().length, first = cur.errs.filter(e => !e.length).length, pct = Math.round(100 * first / n);
+    cur.res = {n, first, pct, hearts: Handwriting.hearts(pct), doneAt: now};
+    gc.firstSec = sec(now - gc.tShown);
+    if(first === n) sfx.right();
+    const s = std(), strokes = cur.acc.slice().sort((a, b) => a.k - b.k).map(a => a.pts);
+    const T = cur.mode === "order" && (Handwriting.score(cur.c, strokes) || {}).T, tf = p => T ? [T.ax * p[0] + T.bx, T.ay * p[1] + T.by] : p;
+    const mine = s.map(d => `<path d="${d}"/>`).join("") + cur.acc.map(a => `<polyline class="${cur.errs[a.k].length ? "bad" : "ok"}" points="${ptsAttr(a.pts.map(tf))}"/>`).join("");
+    result(`<p class="wrverdict ok">${first === n ? "完成了！每一筆都一次就寫對！" : `完成了！一次就寫對 ${first} 筆，共 ${n} 筆`}</p>${hearts(cur.res.hearts)}
+      <div class="wrcmp">${stdFig(s, j => cur.errs[j].length ? "bad" : "")}<figure><svg class="mine" viewBox="0 0 512 512">${mine}</svg><figcaption>你寫的</figcaption></figure></div>
+      ${first === n ? "" : '<p class="wrlegend"><i style="background:#2e8b3d"></i>一次就寫對<i style="background:#c0392b"></i>寫錯過</p>'}`,
+      "下一題", () => endItem(true, sec(now - gc.tShown), false));
+  }
+
+  /* ---------- 紀錄（play.js 的 endItem 把這些欄位加在最後面；欄位說明見 records.md「寫字紀錄」） ---------- */
+  /* 筆跡：每一筆照長度平均取 INK_N 個點、座標取整數（0～512），寫法和軌跡檔一樣（"x y x y;x y …"） */
+  function ink(strokes){
+    return strokes.map(st => {
+      const seg = [0];
+      for(let i = 1; i < st.length; i++) seg.push(seg[i - 1] + Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]));
+      const L = seg[seg.length - 1], out = [];
+      for(let n = 0, i = 1; n < INK_N; n++){
+        const d = L * n / (INK_N - 1);
+        while(i < st.length - 1 && seg[i] < d) i++;
+        const a = st[Math.max(0, i - 1)], b = st[i] || a, r = seg[i] > seg[i - 1] ? Math.min(1, (d - seg[i - 1]) / (seg[i] - seg[i - 1])) : 0;
+        out.push(Math.round(a[0] + (b[0] - a[0]) * r) + " " + Math.round(a[1] + (b[1] - a[1]) * r));
+      }
+      return out.join(" ");
+    }).join(";");
+  }
+  /* 沒寫對的部件：部件表第一層的名稱（筆畫範圍和部件數對得上才有名稱） */
+  function partNames(c, ks){
+    const L = Parts.layer(c, 1), rg = Strokes.ranges(c, 1);
+    return ks.map(k => L && rg && L.parts.length === rg.length ? L.parts[k] : `第${k + 1}塊`);
+  }
+  function rec(gc){
+    const x = gc.wr, free = x.mode === "free", t = x.tries[0], r = t && t.res;
+    const used = [x.used.trace ? "trace" : "", x.used.next ? "next" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
+    const strokes = free ? (t ? t.strokes : []) : x.acc.slice().sort((a, b) => a.k - b.k).map(a => a.pts);
+    const startAt = free ? t && t.firstAt : x.firstAt, doneAt = free ? t && t.doneAt : x.res && x.res.doneAt;
+    return {
+      choices: "", options: "", firstPick: "", errorType: "", layout: "pad",
+      /* 第一次就答對：自己寫＝第一次按「寫好了」就寫對（程式不能判斷時空白）；描寫、筆順＝每一筆都一次就寫對（8-1） */
+      firstCorrect: free ? (r ? r.correct : "") : x.errs.every(e => !e.length),
+      wrongCount: gc.wrong, crossed: gc.wrong,
+      hintLevel: "", hints: used.join("、"),
+      wMode: x.mode,
+      wOk: free && r ? r.correct : "", wTeacher: "",
+      wErr: free ? (r ? r.errors.join(" ") : "") : [...new Set(x.errs.flat().map(e => e.error))].join(" "),
+      wBadParts: free && r && r.badParts ? partNames(x.c, r.badParts).join(" ") : "",
+      /* 四個百分率：自己寫是第一次按「寫好了」的；描寫、筆順只有綜合（一次就寫對的筆數 ÷ 總筆數，愛心從它換算） */
+      wTotal: free ? (r ? r.pct.total : "") : x.res.pct, wStroke: free && r ? r.pct.stroke : "", wOrder: free && r ? r.pct.order : "", wStruct: free && r ? r.pct.struct : "",
+      wTol: x.tol, wTool: [...x.tools].join(","),
+      wStartSec: startAt ? sec(startAt - x.shownAt) : "", wDoneSec: doneAt ? sec(doneAt - x.shownAt) : "",
+      wInk: ink(strokes)
+    };
+  }
+  return {item, intro, rec, ink};
+})();

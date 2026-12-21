@@ -190,6 +190,7 @@ const wrParts = c => { const p = partsOf(c); return p && p.length > 1 ? p : []; 
 function renderWriting(){
   const box = $("#wrSet");
   if(!box || !isWriting()) return;
+  if(isWrOnline()){ box.innerHTML = ""; return; }   /* 線上書寫沒有紙筆的出題設定（第 3 步是作答方式） */
   const g = GOALS.find(x => x.id === state.goal), q = quizPlan(), ready = state.lessons.length && q.count > 0 && !step2Miss();
   const manyBooks = new Set(state.lessons.map(k => splitKey(k)[0])).size > 1;
   const lessons = state.lessons.map(k => { const [b, n] = splitKey(k); return manyBooks ? `${bookName(b)} ${lessonName(b, n)}` : lessonName(b, n); }).join("、");
@@ -232,6 +233,75 @@ function renderWriting(){
     if($("#wrAdjAll")) $("#wrAdjAll").onclick = () => { wrSkip.clear(); render(); };
   }
   if(typeof renderExamOpts === "function") renderExamOpts();   /* 第 2 版：印成考卷（exam.js） */
+}
+
+/* ---------- 線上書寫（寫字第 3 版練習版第 1 步，2026-12-21，docs/plans/writing-v3.md 第 7 節） ----------
+   第 1 步選紙筆或線上書寫（state.wOnline）；線上書寫和識字一樣 4 步（setup.js 的 WSTEPS_WO），第 4 步是書寫設定（state.wr），
+   按「開始」學生在這台電腦或平板上寫（write-play.js）、存作答紀錄；平板掃 QR code 也可以（tablet.js）。 */
+const WR_TOL_NAME = {loose: "寬", mid: "中", strict: "嚴"};
+const WR_MODE_DESC = {free: "寫完按「寫好了」，看標準字和愛心", trace: "照著淡淡的字描，描一筆檢查一筆", order: "空白格子，寫一筆檢查一筆"};
+const wrHintsOf = mode => mode === "free" ? ["trace", "next", "ruler"] : mode === "order" ? ["next", "ruler"] : ["next"];   /* 這個練習方式能開的提示 */
+/* 這次的提示設定（紀錄的「提示設定」）、答錯規則（「答錯規則」：再寫一次 retry、看答案就下一題 show、描寫和筆順是一筆一筆改 stroke） */
+const wrHintSet = () => [...wrHintsOf(state.wr.mode).filter(h => state.wr.hints.has(h)), ...(state.wr.mode !== "free" && state.wr.pre ? ["pre"] : [])];
+const wrRule = () => state.wr.mode !== "free" ? ["stroke"] : state.wr.retry ? Array(state.wr.retry).fill("retry") : ["show"];
+const wrRuleText = () => state.wr.mode !== "free" ? "寫錯的那一筆重寫" : state.wr.retry ? `看答案，再寫一次（最多 ${state.wr.retry} 次）` : "看答案就下一題";
+function renderWrOnline(){
+  const how = $("#wrHow");
+  if(how){
+    how.innerHTML = AREA === "寫字" && isWriting() ? `<p class="sub">學生怎麼寫？</p><div class="wrhow">${[[false, "紙筆", "大螢幕出題（或印考卷），學生寫在紙上，老師自己改；不存作答紀錄"],
+      [true, "線上書寫（試用）", "學生在電腦或平板上寫，程式判斷、看標準字和愛心；每一題都存作答紀錄"]].map(([on, t, d]) =>
+      `<button class="opt ${!!state.wOnline === on ? "on" : ""}" data-wo="${on ? 1 : ""}" aria-pressed="${!!state.wOnline === on}">${t}<small>${d}</small></button>`).join("")}</div>` : "";
+    how.querySelectorAll("[data-wo]").forEach(b => b.onclick = () => { state.wOnline = !!b.dataset.wo; render(); });
+  }
+  const box = $("#wrOnSet");
+  if(!box) return;
+  if(!isWrOnline()){ box.innerHTML = ""; return; }
+  const w = state.wr, free = w.mode === "free";
+  const chip = (attr, v, on, t) => `<button class="chip ${on ? "on" : ""}" ${attr}="${v}" aria-pressed="${on}">${t}</button>`;
+  box.innerHTML = `
+    <p class="sub">練習方式</p>
+    <div class="kinds">${Object.entries(WR_MODES).map(([id, name]) => `<button class="opt ${w.mode === id ? "on" : ""}" data-wm="${id}" aria-pressed="${w.mode === id}">${name}<small>${WR_MODE_DESC[id]}</small></button>`).join("")}</div>
+    <p class="sub">提示</p>
+    <div class="group">${wrHintsOf(w.mode).map(h => chip("data-wh", h, w.hints.has(h), WR_HINTS[h])).join("")}${free ? "" : chip("data-wpre", 1, !!w.pre, WR_HINTS.pre)}</div>
+    <p class="note">${free ? "描寫範字、提示下一筆是學生自己按的按鈕；" : "提示下一筆是學生自己按的按鈕；"}${w.mode === "trace" ? "" : "字形尺是格子依字的結構分區上淡色（同考卷）；"}${free ? "" : "亮下一筆是每一筆寫之前淡淡亮出來。"}用了哪些記在作答紀錄的「用到的提示」。</p>
+    ${free ? `<p class="sub">寫錯了</p><div class="group">${[0, 1, 2, 3].map(n => chip("data-wre", n, w.retry === n, n ? `看答案，再寫一次（最多 ${n} 次）` : "看答案就下一題")).join("")}</div>`
+      : `<p class="note">描寫、筆順練習寫錯一筆就跳紅色 ✘，那一筆重寫；同一筆錯 3 次以後一直亮著讓學生照著寫。</p>`}
+    <p class="sub">寬鬆度</p>
+    <div class="group">${Object.entries(WR_TOL_NAME).map(([t, n]) => chip("data-wt", t, w.tol === t, n)).join("")}</div>
+    <p class="note">預設「中」。${w.mode === "trace" ? `描寫練習自動嚴一級（現在用「${WR_TOL_NAME[{loose: "mid", mid: "strict", strict: "strict"}[w.tol]]}」）。` : ""}老師覺得判斷太嚴或太鬆，可以先到「線上書寫試寫頁」試寫比較。</p>`;
+  box.querySelectorAll("[data-wm]").forEach(b => b.onclick = () => { w.mode = b.dataset.wm; render(); });
+  box.querySelectorAll("[data-wh]").forEach(b => b.onclick = () => { w.hints.has(b.dataset.wh) ? w.hints.delete(b.dataset.wh) : w.hints.add(b.dataset.wh); render(); });
+  box.querySelectorAll("[data-wpre]").forEach(b => b.onclick = () => { w.pre = !w.pre; render(); });
+  box.querySelectorAll("[data-wre]").forEach(b => b.onclick = () => { w.retry = +b.dataset.wre; render(); });
+  box.querySelectorAll("[data-wt]").forEach(b => b.onclick = () => { w.tol = b.dataset.wt; render(); });
+}
+/* 線上書寫的摘要（setup.js 的 renderSummary 呼叫） */
+function renderWrSummary(){
+  const g = GOALS.find(x => x.id === state.goal), a = ANSWERS.find(x => x.id === state.answer), q = quizPlan(), n = selKids().length, w = state.wr;
+  $("#kindBadge").innerHTML = `<span class="badge prac">練習・另外統計</span>`;
+  const rows = [
+    ["評量目標", `寫字・${esc(g.name)}`],
+    ["書寫方式", "線上書寫"],
+    ["練習方式", WR_MODES[w.mode]],
+    ["提示", wrHintSet().map(hintName).join("、") || "不提示"],
+    ["寫錯了", wrRuleText()],
+    ["寬鬆度", WR_TOL_NAME[w.tol]],
+    ["課次", state.lessons.length ? esc(lessonsText()) : null],
+    ["題目", state.lessons.length && q.count ? `${q.count} 題・${methodName(q.method)}・${minutes(q.sec)}` : null],
+    ["作答模式", a.name],
+    ...(qrOn() ? [["回傳表單", settings.tabletForm ? "你自己的 Google 表單" : null, "按「產生 QR code」後會一步步教你設定"]] : []),
+    ["學生", n && n >= a.min && n <= a.max ? `${selKids().map(c => esc(kidLabel(kidBy(c)))).join("、")}（${n} 位）` : null, n ? `「${a.name}」需要 ${a.min}～${a.max} 位，目前 ${n} 位` : "還沒選"]
+  ];
+  $("#sum").innerHTML = rows.map(([t, v, miss]) => `<div><dt>${t}</dt><dd class="${v ? "" : "miss"}">${v || miss || "還沒選"}</dd></div>`).join("");
+  $("#go").disabled = rows.some(r => !r[1] && r[0] !== "回傳表單");
+  $("#go").textContent = qrOn() ? "產生 QR code" : "開始";
+}
+/* 線上書寫要先下載的字型（collect.js 的 chooseTheme 交給 play.js 的 prepareThen）：題目的字、語詞、部件用楷書，
+   看注音寫國字的語詞注音、看注音和看遮擋要寫的字的注音（只有注音的字型），同紙筆的 writingStart */
+function wrFontText(){
+  const items = state.lessons.flatMap(k => { const b = splitKey(k)[0]; return charsOf(k).map(c => ({c, b, w: wordOf(c, b)})); });
+  return {TWKai: items.map(it => it.c + it.w + wrParts(it.c).join("")).join(""), BpmfKai: state.goal === "W1" ? items.map(it => it.w ? Bpmf.text(it.w) : "").join("") : "",
+    BpmfOnly: state.goal === "W1" || state.goal === "W4" ? items.map(wrTarget).join("") : ""};
 }
 
 /* ---------- 開始出題 ---------- */

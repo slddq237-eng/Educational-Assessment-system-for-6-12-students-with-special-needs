@@ -135,8 +135,18 @@ const GOAL_CAPS = {
 };
 const goalCaps = (goal = state.goal) => GOAL_CAPS[goal] || {};
 const wantStrokes = (goal = state.goal, kind = state.kind) => { const v = goalCaps(goal).loadStrokes; return v === true || (v === "practice" && kind !== "formal"); };   /* 這次作答要不要下載教育部筆畫 */
-const isWriting = (goal = state.goal) => !!goalCaps(goal).writing;   /* 寫字組：設定只有 3 步、不選學生、不留紀錄 */
+const isWriting = (goal = state.goal) => !!goalCaps(goal).writing;   /* 寫字組（W1～W4） */
+/* 寫字組分紙筆和線上書寫（2026-12-21，寫字第 3 版練習版，docs/plans/writing-v3.md 第 7 節）：
+   紙筆（第 1、2 版）設定只有 3 步、不選學生、不留紀錄；線上書寫和識字一樣 4 步（選學生、作答方式、書寫設定），學生在電腦或平板上寫、存紀錄 */
+const isWrPaper = () => isWriting() && !state.wOnline;
+const isWrOnline = (goal = state.goal) => isWriting(goal) && !!state.wOnline;
 const WRITE_SEC = 30;   /* 寫字每題預估的秒數（設定畫面估算時間用；實際由老師按「下一題」） */
+const WRITE_ONLINE_SEC = 45;   /* 線上書寫每題預估的秒數（寫、按「寫好了」、看答案） */
+/* 線上書寫的提示（7-3）：描寫範字、提示下一筆是學生按的按鈕；字形尺是格子的底色（老師開了就一直有）；
+   亮下一筆是描寫、筆順練習每一筆寫之前淡淡亮出來（老師開了就一直有，同試寫頁） */
+const WR_HINTS = {trace: "描寫範字", next: "提示下一筆", ruler: "字形尺", pre: "亮下一筆"};
+/* 書寫練習方式（8-1）：自己寫（寫完再判斷）、描寫練習、筆順練習（寫一筆就檢查，試寫頁的 write-practice.js） */
+const WR_MODES = {free: "自己寫", trace: "描寫練習", order: "筆順練習"};
 const goalSkips = (c, goal = state.goal) => { const f = goalCaps(goal).skip; return f ? f(c) : false; };
 /* 部件提示對拆不開的字：黑圓圈遮住字的中心、只露出旁邊的樣子（2026-10-31，取代以前打亂旋轉的切塊；圓圈直徑約字寬的 0.5 倍，維護者 2026-10-31 看過 0.4、0.5、0.6 倍的截圖後選的）。
    蓋住中心後剩下的筆畫太少、認不出字形的字，不給這種提示，系統自動跳到下一個提示。
@@ -160,10 +170,10 @@ const GOALS = [
   {id:"R8", group:"識字", name:"部件拼圖", what:"聽音，把對的部件拖進字格裡對的位置（點部件再點格子也可以）", img:"img/goal-R8.jpg"},
   {id:"R7", group:"識字", name:"看句子選字", what:"看句子，選出適合的字；「念句子」放在提示", off:"準備中"},
   /* 寫字組第 1 版（E3，2026-11-10）：大螢幕出題、學生寫在紙上，老師自己改；不留成績、不記紀錄（writing.js；規則見 docs/plans/writing-discussion.md） */
-  {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，在紙上寫出國字（螢幕出題，不留成績）", img:"img/goal-W1.jpg"},
-  {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，在紙上寫出國字（螢幕出題，不留成績）", img:"img/goal-W2.jpg"},
-  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，在紙上寫出組成的字（螢幕出題，不留成績）", img:"img/goal-W3.jpg"},
-  {id:"W4", group:"寫字", name:"看遮擋寫國字", what:"看被遮住一部分的字，在紙上寫出完整的字（螢幕出題，不留成績）", img:"img/goal-W4.jpg"}
+  {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，寫出國字（紙筆或線上書寫）", img:"img/goal-W1.jpg"},
+  {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，寫出國字（紙筆或線上書寫）", img:"img/goal-W2.jpg"},
+  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，寫出組成的字（紙筆或線上書寫）", img:"img/goal-W3.jpg"},
+  {id:"W4", group:"寫字", name:"看遮擋寫國字", what:"看被遮住一部分的字，寫出完整的字（紙筆或線上書寫）", img:"img/goal-W4.jpg"}
 ];
 /* 紀錄裡的 goal 值換成畫面和 Excel 上的目標名稱（2026-10-25 起不寫「目標 3」）；沒有這個目標就照寫原值 */
 const goalName = id => { const g = GOALS.find(x => x.id === id); return g ? g.name : `目標 ${id}`; };
@@ -261,7 +271,7 @@ const LEVELS = [
 const RETIRED_HINTS = {sound:"聲音（已刪除）", shape:"字形（已刪除）"};
 const TEACHER = "口語提示、示範、肢體提示、完全提示";
 const HINT_ORDER = LEVELS.flatMap(l => l.items.map(i => i[0]));
-const hintName = id => (LEVELS.flatMap(l => l.items).find(i => i[0] === id) || [id, RETIRED_HINTS[id] || id])[1];
+const hintName = id => (LEVELS.flatMap(l => l.items).find(i => i[0] === id) || [id, WR_HINTS[id] || RETIRED_HINTS[id] || id])[1];
 const REACT = {remove:"選錯的選項打叉", next:"出現下一個提示", free:"沒有提示，也不顯示答案，讓學生自己點", reveal:"顯示答案並唸一次，進入下一題"};   /* 選錯的選項每次都會停用，remove 只是舊紀錄的說法 */
 const ANSWERS = [
   {id:"turn",    name:"大螢幕・輪流",   desc:"1～4 人輪流在同一個螢幕作答，每題換人", min:1, max:4},
@@ -455,7 +465,10 @@ const state = {
   pChoices:"6", pHints:new Set(["word","parts"]), pRule:["next","next","free"],   /* 練習提示預設（A3-6，2026-10-25 改）：錯 1 次語詞挖空、錯 2 次部件拆解、錯 3 次沒有提示也不顯示答案，讓學生自己點 */
   ed:"翰林", book:"h2", lessons:[], qCount:null, qMethod:"even", answer:"turn",
   prepost:"",   /* 這次是前測還是後測（只有正式評量；""＝不標）。沒有前後測代號、不做補考（2026-10-25） */
-  kids:new Set()
+  kids:new Set(),
+  /* 寫字評量：紙筆或線上書寫（wOnline）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
+     書寫練習方式 mode、筆順練習要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中） */
+  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), mode:"free", pre:false, tol:"mid"}
 };
 let dBook = "h2";
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。
