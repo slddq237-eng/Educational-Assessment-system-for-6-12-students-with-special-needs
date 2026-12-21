@@ -254,11 +254,18 @@ async function visit(browser, base, url, after){
           rv++; if (!Handwriting.check(c, k, std[k].slice().reverse(), done, 'mid').ok) rvOk++;
           n++; if (!Handwriting.check(c, k, std[k], done, 'mid').ok) { fa++; bad.push(`${c}第${k + 1}筆`); }
           done.push({k, pts: std[k]}); } }
-      return { cs: cs.length, n, fa, bad, nx: nxOk / nx, rv: rvOk / rv };
+      /* 提示跟著學生的字（2026-12-21）：字寫成 70% 大、偏右下，照提示（Handwriting.frame 反過來換）寫要判對 */
+      let hn = 0, hOk = 0; const sm = s => s.map(([x, y]) => [x * .7 + 130, y * .7 + 130]);
+      for (const c of cs) { const std = Strokes.track(c), done = [];
+        for (let k = 0; k < std.length; k++) {
+          if (k) { const T = Handwriting.frame(c, k, done); hn++; if (T && Handwriting.check(c, k, std[k].map(([x, y]) => [(x - T.bx) / T.ax, (y - T.by) / T.ay]), done, 'mid').ok) hOk++; }
+          done.push({k, pts: sm(std[k])}); } }
+      return { cs: cs.length, n, fa, bad, nx: nxOk / nx, rv: rvOk / rv, hint: hOk / hn };
     });
     if (e.fa > e.n * .02) errs.push(`筆順練習照順序寫，${e.n} 筆裡被冤枉 ${e.fa} 筆（超過 2%）：${e.bad.slice(0, 5).join('、')}`);
     if (e.nx < .9) errs.push(`筆順練習先寫下一筆，只抓到 ${Math.round(e.nx * 100)}%（要九成）`);
     if (e.rv < .95) errs.push(`筆順練習倒著寫，只抓到 ${Math.round(e.rv * 100)}%（要九成五）`);
+    if (e.hint < .97) errs.push(`筆順練習字寫小、偏一邊時，照提示寫只有 ${Math.round(e.hint * 100)}% 判對（要九成七；提示要跟著學生的字，Handwriting.frame）`);
   }));
 
   /* 匯入備份檔（2026-12-15）：畫面說「已匯入」的時候，資料庫要已經寫完。以前一筆一筆寫、不等寫完，
