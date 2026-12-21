@@ -166,7 +166,7 @@ async function visit(browser, base, url, after){
         clientX: R.left + x / 512 * R.width, clientY: R.top + y / 512 * R.height}));
       const write = strokes => { for (const s of strokes) { ev('pointerdown', 2, 'pen', s[0]); ev('pointerdown', 3, 'touch', [400, 450]);
         s.slice(1).forEach(p => ev('pointermove', 2, 'pen', p)); ev('pointerup', 3, 'touch', [400, 450]); ev('pointerup', 2, 'pen', s[s.length - 1]); } };
-      const look = () => ({ verdict: document.querySelector('#verdict').textContent, hearts: document.querySelectorAll('#hearts .on').length, tbl: document.querySelector('#tbl').innerText });
+      const look = () => ({ verdict: document.querySelector('#verdict').textContent, hearts: document.querySelectorAll('#hearts .on').length, tbl: document.querySelector('#tbl').innerText, how: document.querySelector('#howBody').textContent });
       write(Strokes.track(c)); document.querySelector('#done').click(); const a = look();
       document.querySelector('#tYes').click();
       document.querySelector('#again').click(); write(Strokes.track(c).slice(1)); document.querySelector('#done').click(); const b = look();
@@ -176,6 +176,8 @@ async function visit(browser, base, url, after){
     if (r.a.verdict !== '寫對了！' || r.a.hearts !== 5) errs.push(`照標準軌跡寫「${r.c}」應該寫對、5 顆愛心，結果是「${r.a.verdict}」${r.a.hearts} 顆`);
     if (!/書寫工具\s*觸控筆/.test(r.a.tbl)) errs.push('用觸控筆寫（手掌同時碰到），書寫工具應該只有「觸控筆」');
     if (!/字形吻合（試驗）\s*✔/.test(r.a.tbl)) errs.push('照標準軌跡寫，老師區的「字形吻合（試驗）」應該是 ✔');
+    /* 計分怎麼算（2026-12-21）：算式要和上面的百分比一樣 */
+    if (!/綜合＝位置和筆形都 ✔ 的 (\d+) 筆 ÷ \1 ＝ 100%/.test(r.a.how) || !/少寫/.test(r.b.how)) errs.push(`「計分怎麼算」的算式不對：照標準寫應該「綜合＝… ÷ … ＝ 100%」、少寫一筆要列出少寫：${r.a.how.slice(0, 60)}`);
     if (!/✘ 沒寫對/.test(r.b.tbl) || !/少寫一筆/.test(r.b.tbl)) errs.push(`「${r.c}」少寫第一筆應該判斷沒寫對、少寫一筆：${r.b.tbl.replace(/\n/g, ' ').slice(0, 80)}`);
     if ((r.out.match(new RegExp(`^- ${r.c}：`, 'gm')) || []).length !== 2) errs.push('按了兩次「老師判斷」，結果文字應該有兩行');
     /* 少寫最外圍的一筆或一整塊部件（2026-12-18 修）：外框變小也要對得準，判斷「少寫的是哪幾筆」要對、其他筆都算寫對。
@@ -239,9 +241,10 @@ async function visit(browser, base, url, after){
     if (!b.res || !/寫錯的筆\s*第 1 筆 1 次（方向相反）/.test(b.tbl) || !new RegExp(`一次就寫對\\s*${b.n - 1} 筆／共 ${b.n} 筆`).test(b.tbl))
       errs.push(`筆順練習照順序寫完，結果應該有「一次就寫對 ${b.n - 1} 筆」和「第 1 筆 1 次（方向相反）」：${b.tbl.replace(/\n/g, ' ').slice(0, 100)}`);
     const t = await page.evaluate(() => { const c = __c, s = Strokes.track(c); __pick('trace', c); for (const x of s) __W(x);
-      return { c, fill: document.querySelectorAll('#fill path').length, n: s.length, verdict: document.querySelector('#verdict').textContent, out: document.querySelector('#out').value }; });
+      return { c, how: document.querySelector('#howBody').textContent, fill: document.querySelectorAll('#fill path').length, n: s.length, verdict: document.querySelector('#verdict').textContent, out: document.querySelector('#out').value }; });
     if (t.fill !== t.n || !/每一筆都一次就寫對/.test(t.verdict)) errs.push(`描寫練習照著描「${t.c}」：描對的 ${t.n} 筆都要填成黑色（填了 ${t.fill} 筆）、結果要是全對（「${t.verdict}」）`);
     if (!/（描寫練習，嚴）/.test(t.out) || !/（筆順練習，中）/.test(t.out)) errs.push('結果文字應該有描寫練習（自動嚴一級＝嚴）和筆順練習（中）各一行');
+    if (!new RegExp(`愛心＝一次就寫對的 ${t.n} 筆 ÷ ${t.n} 筆 ＝ 100%`).test(t.how)) errs.push(`描寫練習全對，「計分怎麼算」應該是「一次就寫對的 ${t.n} 筆 ÷ ${t.n} 筆 ＝ 100%」：${t.how.slice(0, 60)}`);
     const e = await page.evaluate(() => {
       const cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 20 === 0 && Strokes.track(c).length >= 2), mv = s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30]);
       let n = 0, fa = 0, nx = 0, nxOk = 0, rv = 0, rvOk = 0; const bad = [];

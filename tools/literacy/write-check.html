@@ -69,7 +69,11 @@ details.teacher summary{font-weight:600;cursor:pointer}
 table{border-collapse:collapse;margin:6px 0;font-size:.95rem}
 td,th{border:1px solid #ddd;padding:3px 8px;text-align:left;vertical-align:top}
 th{background:#f3f0e4;font-weight:600;white-space:nowrap}
-#tolTbl{display:block;max-width:100%;overflow-x:auto}   /* 欄位多，窄的時候可以左右捲動 */
+#tolTbl,table.how{display:block;max-width:100%;overflow-x:auto}   /* 欄位多，窄的時候可以左右捲動 */
+#how{margin-top:10px;border-top:1px dashed #e0c97a;padding-top:6px}
+#how summary{font-weight:600;cursor:pointer}
+#how ol,#how ul{margin:4px 0;padding-left:1.4em;font-size:.92rem;line-height:1.6}
+#how td{white-space:nowrap}#how td:nth-child(n+3){text-align:center}
 .judge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .judge button.on{background:#3a8f4b;border-color:#3a8f4b;color:#fff}
 .judge button.no.on{background:#c0392b;border-color:#c0392b}
@@ -150,6 +154,8 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
       <p class="note" style="margin:0">字形吻合（試驗）：不管寫了幾筆、先寫哪一筆，只看每一筆標準筆畫有沒有被寫到、有沒有多出來的線；兩筆連成一筆寫也算寫到。只給老師比較，不影響愛心和「寫對」。</p>
       <div class="judge">老師判斷：<button id="tYes">寫對</button><button class="no" id="tNo">沒寫對</button>
         <input type="text" id="tNote" placeholder="備註（例如：寫成什麼字）" aria-label="備註" style="flex:1 1 12em;min-width:0"></div>
+      <!-- 計分怎麼算（2026-12-21）：這個字每一筆的判斷和算式，加上判斷規則；內容由 write-explain.js 產生 -->
+      <details id="how"><summary>計分怎麼算（點開看這個字的分數怎麼算出來）</summary><div id="howBody"></div></details>
     </details>
   </div>
 </div>
@@ -162,15 +168,17 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-21b"></script>
-<script src="../../shared/parts.js?v=2026-12-21b"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-21b"></script>
-<script src="../../shared/parts-api.js?v=2026-12-21b"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-21b"></script>
-<script src="../../shared/handwriting.js?v=2026-12-21b"></script>
-<script src="../../shared/common.js?v=2026-12-21b"></script>
+<script src="../../shared/lessons.js?v=2026-12-21c"></script>
+<script src="../../shared/parts.js?v=2026-12-21c"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-21c"></script>
+<script src="../../shared/parts-api.js?v=2026-12-21c"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-21c"></script>
+<script src="../../shared/handwriting.js?v=2026-12-21c"></script>
+<script src="../../shared/common.js?v=2026-12-21c"></script>
 <!-- 描寫練習、筆順練習（write-practice.js 的 window.Practice）：用到下面頁面程式的名稱，按下去才呼叫 -->
-<script src="write-practice.js?v=2026-12-21b"></script>
+<script src="write-practice.js?v=2026-12-21c"></script>
+<!-- 計分怎麼算（write-explain.js 的 window.Explain） -->
+<script src="write-explain.js?v=2026-12-21c"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -369,6 +377,7 @@ function showResult(){
   $("#tolTbl").innerHTML = "<tr><th>寬鬆度</th><th>寫對</th><th>字形吻合（試驗）</th><th>綜合</th><th>筆畫</th><th>筆順</th><th>結構</th><th>錯誤類型</th></tr>" +
     ["loose", "mid", "strict"].map(t => { const x = cur.res[t]; return x ? `<tr><td>${Handwriting.TOL_NAME[t]}</td><td>${x.correct ? "✔" : "✘"}</td><td>${covText(cur.cov[t])}</td><td>${x.pct.total}%</td><td>${x.pct.stroke}%</td><td>${x.pct.order}%</td><td>${x.pct.struct}%</td><td>${x.errors.join("、") || "—"}</td></tr>` : ""; }).join("");
   $("#tolTbl").previousElementSibling.hidden = $("#tolTbl").nextElementSibling.hidden = $("#tolTbl").hidden = !r;
+  $("#howBody").innerHTML = r ? Explain.free(r, cv) : '<p class="note">這個字沒有教育部書寫軌跡，程式不能判斷，沒有算分。</p>';
   $("#tYes").classList.toggle("on", cur.judged === true);
   $("#tNo").classList.toggle("on", cur.judged === false);
 }
