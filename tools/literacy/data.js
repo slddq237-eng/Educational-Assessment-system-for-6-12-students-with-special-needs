@@ -147,10 +147,13 @@ const WRITE_ONLINE_SEC = 45;   /* 線上書寫每題預估的秒數（寫、按�
 const WR_HINTS = {trace: "描寫範字", next: "提示下一筆", ruler: "字形尺", pre: "亮下一筆"};
 /* 書寫練習方式（8-1）：自己寫（寫完再判斷）、描寫練習、筆順練習（寫一筆就檢查，試寫頁的 write-practice.js） */
 const WR_MODES = {free: "自己寫", trace: "描寫練習", order: "筆順練習"};
-/* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：每位學生每 WR_LEVEL 個字一關，每關一隻怪物，
-   血量＝這一關的字數 × 5 顆愛心，每寫完一個字打掉這個字的愛心數（4-4 C）；沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆 */
-const WR_LEVEL = 3, WR_NOTRACK_HEARTS = 3;
-const WR_GAME_DESC = "闖關打怪獸：每寫 3 個字一關，愛心越多打得越痛";
+/* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：每位學生每幾個字一關，每關一隻怪物，
+   血量＝這一關的字數 × 5 顆愛心，每寫完一個字打掉這個字的愛心數（4-4 C）；沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆。
+   每關幾個字老師在第 4 步選（state.wr.lv，2026-12-22 維護者決定預設 8 個字）：WR_LEVELS 的數字，或 "lesson"＝全課生字（一課一關） */
+const WR_LEVEL = 8, WR_NOTRACK_HEARTS = 3;
+const WR_LEVELS = [3, 5, 8, 10, "lesson"];
+const wrLevelName = v => v === "lesson" ? "全課生字（一課一關）" : `${v} 個字`;
+const WR_GAME_DESC = "闖關打怪獸：一關打倒一隻怪物，愛心越多打得越痛";
 const goalSkips = (c, goal = state.goal) => { const f = goalCaps(goal).skip; return f ? f(c) : false; };
 /* 部件提示對拆不開的字：黑圓圈遮住字的中心、只露出旁邊的樣子（2026-10-31，取代以前打亂旋轉的切塊；圓圈直徑約字寬的 0.5 倍，維護者 2026-10-31 看過 0.4、0.5、0.6 倍的截圖後選的）。
    蓋住中心後剩下的筆畫太少、認不出字形的字，不給這種提示，系統自動跳到下一個提示。
@@ -472,7 +475,7 @@ const state = {
   kids:new Set(),
   /* 寫字評量：紙筆或線上書寫（wOnline）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
      書寫練習方式 mode、筆順練習要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中） */
-  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), mode:"free", pre:false, tol:"mid"}
+  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), mode:"free", pre:false, tol:"mid", lv:WR_LEVEL}
 };
 let dBook = "h2";
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。

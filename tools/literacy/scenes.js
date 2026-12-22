@@ -9,7 +9,7 @@
    - 題目很多時，太空的血條最多 20 格、蛋糕最多 12 層，依比例前進。
    每個場景回傳 {setPlayer(學生代號), hit(累計答對題數, 還剩幾題), miss(還剩幾題), win(累計答對題數) → {bannerAt, delay}, stop()}。
    線上書寫的闖關（write-play.js，2026-12-21）：goal 和累計改用愛心數（一個字 5 顆），第 4 個參數 opt：
-   opt.write＝下方寫「再寫 N 個字」；opt.stage＝不是最後一關，打倒後寫「過關」（最後一關才拉扭蛋）。
+   opt.write＝下方寫「再寫 N 個字」；opt.left＝這一關有幾個字；opt.stage＝不是最後一關，打倒後寫「過關」（最後一關才拉扭蛋）。
    ========================================================= */
 (() => {
 const {THEMES, RARE_GLOW, FISH, DINOS, fishBody, dinoSvg} = Themes;
@@ -124,7 +124,7 @@ function oceanScene(el, goal, prize, opt){
     c.setAttribute("cx",(S.fx-10+Math.random()*30).toFixed(1)); c.setAttribute("cy",SURF); c.setAttribute("r",(2+Math.random()*4).toFixed(1)); c.setAttribute("fill","#e2f7ff");
     c.setAttribute("class","drop"); c.style.setProperty("--dx",((Math.random()-.5)*110).toFixed(0)+"px"); c.style.setProperty("--dy",(-20-Math.random()*70).toFixed(0)+"px");
     spl.appendChild(c); setTimeout(()=>c.remove(),1100); } }
-  let qLeft=goal;   /* 還剩幾題 */
+  let qLeft=opt && opt.left!=null ? opt.left : goal;   /* 還剩幾題（線上書寫的 goal 是愛心數，字數另外給 opt.left） */
   function label(){ const depth=Math.round((S.ty-SURF)/(DEEP-SURF)*10);
     q("sceneLab").textContent = S.win ? (opt && opt.stage ? `釣到大魚了！${STAGE_WIN}` : "釣到神秘大魚了！拉拉桿看看是哪一條") : `神秘大魚在水深 ${depth} 公尺，${leftText(opt, qLeft)}！`; }
   label();
@@ -267,7 +267,7 @@ function dinoScene(el, goal, hatchIdx, opt){
   <text id="dQ" x="210" y="160" font-size="40" font-weight="700" fill="#e3672f" opacity="0">?</text>
   </g></svg><div class="scenelab" id="sceneLab"></div>`;
   const q=id=>el.querySelector("#"+id), egg=q("dEgg");
-  let done=0, qLeft=goal;   /* done＝累計答對題數（裂痕），qLeft＝還剩幾題 */
+  let done=0, qLeft=opt && opt.left!=null ? opt.left : goal;   /* done＝累計答對題數（裂痕），qLeft＝還剩幾題 */
   const label=()=>{ q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋就會打開` : opt && opt.stage ? `蛋裂開了！${STAGE_WIN}` : "蛋快孵出來了！拉拉桿看看是誰"; };
   function render(){
     const p=done/goal, n=Math.ceil(p*CR.length);
@@ -334,7 +334,7 @@ function dessertScene(el, goal, prize, opt){
   </svg><div class="dprog" id="dProg" role="img"></div><div class="scenelab" id="sceneLab"></div>`;
   const q=id=>el.querySelector("#"+id), svg=el.querySelector("svg"), chef=q("cChef");
   const NS="http://www.w3.org/2000/svg";
-  let done=0, qLeft=goal;   /* done＝疊了幾層蛋糕，qLeft＝還剩幾題（題目很多時，答對幾題才疊一層） */
+  let done=0, qLeft=opt && opt.left!=null ? opt.left : goal;   /* done＝疊了幾層蛋糕，qLeft＝還剩幾題（題目很多時，答對幾題才疊一層） */
   const wOf=i=> LG>1 ? W0-(W0-W1)*i/(LG-1) : W0;
   const label=()=>{ if(prog){ const left=prog[1]-prog[0]; q("sceneLab").textContent = left>0 ? `還有 ${left} 個字，蛋糕就完成了！` : "超級大蛋糕完成了！"; return; }
     q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋糕就完成了！` : `蛋糕完成了！${opt && opt.stage ? STAGE_WIN : ""}`; };
