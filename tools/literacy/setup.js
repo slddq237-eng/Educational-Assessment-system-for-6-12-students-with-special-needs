@@ -100,7 +100,7 @@ const WSTEPS = ["選目標和評量方式", "選學生和課次", "選作答方�
 /* 寫字組（E3 第 1 版）只有 3 步：不選學生（不留紀錄）、沒有作答方式和玩法（學生寫在紙上），第 3 步換成出題設定（writing.js 的 renderWriting） */
 const WSTEPS_W = ["選目標", "選課次和題數", "出題設定"];
 /* 寫字組的線上書寫（2026-12-21，寫字第 3 版練習版）：和識字一樣 4 步，第 4 步換成書寫設定（writing.js 的 renderWrOnline） */
-const WSTEPS_WO = ["選目標", "選學生和課次", "選作答方式", "書寫設定"];
+const WSTEPS_WO = ["選目標", "選學生和課次", "選作答方式", "書寫設定和玩法"];
 const wsteps = () => isWrPaper() ? WSTEPS_W : isWriting() ? WSTEPS_WO : WSTEPS;
 let wstep = 1;
 /* 每一步還缺什麼（空字串＝可以往下） */
@@ -279,7 +279,8 @@ function playText(){
 }
 function renderPlay(){
   const c = current(), formal = c.formal, row = (t, body) => `<div class="playrow"><span class="tl">${ROW_ICONS[t] || ""}${t}</span><div>${body}</div></div>`;
-  $("#playHint").textContent = formal ? "正式評量的玩法照「評量設定」，從第一次正式評量起每次都一樣，這裡只顯示。" : "練習可以自由選玩法。選「主題遊戲」時，請學生在下面點一張遊戲卡片；其他玩法點一個主題。";
+  const wo = isWrOnline();   /* 線上書寫（寫字第 3 版練習版第 2 步）：只有一般、主題遊戲（闖關打怪獸），沒有注音、報讀列 */
+  $("#playHint").textContent = formal ? "正式評量的玩法照「評量設定」，從第一次正式評量起每次都一樣，這裡只顯示。" : wo ? "選「主題遊戲」是闖關打怪獸：每寫 3 個字一關，愛心越多打得越痛。請學生在下面點一張遊戲卡片；選「一般」點一個主題。" : "練習可以自由選玩法。選「主題遊戲」時，請學生在下面點一張遊戲卡片；其他玩法點一個主題。";
   const rows = [];
   if(formal){
     const fid = willFight() ? "game" : "color";
@@ -290,10 +291,10 @@ function renderPlay(){
     const why = playWhy, cur = playNow();
     /* 三張卡片：小圖示＋名稱＋一句話；不能用的卡片寫原因 */
     rows.push(row("玩法", `<div class="playcards">${PLAYS.map(x => `<button class="opt playcard ${cur === x.id ? "on" : ""}" data-play="${x.id}" aria-pressed="${cur === x.id}" ${why(x.id) ? "disabled" : ""}>
-        <span class="playicon">${x.icon}</span><span><b>${x.name}</b><small>${why(x.id) || x.desc + ((x.id === "game" || x.id === "bingo") && coopPossible() ? (x.id === "game" ? "（多位學生輪流作答、大家合作）" : "（多位學生輪流作答、共用一張卡）") : "")}</small></span></button>`).join("")}</div>`));
-    rows.push(row("注音", `<div class="group">${chipRow([["0", "選項不加"], ["1", "選項加注音"]], settings.practiceBpmf ? "1" : "0", "bpmf")}</div>
+        <span class="playicon">${x.icon}</span><span><b>${x.name}</b><small>${why(x.id) || (wo && x.id === "game" ? WR_GAME_DESC : x.desc) + ((x.id === "game" || x.id === "bingo") && coopPossible() ? (x.id === "game" ? "（多位學生輪流作答、大家合作）" : "（多位學生輪流作答、共用一張卡）") : "")}</small></span></button>`).join("")}</div>`));
+    if(!wo) rows.push(row("注音", `<div class="group">${chipRow([["0", "選項不加"], ["1", "選項加注音"]], settings.practiceBpmf ? "1" : "0", "bpmf")}</div>
       <p class="note">語詞、句子提示一律有注音。</p>`));
-    rows.push(row("報讀", state.goal === "R4" ? `<span class="note" style="margin:0">部件重組沒有報讀（會念出答案的讀音）。</span>`
+    if(!wo) rows.push(row("報讀", state.goal === "R4" ? `<span class="note" style="margin:0">部件重組沒有報讀（會念出答案的讀音）。</span>`
       : `<div class="group">${chipRow([["1", "提示可以按喇叭念出來"], ["0", "不念"]], settings.practiceRead !== false ? "1" : "0", "read")}</div>`));
   }
   $("#playArea").innerHTML = rows.join("");

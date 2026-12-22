@@ -286,6 +286,8 @@ function renderWrSummary(){
     ["提示", wrHintSet().map(hintName).join("、") || "不提示"],
     ["寫錯了", wrRuleText()],
     ["寬鬆度", WR_TOL_NAME[w.tol]],
+    ["玩法", playText()],
+    ...(useRewards() ? [["主題", themeText(), "請學生點一個主題"]] : []),
     ["課次", state.lessons.length ? esc(lessonsText()) : null],
     ["題目", state.lessons.length && q.count ? `${q.count} 題・${methodName(q.method)}・${minutes(q.sec)}` : null],
     ["作答模式", a.name],

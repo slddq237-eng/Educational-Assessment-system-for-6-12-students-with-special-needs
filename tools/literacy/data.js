@@ -127,11 +127,11 @@ const GOAL_CAPS = {
   /* 部件拼圖（2026-12-07 維護者提出）：聽音，把對的部件拖進字格裡對的位置；選項和聽音補部件一樣用第一層＋甲乙干擾部件；先只開放練習 */
   R8: {loadStrokes:true, formal:false, flu:false, noBingo:"答案是部件，不能用賓果卡", partsAnswer:true, skip: c => puzzleSkip(c),
        hintUnfit: {parts:"答案就是部件"}},
-  W1: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
-  W2: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答"},
-  W3: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !partsOf(c)},
+  W1: {writing:true, formal:false, flu:false, noBingo:"寫字不能玩賓果"},
+  W2: {writing:true, formal:false, flu:false, noBingo:"寫字不能玩賓果"},
+  W3: {writing:true, formal:false, flu:false, noBingo:"寫字不能玩賓果", skip: c => !partsOf(c)},
   /* 看遮擋寫國字（2026-12-08 E16）：要有第一層、而且有遮擋位置的字才出（同聽音補部件的 maskIdxs） */
-  W4: {writing:true, formal:false, flu:false, noBingo:"寫字是紙筆作答", skip: c => !maskIdxs(c).length}
+  W4: {writing:true, formal:false, flu:false, noBingo:"寫字不能玩賓果", skip: c => !maskIdxs(c).length}
 };
 const goalCaps = (goal = state.goal) => GOAL_CAPS[goal] || {};
 const wantStrokes = (goal = state.goal, kind = state.kind) => { const v = goalCaps(goal).loadStrokes; return v === true || (v === "practice" && kind !== "formal"); };   /* 這次作答要不要下載教育部筆畫 */
@@ -147,6 +147,10 @@ const WRITE_ONLINE_SEC = 45;   /* 線上書寫每題預估的秒數（寫、按�
 const WR_HINTS = {trace: "描寫範字", next: "提示下一筆", ruler: "字形尺", pre: "亮下一筆"};
 /* 書寫練習方式（8-1）：自己寫（寫完再判斷）、描寫練習、筆順練習（寫一筆就檢查，試寫頁的 write-practice.js） */
 const WR_MODES = {free: "自己寫", trace: "描寫練習", order: "筆順練習"};
+/* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：每位學生每 WR_LEVEL 個字一關，每關一隻怪物，
+   血量＝這一關的字數 × 5 顆愛心，每寫完一個字打掉這個字的愛心數（4-4 C）；沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆 */
+const WR_LEVEL = 3, WR_NOTRACK_HEARTS = 3;
+const WR_GAME_DESC = "闖關打怪獸：每寫 3 個字一關，愛心越多打得越痛";
 const goalSkips = (c, goal = state.goal) => { const f = goalCaps(goal).skip; return f ? f(c) : false; };
 /* 部件提示對拆不開的字：黑圓圈遮住字的中心、只露出旁邊的樣子（2026-10-31，取代以前打亂旋轉的切塊；圓圈直徑約字寬的 0.5 倍，維護者 2026-10-31 看過 0.4、0.5、0.6 倍的截圖後選的）。
    蓋住中心後剩下的筆畫太少、認不出字形的字，不給這種提示，系統自動跳到下一個提示。

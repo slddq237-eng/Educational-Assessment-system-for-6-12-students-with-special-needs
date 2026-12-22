@@ -8,9 +8,13 @@
    - 打敗怪獸得到的東西就是這次的貼紙（由 collect.js 的 drawStickers 發、giveStickers 揭曉）。
    - 題目很多時，太空的血條最多 20 格、蛋糕最多 12 層，依比例前進。
    每個場景回傳 {setPlayer(學生代號), hit(累計答對題數, 還剩幾題), miss(還剩幾題), win(累計答對題數) → {bannerAt, delay}, stop()}。
+   線上書寫的闖關（write-play.js，2026-12-21）：goal 和累計改用愛心數（一個字 5 顆），第 4 個參數 opt：
+   opt.write＝下方寫「再寫 N 個字」；opt.stage＝不是最後一關，打倒後寫「過關」（最後一關才拉扭蛋）。
    ========================================================= */
 (() => {
 const {THEMES, RARE_GLOW, FISH, DINOS, fishBody, dinoSvg} = Themes;
+const leftText = (opt, n) => opt && opt.write ? `再寫 ${n} 個字` : `再答 ${n} 題`;
+const STAGE_WIN = "過關了！準備下一關";
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function retrigger(el,cls,ms){ if(!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); clearTimeout(el["_t_"+cls]); el["_t_"+cls]=setTimeout(()=>el.classList.remove(cls),ms); }
 /* 場景裡的主角換成這位學生的頭像（照片或卡通動物）；沒有頭像資料時保留原本畫的臉 */
@@ -49,7 +53,7 @@ const SFX = {
    學生才猜不到是哪一條；扭蛋機打開時才揭曉（gacha.js）。座標和 themes.js 的 fishBody 一樣（魚頭朝左、嘴在 x≈0） */
 const MYSTERY_FISH = `<path d="M126 0 L164 -34 L156 0 L164 34Z" fill="#333"/><path d="M60 -38 L80 -62 L98 -36Z" fill="#333"/>
   <path d="M0 2 Q14 -46 74 -44 Q134 -40 140 0 Q134 40 74 44 Q14 46 0 2Z" fill="#333"/><path d="M70 30 L60 52 L88 34Z" fill="#333"/>`;
-function oceanScene(el, goal, prize){
+function oceanScene(el, goal, prize, opt){
   const DEEP=280, NEAR=150, SURF=112;
   let ticks=""; for(let m=0;m<=10;m+=2){ const y=SURF+m/10*(DEEP-SURF); ticks+=`<line x1="14" x2="24" y1="${y}" y2="${y}" stroke="#d7f3ff" stroke-width="2" opacity=".8"/><text x="28" y="${y+4}" font-size="12" fill="#d7f3ff">${m}</text>`; }
   el.innerHTML = `<svg class="scn" viewBox="0 0 560 360" role="img" aria-label="把神秘大魚釣上來">
@@ -122,7 +126,7 @@ function oceanScene(el, goal, prize){
     spl.appendChild(c); setTimeout(()=>c.remove(),1100); } }
   let qLeft=goal;   /* 還剩幾題 */
   function label(){ const depth=Math.round((S.ty-SURF)/(DEEP-SURF)*10);
-    q("sceneLab").textContent = S.win ? "釣到神秘大魚了！拉拉桿看看是哪一條" : `神秘大魚在水深 ${depth} 公尺，再答 ${qLeft} 題！`; }
+    q("sceneLab").textContent = S.win ? (opt && opt.stage ? `釣到大魚了！${STAGE_WIN}` : "釣到神秘大魚了！拉拉桿看看是哪一條") : `神秘大魚在水深 ${depth} 公尺，${leftText(opt, qLeft)}！`; }
   label();
   return {
     setPlayer(p){ setSvgAv(q("oAv"), q("oFace"), p); },
@@ -138,7 +142,7 @@ function oceanScene(el, goal, prize){
 }
 
 /* --- 太空：勇士對決外星人 --- */
-function spaceScene(el, goal){
+function spaceScene(el, goal, prize, opt){
   const NSEG=Math.min(goal,20), segW=(130-(NSEG-1)*3)/NSEG; let hp=""; for(let i=0;i<NSEG;i++) hp+=`<rect class="hpseg" x="${(172+i*(segW+3)).toFixed(1)}" y="128" width="${segW.toFixed(1)}" height="12" rx="3" fill="#ff5d73"/>`;
   const BAND=[[206,266,-20],[266,262,25],[236,296,0],[192,282,15],[280,284,-15],[218,206,-30],[256,206,30],[214,292,20],[258,292,-10],[200,240,-12],[274,240,18],[236,198,0]];
   el.innerHTML = `<svg class="scn" viewBox="0 0 560 360" role="img" aria-label="勇士對決外星人">
@@ -199,7 +203,7 @@ function spaceScene(el, goal){
   </g></svg><div class="scenelab" id="sceneLab"></div>`;
   const svg=el.querySelector("svg"), q=id=>el.querySelector("#"+id);
   let left=goal, nb=0, won=false;   /* left＝外星人剩的血（總題數－答對題數） */
-  const label=()=>{ q("sceneLab").textContent = won || left<=0 ? "外星人被打跑了！" : `外星人還有 ${left} 格血`; };
+  const label=()=>{ q("sceneLab").textContent = won || left<=0 ? `外星人被打跑了！${opt && opt.stage ? STAGE_WIN : ""}` : `外星人還有 ${left} 格血`; };
   const segs=()=>q("sHp").querySelectorAll(".hpseg").forEach((r,i)=>r.classList.toggle("gone", i>=Math.ceil(left/goal*NSEG)));
   function bandage(){ const b=BAND[nb++ % BAND.length]; const g=document.createElementNS("http://www.w3.org/2000/svg","g");
     g.setAttribute("transform",`translate(${b[0]} ${b[1]}) rotate(${b[2]})`);
@@ -222,7 +226,7 @@ function spaceScene(el, goal){
 }
 
 /* --- 恐龍谷：神秘恐龍蛋 --- */
-function dinoScene(el, goal, hatchIdx){
+function dinoScene(el, goal, hatchIdx, opt){
   /* 光芒用固定的顏色（2026-10-24）：以前照星等變色，金色就知道是傳說 */
   const glow = "#ffe9a8";
   const EGG="M160 148 C205 148 232 210 232 255 C232 300 200 332 160 332 C120 332 88 300 88 255 C88 210 115 148 160 148Z";
@@ -264,7 +268,7 @@ function dinoScene(el, goal, hatchIdx){
   </g></svg><div class="scenelab" id="sceneLab"></div>`;
   const q=id=>el.querySelector("#"+id), egg=q("dEgg");
   let done=0, qLeft=goal;   /* done＝累計答對題數（裂痕），qLeft＝還剩幾題 */
-  const label=()=>{ q("sceneLab").textContent = qLeft>0 ? `再答 ${qLeft} 題，蛋就會打開` : "蛋快孵出來了！拉拉桿看看是誰"; };
+  const label=()=>{ q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋就會打開` : opt && opt.stage ? `蛋裂開了！${STAGE_WIN}` : "蛋快孵出來了！拉拉桿看看是誰"; };
   function render(){
     const p=done/goal, n=Math.ceil(p*CR.length);
     const crk=q("dCr").querySelectorAll(".crk");
@@ -292,7 +296,7 @@ function dinoScene(el, goal, hatchIdx){
   };
 }
 /* --- 甜點店：甜點師傅疊蛋糕 --- */
-function dessertScene(el, goal){
+function dessertScene(el, goal, prize, opt){
   const FL=[["#ff9fbf","#ffd9e6"],["#9a6040","#f3d2ae"],["#ffe7a3","#fffaf0"],["#a8dca0","#f1fbe9"],["#b9a3ff","#efe9ff"],["#ffbe7a","#fff0dc"]];
   const LG=Math.min(goal,12), BASE=328, CX=218, H=Math.min(30, 206/LG), W0=150, W1=Math.max(64, 150-LG*9);
   el.innerHTML = `<svg class="scn" viewBox="0 0 560 360" role="img" aria-label="甜點師傅疊蛋糕">
@@ -333,7 +337,7 @@ function dessertScene(el, goal){
   let done=0, qLeft=goal;   /* done＝疊了幾層蛋糕，qLeft＝還剩幾題（題目很多時，答對幾題才疊一層） */
   const wOf=i=> LG>1 ? W0-(W0-W1)*i/(LG-1) : W0;
   const label=()=>{ if(prog){ const left=prog[1]-prog[0]; q("sceneLab").textContent = left>0 ? `還有 ${left} 個字，蛋糕就完成了！` : "超級大蛋糕完成了！"; return; }
-    q("sceneLab").textContent = qLeft>0 ? `再答 ${qLeft} 題，蛋糕就完成了！` : "蛋糕完成了！"; };
+    q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋糕就完成了！` : `蛋糕完成了！${opt && opt.stage ? STAGE_WIN : ""}`; };
   function layer(i){
     const w=wOf(i), x=CX-w/2, y=BASE-(i+1)*H, [c,f]=FL[i%FL.length];
     let drip=`M${x} ${y+2} H${x+w} V${y+H*.42}`; const n=Math.max(4,Math.round(w/18));

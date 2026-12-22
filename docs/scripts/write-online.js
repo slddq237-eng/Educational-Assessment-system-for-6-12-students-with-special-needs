@@ -7,6 +7,8 @@
      4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
      5. 作答紀錄的「看筆跡、改判」：按「寫對」記進寫對（老師判斷），Excel 跟著變
      6. 平板：QR code 帶著書寫設定，平板打開後能寫、做完照字數分包送出（每包不超過約 1.6 萬字），老師電腦拆包後寫字欄位都在
+     7. 闖關打怪獸（第 2 步）：分關規則（每 3 個字一關、剩 1 個字併進前一關、合作時每人各寫）；一位學生寫 5 個字＝2 關，
+        每寫完一個字打掉這個字的愛心數、第 3 個字過關、最後打敗外星人，紀錄記遊戲和主題、最後抽到貼紙
    用到的字不寫死：用課本第一課（有 3 個以上的字），題目抽到哪個字就照那個字的軌跡寫。
    ========================================================= */
 module.exports = async function writeOnline(browser, base){
@@ -28,7 +30,8 @@ module.exports = async function writeOnline(browser, base){
     window.__setup = (mode, extra = {}) => {
       kids.length = 0; kids.push({code: "T1", name: "", grade: 4}, {code: "T2", name: "", grade: 4});
       const bk = state.book, ls = BOOKS[bk].lessons;
-      Object.assign(state, {goal: "W1", wOnline: true, answer: "turn", kids: new Set(["T1"]), qCount: 3, qMethod: "even"}, extra);
+      settings.practicePlay = "color";   /* 預設「一般」、不用主題；闖關打怪獸（第 7 段）自己改 */
+      Object.assign(state, {goal: "W1", wOnline: true, answer: "turn", kids: new Set(["T1"]), qCount: 3, qMethod: "even", themePick: "none", theme: ""}, extra);
       state.lessons = Object.keys(ls).map(n => `${bk}-${n}`).filter(k => lessonSize(k) >= 3).slice(0, 1);
       Object.assign(state.wr, {mode, retry: 1, tol: "mid", pre: false, hints: new Set(["trace", "next", "ruler"])});
       render();
@@ -115,6 +118,38 @@ module.exports = async function writeOnline(browser, base){
       if (s3.recs.length !== 2) errs.push(`${mode}：寫 2 題應該存 2 筆紀錄，現在 ${s3.recs.length} 筆`);
       else if (mode === 'trace' && (!s3.fx || r.wrongCount !== 1 || r.firstCorrect !== false || r.wTol !== 'strict' || r.wMode !== 'trace' || r.rule !== 'stroke')) errs.push(`描寫練習：第一筆寫錯應該跳 ✘、答錯 1 次、第一次就答對＝否、寬鬆度嚴一級：${JSON.stringify({fx: s3.fx, ...r})}`);
       else if (mode === 'order' && (r.firstCorrect !== true || r.wrongCount !== 0 || r.wMode !== 'order' || r.wOk !== '')) errs.push(`筆順練習：照順序寫完應該第一次就答對、程式判斷空白：${JSON.stringify(r)}`);
+    }
+    /* 7. 闖關打怪獸：場景一個字停 1.8 秒，5 個字約 20 秒 */
+    const s7 = await page.evaluate(async () => {
+      const split = (kn, n) => { const g = {queue: []}; for (let j = 0; j < n; j++) for (let k = 0; k < kn; k++) g.queue.push({kid: "K" + k});
+        WrPlay.levels(g); return g.lv.reduce((a, v) => (a[v] = (a[v] || 0) + 1, a), []).join("+"); };
+      const out = {split: [split(1, 10), split(1, 4), split(1, 5), split(2, 5)].join(" "), caps: []};
+      __setup("free", {qCount: 5, themePick: "space", theme: "space"}); state.wr.retry = 0;
+      settings.practicePlay = "game"; settings.partner = false; render();   /* 不請學生選貼紙夥伴（前面幾段已經抽到貼紙） */
+      out.play = document.querySelector("#playArea").textContent.replace(/\s+/g, "");
+      await __start();
+      out.game = G.game; out.lvAll = G.lvAll;
+      for (let q = 0; q < 5; q++) {
+        for (let w = 0; w < 80 && !(G.pos === q && !document.querySelector("#pBody").hidden && document.querySelector("#wpDone")); w++) await __wait(100);
+        if (G.pos !== q || !document.querySelector("#wpDone")) return {...out, err: `第 ${q + 1} 個字沒有出現寫字的格子`};
+        const t = Strokes.track(G.cur.it.c);
+        __write(q === 1 ? t.slice(0, Math.max(1, t.length - 2)) : t); document.querySelector("#wpDone").click(); await __wait(50); await __next(); await __wait(500);
+        out.caps.push(document.querySelector("#pScene").hidden ? "" : document.querySelector("#sceneCap").textContent.trim());
+      }
+      for (let w = 0; w < 120 && !G.over; w++) await __wait(100);
+      const recs = records.filter(r => r.session === G.session).sort((a, b) => a.at < b.at ? -1 : 1);
+      return {...out, over: G.over, head: document.querySelector("#result .brand small").textContent,
+        recs: recs.map(r => ({game: r.game, gameType: r.gameType, theme: r.theme, code: r.rewardCode, h: r.wOk === "" ? 3 : Handwriting.hearts(r.wTotal)}))};
+    });
+    if (s7.err) errs.push(`闖關打怪獸：${s7.err}`);
+    else {
+      if (s7.split !== '3+3+4 4 3+2 6+4') errs.push(`闖關的分關不對（10 個字、4 個字、5 個字、2 人各 5 個字）：${s7.split}，應該是 3+3+4 4 3+2 6+4`);
+      if (!/闖關打怪獸/.test(s7.play) || !/寫字不能玩賓果/.test(s7.play)) errs.push(`線上書寫第 4 步的「怎麼玩」不對：${s7.play.slice(0, 80)}`);
+      if (s7.game !== 'solo' || s7.lvAll !== 2) errs.push(`一位學生寫 5 個字應該是個人遊戲、2 關，現在 ${s7.game}、${s7.lvAll} 關`);
+      const hs = s7.recs.map(r => r.h), bad = s7.caps.slice(0, 4).filter((c, i) => !c.includes(`${hs[i]} 顆愛心`));
+      if (bad.length || !/第 1 關過關/.test(s7.caps[2]) || !/打敗外星人/.test(s7.caps[4])) errs.push(`闖關的場景不對（每個字打掉這個字的愛心數 ${hs.join("、")}、第 3 個字過關、最後打敗外星人）：${JSON.stringify(s7.caps)}`);
+      if (!s7.over || s7.head !== '寫字評量') errs.push(`闖關打完應該到結果畫面、標題「寫字評量」：${s7.over}／${s7.head}`);
+      if (s7.recs.length !== 5 || s7.recs.some(r => r.game !== 'solo' || r.gameType !== 'fight' || r.theme !== 'space') || !s7.recs[4].code) errs.push(`闖關的紀錄要記遊戲、主題，最後一題有抽到的貼紙：${JSON.stringify(s7.recs)}`);
     }
     /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */
     const tab = await page.evaluate(() => {
