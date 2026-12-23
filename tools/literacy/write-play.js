@@ -8,7 +8,8 @@
      遮擋書寫（W7，CCC＝Cover-Copy-Compare，2026-12-23 維護者選 11-1～11-4）：看範字 G.wr.look 秒 → 遮住 → 憑記憶寫 → 按「寫好了」打開比較（不標哪一筆錯）→
        寫錯了學生自己點要擦掉的筆、照著範字訂正（fix，不判斷）→ 蓋起來再寫一次（G.wr.retry 次，最少 1 次）；寫對就下一題。
        遮住時可以按「再看一次」，次數記在紀錄的「看範字次數」（wLook）；遮擋書寫沒有一筆一筆檢查；
-     教學模式每一題先播語詞、出現語詞（這個字標顏色）和延伸造詞（writing.js 的 wrMoreWords），按「開始寫」才出現格子；寫完看標準字時再唸一次語詞。
+     教學模式每一題先播語詞、出現語詞（這個字標顏色）和延伸造詞（writing.js 的 wrMoreWords），按「開始寫」才出現格子；寫的時候格子左邊不放語詞，只留喇叭（2026-12-23 維護者決定：遮擋書寫遮住後語詞會洩漏答案）；
+       寫完看標準字時再唸一次語詞、語詞出現在左邊。
    兩種檢查方式（G.wr.mode：第 4 步提示「一筆一筆檢查」有沒有勾，data.js 的 wrMode）：
      寫完再檢查（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
        寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：描寫範字、提示下一筆（7-3）。
@@ -124,9 +125,9 @@ window.WrPlay = (() => {
     const body = g === "W1" ? `<div class="wword zy">${wrZhuyinHtml(it)}</div>`
       : g === "W3" ? `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>`
       : g === "W4" ? `<div class="wmaskq">${wrMaskZy(it, G.useStrokes, "big")}</div>`
-      : g === "W6" ? `<div class="wrmodelbox">${modelHtml()}</div>${wordHtml(it, "small")}`
-      : g === "W7" ? `<div class="wrmodelbox" id="wpModel">${cur.peek ? modelHtml() : ""}</div>${wordHtml(it, "small")}`
-      : g === "W5" ? wordHtml(it) : "";
+      : g === "W6" ? `<div class="wrmodelbox">${modelHtml()}</div>`
+      : g === "W7" ? `<div class="wrmodelbox" id="wpModel">${cur.peek ? modelHtml() : ""}</div>`
+      : "";   /* 教學模式寫的時候不放語詞（描寫、抄寫、遮擋書寫），寫完才出現（result） */
     const spk = g === "W1" || g === "W2" || teach() ? `<button class="speaker"${speakerStyle()} id="wpSpk" aria-label="${g === "W1" ? "唸題目" : "再聽一次"}">${speakerSvg()}</button>` : "";
     return `<div class="wrprompt">${body}${spk}</div>`;
   }
@@ -312,7 +313,10 @@ window.WrPlay = (() => {
     cancelAnimationFrame(anim); clearTimeout(cur.peekT);
     const main = $p(".wrmain");
     main.innerHTML = `<div class="wrres">${html}<button class="go" id="wpGo">${label}</button></div>`;
-    if(teach()) speak(promptOf(cur.it));   /* 教學模式：寫完再唸一次語詞（10-2；語詞一直在左邊） */
+    if(teach()){   /* 教學模式：寫完再唸一次語詞（10-2），語詞出現在喇叭上面；再寫一次、訂正時又拿掉（promptHtml 沒有語詞） */
+      speak(promptOf(cur.it));
+      const spk = $p("#wpSpk"); if(spk && !$p(".wrprompt .wrstimw")) spk.insertAdjacentHTML("beforebegin", wordHtml(cur.it, G.goal === "W5" ? "" : "small"));
+    }
     const mb = $p("#wpModel"); if(mb) mb.innerHTML = modelHtml();   /* 遮擋書寫：打開比較 */
     const go = $p("#wpGo");
     go.onclick = () => { go.disabled = true; clearInterval(animT); next(); };
