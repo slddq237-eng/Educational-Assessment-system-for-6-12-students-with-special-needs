@@ -9,6 +9,7 @@
      2. 學生的每一筆配一筆最像的標準筆畫（越像越先配）；配不到的標準筆畫＝少寫，配不到的學生筆畫＝多寫。
      3. 配好的每一對比：位置（起點、終點離多遠）、筆形（扣掉位置後的形狀、每一小段的走向）、方向（起點到終點的角度）。
         太短的筆畫（點）不看方向和筆形的走向。
+     4. 結尾往左上收的一段（2026-12-23）：收筆（日、目、白的橫折）有沒有寫都算對；鉤（月、刀、小、可）沒勾算筆形不對。見下面 HOOK 那一段。
    判斷不出：寫成別的字、部件被換掉（只知道哪個部件沒寫對）。
 
    Handwriting.score(字, 學生的筆畫, 寬鬆度)：學生的筆畫＝[[[x,y],…],…]（0～512，和格子一樣大）；寬鬆度 "loose"／"mid"／"strict"（預設 mid）。
@@ -18,7 +19,7 @@
      hearts       愛心 0～5（4-2：每 20% 一顆，有寫就至少一顆，沒寫 0）
      errors       錯誤類型（1-2，可複選）：少寫一筆、多寫一筆、筆形不對、順序不對、方向相反、位置偏移、沒寫
      badParts     沒寫對的部件是部件表第一層的第幾塊（0 起算；這個字沒有第一層筆畫範圍時是 null）
-     missing      少寫的是標準字的第幾筆（0 起算）；per：學生每一筆的結果 {j 配到第幾筆（-1＝多寫）, pos, shape, dir, order, ok}
+     missing      少寫的是標準字的第幾筆（0 起算）；per：學生每一筆的結果 {j 配到第幾筆（-1＝多寫）, pos, shape, dir, order, ok, hook（false＝筆形對但少了鉤）}
      T            學生座標換到標準字座標的縮放和平移（畫對照圖用：x' = ax*x + bx）
    Handwriting.hearts(百分比)：換成愛心數；Handwriting.TOL：三級寬鬆度的門檻；Handwriting.TOL_NAME：寬、中、嚴
    Handwriting.check(字, 第k筆, 學生這一筆, 前面寫對的筆, 寬鬆度, {fixed})：寫一筆就檢查（2026-12-21，描寫練習、筆順練習用）。
@@ -118,6 +119,69 @@ window.Handwriting = (() => {
 
   const hearts = p => p <= 0 ? 1 : Math.min(5, Math.ceil(p / 20));
 
+  /* ---------- 結尾往左上收的那一段：收筆和鉤（2026-12-23 維護者決定；分析見 docs/design/writing-hooks.md） ----------
+     教育部軌跡有 1427 筆結尾往左上收一段（往下寫了至少 40 以後，往上、不往右的那幾個點，長度至少 15；座標 0～512）。
+     看標準字外形上這一段的後半有沒有被同一個字的別的筆蓋住：蓋住＝收筆（日、目、白、四的橫折，毛筆的收筆，不用勾），
+     沒蓋住＝鉤（月、刀、小、可、寸，要勾）。收筆：有沒有寫都算對（和拿掉這一段的軌跡比，兩種取比較像的）。
+     鉤：學生那一筆寫到最下面以後要往回勾，夠長、方向接近標準的鉤（HOOK，寬、中、嚴都檢查），沒勾算「筆形不對」（不加錯誤類型，不改作答紀錄格式）。
+     只改比對方式、不改教育部的資料（授權只同意軌跡比對，docs/materials/stroke-data.md）。
+     判斷蓋住要用筆畫外形（Strokes.each）和瀏覽器的 canvas；外形還沒下載時先不分類（照原本的比法，下次再試）。 */
+  const HOOK = {loose: {len: .25, ang: 80}, mid: {len: .35, ang: 70}, strict: {len: .45, ang: 60}};   /* 學生的鉤至少有標準鉤的幾成長、方向差幾度以內（試驗值，學校實測後再調） */
+  const TAIL_END = {固: [1], 圈: [1], 國: [1], 廂: [8], 奮: [12], 蕾: [13], 黯: [18], 碑: [7]};   /* 沒被蓋住、其實是收筆的橫折（大口框、目、田、日；第幾筆 0 起算） */
+  const tailCache = new Map();
+  let tailCtx = null;
+  function tailStart(p){
+    if(p.length < 3) return -1;
+    let m = p.length - 1;
+    while(m > 0 && p[m][1] < p[m - 1][1] && p[m][0] <= p[m - 1][0] + 3) m--;
+    if(m === p.length - 1 || m < 1 || p[m][1] - p[Math.max(0, m - 2)][1] < 40 || lenOf(p.slice(m)) < 15) return -1;
+    return m;
+  }
+  /* 每一筆：null（沒有往左上收的一段）、{end, cut 拿掉收筆的軌跡}、{hook, h 標準的鉤（轉彎處到筆尾）} */
+  function tails(c, std){
+    if(tailCache.has(c)) return tailCache.get(c);
+    const outl = typeof Strokes.each === "function" && Strokes.each(c);
+    if(!outl || outl.length !== std.length || typeof document === "undefined" || typeof Path2D === "undefined") return std.map(() => null);
+    if(!tailCtx) tailCtx = document.createElement("canvas").getContext("2d");
+    const paths = outl.map(d => new Path2D(d));
+    const out = std.map((p, j) => {
+      const m = tailStart(p); if(m < 0) return null;
+      const tail = p.slice(m), pts = [];
+      for(let i = 1; i < tail.length; i++) for(let k = 1; k <= 4; k++) pts.push([tail[i - 1][0] + (tail[i][0] - tail[i - 1][0]) * k / 4, tail[i - 1][1] + (tail[i][1] - tail[i - 1][1]) * k / 4]);
+      const far = pts.slice(Math.floor(pts.length / 2));
+      const cov = far.filter(([x, y]) => paths.some((P, i) => i !== j && tailCtx.isPointInPath(P, x, y))).length / far.length;
+      if(cov >= .5 || (TAIL_END[c] || []).includes(j)) return {end: true, cut: p.slice(0, m + 1)};
+      return {hook: true, h: [p[p.length - 1][0] - p[m][0], p[p.length - 1][1] - p[m][1]]};
+    });
+    tailCache.set(c, out);
+    return out;
+  }
+  /* 學生這一筆有沒有勾：照標準的方向擺好（倒著寫的反過來），最後 4 成重新取 17 個點，從筆尾往回找「往鉤的方向走」（和標準的鉤差 60 度以內）的那一段，
+     就是學生的鉤；要夠長、整段方向接近標準的鉤。用最下面的點當轉彎處會出錯（例如「危」最後一筆往右再往上勾，2026-12-23 試算） */
+  function hookOk(s, p, tl, tol){
+    const H = HOOK[tol] || HOOK.mid, e = p[0], z = s.length - 1, lh = Math.hypot(...tl.h);
+    if(Math.hypot(s[0][0] - e[0], s[0][1] - e[1]) > Math.hypot(s[z][0] - e[0], s[z][1] - e[1])) s = s.slice().reverse();
+    const L = lenOf(s); let acc = 0, i0 = 0;
+    for(let i = z; i > 0; i--){ acc += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); if(acc >= .4 * L){ i0 = i - 1; break; } }
+    const a = resample(s.slice(i0), 17), along = (x, y) => (x[0] * y[0] + x[1] * y[1]) / ((Math.hypot(...x) * Math.hypot(...y)) || 1);
+    let q = a.length - 1;
+    while(q > 0 && along([a[q][0] - a[q - 1][0], a[q][1] - a[q - 1][1]], tl.h) >= .5) q--;
+    const u = [a[a.length - 1][0] - a[q][0], a[a.length - 1][1] - a[q][1]], lu = Math.hypot(...u);
+    return lu >= H.len * lh && Math.acos(Math.max(-1, Math.min(1, along(u, tl.h)))) * 180 / Math.PI <= H.ang;
+  }
+  /* 比一筆（加上收筆、鉤）：hook＝false 表示筆形對但少了鉤 */
+  function judge(s, std, j, tl, size, t, tol){
+    const r = compare(s, std[j], size, t);
+    if(!tl) return r;
+    if(tl.end){
+      if(r.pos && r.shape) return r;
+      const r2 = compare(s, tl.cut, size, t);
+      return r2.pos && r2.shape ? r2 : r;
+    }
+    if(r.shape && !hookOk(s, std[j], tl, tol)) Object.assign(r, {shape: false, hook: false});
+    return r;
+  }
+
   function score(c, strokes, tol = "mid"){
     const std = typeof Strokes !== "undefined" && Strokes.track(c);
     if(!std) return null;
@@ -127,6 +191,7 @@ window.Handwriting = (() => {
     if(!m) return {c, tol, n, m, correct: false, pct: {total: 0, stroke: 0, order: 0, struct: 0}, hearts: 0, errors: ["沒寫"], badParts: null, missing: [...Array(n).keys()], per: [], T: null};
     const gb = bboxOf(std.flat()), size = Math.max(gb[2] - gb[0], gb[3] - gb[1]);
     const stdR = std.map(e => resample(e)), stdB = stdR.map(bends), stdShort = std.map(e => lenOf(e) < .12 * size);   /* 先算好，每種對齊都用 */
+    const TL = tails(c, std);   /* 收筆、鉤（2026-12-23） */
     /* 對齊一次：從外框 box 開始，配對、用配得好的筆畫重新對齊、再配對一次 */
     function align(box){
       let T = fitByBox(box, strokes.flat()), match = null, costs = null;
@@ -162,7 +227,7 @@ window.Handwriting = (() => {
         }
       }
       const S = strokes.map(s => s.map(p => apply(T, p)));
-      const per = S.map((s, i) => match[i] >= 0 ? Object.assign({j: match[i]}, compare(s, std[match[i]], size, t)) : {j: -1, pos: false, shape: false, dir: "ok"});
+      const per = S.map((s, i) => match[i] >= 0 ? Object.assign({j: match[i]}, judge(s, std, match[i], TL[match[i]], size, t, tol)) : {j: -1, pos: false, shape: false, dir: "ok"});
       const cost = costs.filter(k => match[k.i] === k.j).reduce((x, k) => x + k.g, 0);
       return {T, per, ok: per.filter(r => r.pos && r.shape).length, cost};
     }
@@ -234,7 +299,7 @@ window.Handwriting = (() => {
       T = {ax: s, ay: s, bx: m[0] - s * m[0], by: m[1] - s * m[1]};
       t = Object.assign({}, t, {pos: Math.max(t.pos, TOL.loose.pos)});
     }
-    const s = pts.map(p => apply(T, p)), want = compare(s, std[k], size, t), fit = want.pos && want.shape;
+    const s = pts.map(p => apply(T, p)), want = judge(s, std, k, tails(c, std)[k], size, t, tol), fit = want.pos && want.shape;   /* 收筆、鉤（2026-12-23） */
     /* 這一筆和標準第 j 筆差多少（位置＋走向，方向不管） */
     const a = resample(s), ab = bends(a), abr = bends(a.slice().reverse());
     const cost = j => { const b = resample(std[j]); return Math.min(meanDist(a, b), meanDist(a.slice().reverse(), b)) / size + (lenOf(std[j]) < .12 * size ? 0 : .5 * Math.min(angDiff(ab, bends(b)), angDiff(abr, bends(b))) / 180); };
@@ -369,5 +434,5 @@ window.Handwriting = (() => {
     return {c, tol, pct: Math.round(100 * best.fill * (1 - best.extra)), correct: !missing.length && best.extra <= EXTRA_OK, per: best.per, missing, extra: best.extra};
   }
 
-  return {score, check, frame, cover, hearts, TOL, TOL_NAME};
+  return {score, check, frame, cover, hearts, TOL, TOL_NAME, HOOK};
 })();
