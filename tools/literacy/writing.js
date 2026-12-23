@@ -239,7 +239,7 @@ function renderWriting(){
    首頁「線上書寫評量」卡片進來（?area=wonline，data.js 的 WR_ONLINE_PAGE）就是線上書寫（state.wOnline），不能和紙本切換（2026-12-22）；線上書寫和識字一樣 4 步（setup.js 的 WSTEPS_WO），第 4 步是書寫設定（state.wr），
    按「開始」學生在這台電腦或平板上寫（write-play.js）、存作答紀錄；平板掃 QR code 也可以（tablet.js）。 */
 const WR_TOL_NAME = {loose: "寬", mid: "中", strict: "嚴"};
-/* 這個模式、檢查方式能開的提示：描寫（W5）已經照著字描，沒有描寫範字、字形尺；抄寫、看後遮擋旁邊有範字（或可以再看一次），不開描寫範字（格子裡出現字就不是抄寫、看後遮擋了）；
+/* 這個模式、檢查方式能開的提示：描寫（W5）已經照著字描，沒有描寫範字、字形尺；抄寫、遮擋書寫旁邊有範字（或可以再看一次），不開描寫範字（格子裡出現字就不是抄寫、遮擋書寫了）；
    一筆一筆檢查時描寫範字不開（同原本的筆順練習） */
 const wrHintsOf = (goal = state.goal, mode = wrMode(goal)) => goal === "W5" ? ["next"] : isTeach(goal) || mode !== "free" ? ["next", "ruler"] : ["trace", "next", "ruler"];
 /* 這次的提示設定（紀錄的「提示設定」，2026-12-23 起含「一筆一筆檢查」）、答錯規則（「答錯規則」：再寫一次 retry、看答案就下一題 show、一筆一筆檢查是寫錯的那一筆重寫 stroke） */

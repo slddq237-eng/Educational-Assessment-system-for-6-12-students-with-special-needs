@@ -141,7 +141,7 @@ const GOAL_CAPS = {
 const goalCaps = (goal = state.goal) => GOAL_CAPS[goal] || {};
 const wantStrokes = (goal = state.goal, kind = state.kind) => { const v = goalCaps(goal).loadStrokes; return v === true || (v === "practice" && kind !== "formal"); };   /* 這次作答要不要下載教育部筆畫 */
 const isWriting = (goal = state.goal) => !!goalCaps(goal).writing;   /* 寫字組（W1～W7） */
-const isTeach = (goal = state.goal) => !!goalCaps(goal).teach;   /* 線上書寫評量的教學模式（W5 描寫、W6 抄寫、W7 看後遮擋）；W1～W4 是默寫 */
+const isTeach = (goal = state.goal) => !!goalCaps(goal).teach;   /* 線上書寫評量的教學模式（W5 描寫、W6 抄寫、W7 遮擋書寫）；W1～W4 是默寫 */
 /* 寫字組分紙筆和線上書寫（2026-12-21，寫字第 3 版練習版，docs/plans/writing-v3.md 第 7 節）：
    紙筆（第 1、2 版）設定只有 3 步、不選學生、不留紀錄；線上書寫和識字一樣 4 步（選學生、作答方式、書寫設定），學生在電腦或平板上寫、存紀錄 */
 const isWrPaper = () => isWriting() && !state.wOnline;
@@ -157,7 +157,7 @@ const WR_CHECK_NAME = {free: "寫完再檢查", trace: "一筆一筆檢查", ord
 const wrChkKey = (goal = state.goal) => isTeach(goal) ? goal : "dict";   /* 「一筆一筆檢查」每個模式各記一個（默寫 W1～W4 共用一個） */
 const wrChecked = (goal = state.goal) => !!state.wr.chk[wrChkKey(goal)];
 const wrMode = (goal = state.goal) => !wrChecked(goal) ? "free" : goal === "W5" ? "trace" : "order";
-const WR_LOOKS = [2, 3, 5];   /* 看後遮擋：範字給學生看幾秒（預設 3 秒，老師可以改） */
+const WR_LOOKS = [2, 3, 5];   /* 遮擋書寫：範字給學生看幾秒（預設 3 秒，老師可以改） */
 /* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：每位學生每幾個字一關，每關一隻怪物，
    血量＝這一關的字數 × 5 顆愛心，每寫完一個字打掉這個字的愛心數（4-4 C）；沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆。
    每關幾個字老師在第 4 步選（state.wr.lv，2026-12-22 維護者決定預設 8 個字）：WR_LEVELS 的數字，或 "lesson"＝全課生字（一課一關） */
@@ -195,7 +195,7 @@ const GOALS = [
   /* 線上書寫評量的教學模式（2026-12-23，writing-modes.md）：teach＝只在線上書寫評量第 1 步的「模式」出現，紙本出卷看不到 */
   {id:"W5", group:"寫字", teach:true, name:"描寫", what:"先聽語詞、看延伸造詞，再照著格子裡淡淡的字描"},
   {id:"W6", group:"寫字", teach:true, name:"抄寫", what:"先聽語詞、看延伸造詞，再看著旁邊的範字，在空格子裡寫"},
-  {id:"W7", group:"寫字", teach:true, name:"看後遮擋", what:"先聽語詞、看延伸造詞；範字看 3 秒（老師可以改）就遮住，再寫出來"}
+  {id:"W7", group:"寫字", teach:true, name:"遮擋書寫（CCC）", what:"先聽語詞、看延伸造詞；看範字 3 秒（老師可以改）就遮住，憑記憶寫出來，寫完和標準字比一比（看、遮、寫、比）"}
 ];
 /* 紀錄裡的 goal 值換成畫面和 Excel 上的目標名稱（2026-10-25 起不寫「目標 3」）；沒有這個目標就照寫原值 */
 const goalName = id => { const g = GOALS.find(x => x.id === id); return g ? g.name : `目標 ${id}`; };
@@ -489,7 +489,7 @@ const state = {
   prepost:"",   /* 這次是前測還是後測（只有正式評量；""＝不標）。沒有前後測代號、不做補考（2026-10-25） */
   kids:new Set(),
   /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
-     一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、每關幾個字 lv、看後遮擋看幾秒 look */
+     一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、每關幾個字 lv、遮擋書寫看幾秒 look */
   wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), chk:{W5:true}, pre:false, tol:"mid", lv:WR_LEVEL, look:3}
 };
 let dBook = "h2";

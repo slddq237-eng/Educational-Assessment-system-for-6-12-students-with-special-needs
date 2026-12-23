@@ -4,7 +4,7 @@
    play.js 的 newItem 看到 G.wr 就交給 WrPlay.item：左邊是題目（同紙筆的 writing.js：看注音、聽音、看部件、看遮擋），
    中間是寫字的格子（字形尺：格子依字的結構分區上淡色，同考卷的 shared/ruler-cell.js；沒開或這個字沒有分區就畫十字格），旁邊是按鈕。
    四種模式（設定第 1 步，2026-12-23 維護者決定，docs/plans/writing-modes.md）：默寫（W1～W4，題目同上）和三種教學模式——
-     描寫（W5，格子裡淡淡的字照著描，寬鬆度嚴一級）、抄寫（W6，範字放在格子旁邊）、看後遮擋（W7，範字看 G.wr.look 秒就遮住，可以按「再看一次」）；
+     描寫（W5，格子裡淡淡的字照著描，寬鬆度嚴一級）、抄寫（W6，範字放在格子旁邊）、遮擋書寫（W7，範字看 G.wr.look 秒就遮住，可以按「再看一次」）；
      教學模式每一題先播語詞、出現語詞（這個字標顏色）和延伸造詞（writing.js 的 wrMoreWords），按「開始寫」才出現格子；寫完看標準字時再唸一次語詞。
    兩種檢查方式（G.wr.mode：第 4 步提示「一筆一筆檢查」有沒有勾，data.js 的 wrMode）：
      寫完再檢查（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
@@ -58,7 +58,7 @@ window.WrPlay = (() => {
     cur.pre = cur.mode !== "free" && !!w.pre;
     cur.ruler = w.hints.includes("ruler") && G.goal !== "W5" && cur.mode !== "trace" && !!(typeof RulerCell !== "undefined" && RulerCell.blocks(cur.c, true));
     Object.assign(cur.used, {look: 0});
-    cur.peek = G.goal === "W7";   /* 看後遮擋：範字還沒遮住（這時候不能寫） */
+    cur.peek = G.goal === "W7";   /* 遮擋書寫：範字還沒遮住（這時候不能寫） */
     G.cur = {it, b, opts: [], wrong: 0, firstPick: null, firstSec: null, shown: [], hintPos: 0, teacher: 0, reads: new Set(), t0: now, tShown: now, done: false, wr: cur};
     drawBar(it);
     if(teach()) return stim(it);
@@ -97,7 +97,7 @@ window.WrPlay = (() => {
     const s = std(), g = $p("#wpGhost");
     if(g) g.innerHTML = s.length ? s.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="256" class="ghostch">${esc(cur.c)}</text>`;
   }
-  /* 看後遮擋（W7）：範字看 G.wr.look 秒就遮住，這時候才能寫；「再看一次」再看同樣秒數（記在用到的提示） */
+  /* 遮擋書寫（W7）：範字看 G.wr.look 秒就遮住，這時候才能寫；「再看一次」再看同樣秒數（記在用到的提示） */
   function look(){
     const c = cur, box = $p("#wpModel"); if(!box) return;
     c.peek = true; clearTimeout(c.peekT);
@@ -158,7 +158,7 @@ window.WrPlay = (() => {
     const pt = e => { const r = pad.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 5120) / 10, Math.round((e.clientY - r.top) / r.height * 5120) / 10]; };
     pad.addEventListener("pointerdown", e => {
       if(!cur || cur.res || live || cur.busy || G.cur.done) return;
-      if(cur.peek) return status("等字遮住了再寫。");   /* 看後遮擋：範字還看得到 */
+      if(cur.peek) return status("等字遮住了再寫。");   /* 遮擋書寫：範字還看得到 */
       if(e.pointerType === "mouse" && e.button !== 0) return;
       if(e.pointerType === "touch" && cur.tools.has("pen")) return;
       e.preventDefault();

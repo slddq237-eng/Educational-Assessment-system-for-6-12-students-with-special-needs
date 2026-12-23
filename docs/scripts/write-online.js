@@ -7,9 +7,9 @@
      4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
      5. 作答紀錄的「看筆跡、改判」：按「寫對」記進寫對（老師判斷），Excel 跟著變
      6. 平板：QR code 帶著書寫設定，平板打開後能寫、做完照字數分包送出（每包不超過約 1.6 萬字），老師電腦拆包後寫字欄位都在
-     8. 四種模式（2026-12-23，docs/plans/writing-modes.md）：第 1 步先選模式（描寫、抄寫、看後遮擋、默寫），默寫才有原本四種題目；
+     8. 四種模式（2026-12-23，docs/plans/writing-modes.md）：第 1 步先選模式（描寫、抄寫、遮擋書寫（CCC）、默寫），默寫才有原本四種題目；
         教學模式先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」才寫，寫完再出現語詞；抄寫旁邊有範字；
-        看後遮擋範字看幾秒才遮住（看得到時不能寫）、可以「再看一次」；描寫預設一筆一筆檢查；紀錄記 W5～W7、檢查方式、用到的提示
+        遮擋書寫（CCC）範字看幾秒才遮住（看得到時不能寫）、可以「再看一次」；描寫預設一筆一筆檢查；紀錄記 W5～W7、檢查方式、用到的提示
      7. 闖關打怪獸（第 2 步）：第 4 步「每關」預設 8 個字；分關規則（剩不到半關併進前一關、合作時每人各寫、全課生字一課一關）；
         每關 3 個字時一位學生寫 5 個字＝2 關，
         每寫完一個字打掉這個字的愛心數、第 3 個字過關、最後打敗外星人，紀錄記遊戲和主題、最後抽到貼紙
@@ -185,7 +185,7 @@ module.exports = async function writeOnline(browser, base){
       out.review = {word: !!document.querySelector(".wrprompt .wrstimw"), said: said.length};
       await __next(); await __wait(300);
       out.r6 = records.filter(r => r.session === G.session).map(r => ({goal: r.goal, wMode: r.wMode, hints: r.hints, ok: r.wOk, start: r.wStartSec}));
-      /* 看後遮擋（一筆一筆檢查，看 2 秒）：看得到時寫不進去；遮住後按「再看一次」 */
+      /* 遮擋書寫（CCC）（一筆一筆檢查，看 2 秒）：看得到時寫不進去；遮住後按「再看一次」 */
       __setup("order", {goal: "W7", qCount: 1}); state.wr.chk = {W7: true}; render(); showStep(4); out.sum7 = document.querySelector("#sum").textContent;
       startSession(); G.queue = G.queue.filter(it => Strokes.track(it.c)); document.querySelector("#introGo").click(); await __wait(200); await __go();
       const t7 = Strokes.track(G.cur.it.c);
@@ -210,8 +210,8 @@ module.exports = async function writeOnline(browser, base){
     });
     {
       const x = s8;
-      if (x.dict.join() !== '描寫,抄寫,看後遮擋,默寫,看注音寫國字,聽音寫字,看部件寫字,看遮擋寫國字' || x.teach.join() !== '描寫,抄寫,看後遮擋,默寫' || x.h1 !== '今天要用哪一種模式？')
-        errs.push(`第 1 步應該先選模式（描寫、抄寫、看後遮擋、默寫），選默寫才有四種題目：${x.dict.join('、')}／${x.teach.join('、')}／${x.h1}`);
+      if (x.dict.join() !== '描寫,抄寫,遮擋書寫（CCC）,默寫,看注音寫國字,聽音寫字,看部件寫字,看遮擋寫國字' || x.teach.join() !== '描寫,抄寫,遮擋書寫（CCC）,默寫' || x.h1 !== '今天要用哪一種模式？')
+        errs.push(`第 1 步應該先選模式（描寫、抄寫、遮擋書寫（CCC）、默寫），選默寫才有四種題目：${x.dict.join('、')}／${x.teach.join('、')}／${x.h1}`);
       if (!x.more || x.more.more.includes(x.more.w) || x.more.more.some(w => !w.includes(x.more.c))) errs.push(`延伸造詞應該是有這個字的其他語詞：${JSON.stringify(x.more)}`);
       if (x.chk6 || !/抄寫（教學模式/.test(x.sum6) || !/寫完再檢查/.test(x.sum6)) errs.push(`抄寫的第 4 步：預設不勾一筆一筆檢查、摘要寫教學模式：${x.sum6.slice(0, 80)}`);
       if (x.stim.b !== x.stim.c || x.stim.pad || !x.stim.said.length) errs.push(`教學模式一開始應該唸語詞、出現語詞（這個字標顏色），還沒有格子：${JSON.stringify(x.stim)}`);
@@ -220,14 +220,14 @@ module.exports = async function writeOnline(browser, base){
       if (x.copy.trace) errs.push('抄寫不應該有「描寫範字」（格子裡出現字就不是抄寫了）');
       const r6 = x.r6[0] || {};
       if (x.r6.length !== 1 || r6.goal !== 'W6' || r6.wMode !== 'free' || r6.ok !== true || r6.start === '') errs.push(`抄寫的紀錄不對：${JSON.stringify(x.r6)}`);
-      if (!/範字看幾秒2 秒/.test(x.sum7) || !/一筆一筆檢查/.test(x.sum7)) errs.push(`看後遮擋的摘要要有看幾秒、一筆一筆檢查：${x.sum7.slice(0, 120)}`);
-      if (!x.peek.model || x.peek.cover || x.peek.acc !== 0 || !x.covered || !x.again) errs.push(`看後遮擋：範字看得到時不能寫，時間到遮住，按「再看一次」再出現：${JSON.stringify([x.peek, x.covered, x.again])}`);
+      if (!/範字看幾秒2 秒/.test(x.sum7) || !/一筆一筆檢查/.test(x.sum7)) errs.push(`遮擋書寫（CCC）的摘要要有看幾秒、一筆一筆檢查：${x.sum7.slice(0, 120)}`);
+      if (!x.peek.model || x.peek.cover || x.peek.acc !== 0 || !x.covered || !x.again) errs.push(`遮擋書寫（CCC）：範字看得到時不能寫，時間到遮住，按「再看一次」再出現：${JSON.stringify([x.peek, x.covered, x.again])}`);
       const r7 = x.r7[0] || {};
-      if (x.r7.length !== 1 || r7.goal !== 'W7' || r7.wMode !== 'order' || !/再看一次/.test(r7.hints) || !/一筆一筆檢查/.test(r7.hints)) errs.push(`看後遮擋的紀錄不對：${JSON.stringify(x.r7)}`);
+      if (x.r7.length !== 1 || r7.goal !== 'W7' || r7.wMode !== 'order' || !/再看一次/.test(r7.hints) || !/一筆一筆檢查/.test(r7.hints)) errs.push(`遮擋書寫（CCC）的紀錄不對：${JSON.stringify(x.r7)}`);
       if (!x.chk5 || x.mode5 !== 'free' || !x.ghost) errs.push(`描寫：預設勾一筆一筆檢查，不勾時格子裡也有淡淡的字：${JSON.stringify([x.chk5, x.mode5, x.ghost])}`);
       const r5 = x.r5[0] || {};
       if (r5.goal !== 'W5' || r5.wMode !== 'free' || r5.tol !== 'strict') errs.push(`描寫（寫完再檢查）的紀錄要記 W5、寬鬆度嚴一級：${JSON.stringify(x.r5)}`);
-      if (x.xl !== '寫字・看後遮擋') errs.push(`Excel「評量目標」應該是「寫字・看後遮擋」，現在「${x.xl}」`);
+      if (x.xl !== '寫字・遮擋書寫（CCC）') errs.push(`Excel「評量目標」應該是「寫字・遮擋書寫（CCC）」，現在「${x.xl}」`);
     }
     /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */
     const tab = await page.evaluate(() => {
