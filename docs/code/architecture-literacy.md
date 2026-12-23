@@ -21,6 +21,7 @@
 | `gacha.js` | — | 扭蛋機：拉拉桿揭曉貼紙、各星等特效與聲音 | `showGacha`（`collect.js` 的 `showReveals` 呼叫） |
 | `scenes.js` | — | 打怪獸的四個場景動畫（線上書寫的闖關多傳第 4 個參數 `opt`：「再寫 N 個字」；2026-12-23 起寫完全部的字一關） | 由 `play.js` 的 3-3、`write-play.js` 的闖關呼叫 |
 | `teacher.js` | 15～20 | 老師專區：一位學生的圖表、全班總表、逐字學習紀錄 | `renderTeacher`、`openCharLog` |
+| `write-teacher.js` | — | 老師專區「寫字」分頁（2026-12-23，`writing-v3.md` 第 8 節）：線上書寫的寫對率（照模式分開）、錯誤類型、常寫錯的字和筆跡、一致率和用存下的筆跡重算；`app.js` 的 `loadTeacher` 在 `teacher.js` 之後下載 | `renderWriteTab` |
 | `pivot.js` | 21～23 | 進階分析（樞紐分析表）。**2026-11-11 起暫時隱藏**：`data.js` 的 `ADVANCED_ANALYSIS = false` 時不顯示分頁、`app.js` 的 `loadTeacher` 不下載它，程式還在 | `renderPivot` |
 | `tablet.js` | — | 平板作答（F2）：表單網址設定、產生 QR code、平板點代號與送出、匯入 Google 試算表的 Excel | `tabletQr`、`tabletStart`、`tabletSend`（`finish` 呼叫）、`tabletSheet`（`records.js` 的匯入檔案呼叫） |
 | `homesheet.js` | — | 回家學習單（2026-12-08）：第 1 步目標畫面的一張卡片（`setup.js` 的 `renderGoals`）開啟視窗，選目標、課別、出題方式、主題，輸出 A4 的 QR code 學習單（依課別分區塊，每個 QR code 上方標玩法，一頁最多 3×4）；QR code 用 `tabletPack([code], true)`（h:1，每位學生一份、有這位學生的名字、有表單網址），做完紀錄標 `place:"home"`、不算進統計（`isHome`），只能用在練習 | `hwOpen`（`setup.js` 呼叫）、`homeUrl`（用到 `tablet.js` 的 `tabletPack`、`loadQr`） |
@@ -34,7 +35,7 @@
 4. **作答**（第 9 節）：每題結束呼叫 `endItem` → 組成一筆紀錄，前後測用 `play.js` 開始時記下的 `G.prepost`，教學後天數用 `data.js` 的 `daysAfterEnd`、字組資訊用 `wordsets.js` → `records.js` 的 `saveRecord` 存進 IndexedDB。
 5. **結果**（第 10 節 `finish`）：中途離開的紀錄標 `quit` → `collect.js` 的 `drawStickers` 抽好寫進紀錄 → 平板送出 → `giveStickers` → 扭蛋機 `showGacha` 揭曉。
 - **寫字組（W1～W4）不走 2～5**：第 3 步按「開始出題」→ `writing.js` 的 `writingStart`（用 `play.js` 的 `pickItems` 抽字、`prepareThen` 先下載字型）→ 一題一題出 → 答案頁；不存紀錄、沒有主題和貼紙。
-6. **老師專區**（`teacher.js`、`pivot.js`）：只讀 `records`，不寫回。錯誤類型的「亂猜會佔」用 `play.js` 的 `optType`（傳入紀錄的 `goal`）替舊紀錄的選項重新分類，改 `optType` 時要一起檢查；`pivot.js` 的「目標字在語詞的位置」用 `teacher.js` 的 `wposOf`。
+6. **老師專區**（`teacher.js`、`write-teacher.js`、`pivot.js`）：只讀 `records`，不寫回。錯誤類型的「亂猜會佔」用 `play.js` 的 `optType`（傳入紀錄的 `goal`）替舊紀錄的選項重新分類，改 `optType` 時要一起檢查；`pivot.js` 的「目標字在語詞的位置」用 `teacher.js` 的 `wposOf`。
 
 ## 喇叭按鈕的圖案（2026-11-21）
 

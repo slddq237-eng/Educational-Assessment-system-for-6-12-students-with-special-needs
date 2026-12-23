@@ -6,6 +6,8 @@
      3. 描寫練習：第一筆故意寫成最後一筆，跳 ✘、答錯次數 1、第一次就答對＝否、寬鬆度自動嚴一級；筆順練習照順序寫完＝第一次就答對
      4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
      5. 作答紀錄的「看筆跡、改判」：按「寫對」記進寫對（老師判斷），Excel 跟著變
+     9. 寫字分析（第 3 步，2026-12-23，writing-v3.md 第 8 節）：「其他題都和程式一樣」把沒按的題補成程式判斷；老師專區「寫字」分頁有寫對率、
+        折線圖、錯誤類型、一致率（第 2 題程式沒寫對、老師寫對＝3 題 67%）、用存下的筆跡重算寬中嚴；點常寫錯的字看到筆跡
      6. 平板：QR code 帶著書寫設定，平板打開後能寫、做完照字數分包送出（每包不超過約 1.6 萬字），老師電腦拆包後寫字欄位都在
      8. 四種模式（2026-12-23，docs/plans/writing-modes.md）：第 1 步先選模式（描寫、抄寫、遮擋書寫（CCC）、默寫），默寫才有原本四種題目；
         教學模式先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」才寫（寫的時候格子左邊不放語詞、只留喇叭），寫完再出現語詞；抄寫旁邊有範字；
@@ -110,6 +112,28 @@ module.exports = async function writeOnline(browser, base){
     });
     if (s5.err) errs.push(s5.err);
     else if (!s5.n || s5.t !== true || s5.xl !== '是') errs.push(`改判：按「寫對」應該記進寫對（老師判斷）＝是，現在 ${s5.t}／${s5.xl}（畫了 ${s5.n} 筆筆跡）`);
+    /* 9. 老師確認（9-2）和老師專區「寫字」分頁（9-1、9-3、9-4）：第 2 題老師改判寫對，其他 2 題按「其他題都和程式一樣」補成程式的 */
+    const s9 = await page.evaluate(async () => {
+      const sid = G.session, same = document.querySelector("#wrdSame"), out = {same: same && same.textContent};
+      if (same) { same.click(); await __wait(50); }
+      const rs = records.filter(x => x.session === sid);
+      out.teacher = rs.map(r => r.wTeacher); out.done = (document.querySelector("#recWr .wrdsame") || {}).textContent || "";
+      document.querySelector("#recSheet [data-close]") && document.querySelector("#recSheet [data-close]").click();
+      await loadTeacher(); renderTeacher(); showScreen("#teacher");
+      document.querySelector('#tTabs [data-ttab="write"]').click(); await __wait(50);
+      const box = document.querySelector("#tSimple"), t0 = Date.now();
+      while (!/最接近/.test(box.textContent) && Date.now() - t0 < 15000) await __wait(200);   /* 用存下的筆跡重算要下載 handwriting.js */
+      out.text = box.textContent; out.hidden = box.hidden; out.chart = !!box.querySelector(".tchart svg");
+      out.all = [...box.querySelectorAll("table.wtagree")][0].querySelector("tbody tr").textContent;
+      out.noWrong = /還沒有寫錯的字/.test(box.textContent);   /* 3 題老師都判寫對 */
+      showScreen("#setup");
+      return out;
+    });
+    if (!/其他 2 題/.test(s9.same || '') || s9.teacher.some(v => v !== true) || !/每一題都有老師判斷/.test(s9.done)) errs.push(`「其他題都和程式一樣」應該把沒按的 2 題補成程式判斷（都是寫對）：${JSON.stringify({same: s9.same, teacher: s9.teacher, done: s9.done})}`);
+    if (s9.hidden || !/默寫寫對率/.test(s9.text) || !s9.chart || !/錯誤類型/.test(s9.text)) errs.push(`老師專區「寫字」分頁應該有寫對率、折線圖、錯誤類型：${s9.text.slice(0, 200)}`);
+    if (!/^全部3(67%|66%)/.test(s9.all.replace(/\s|（僅供參考）/g, ''))) errs.push(`一致率：3 題裡第 2 題程式沒寫對、老師寫對，應該是 3 題 67%，現在「${s9.all}」`);
+    if (!/最接近/.test(s9.text)) errs.push('用存下的筆跡重算寬、中、嚴的一致率沒有出現');
+    if (!s9.noWrong) errs.push('3 題老師都判寫對，「常寫錯的字」應該是「還沒有寫錯的字」');
     /* 3. 描寫練習（第 1 題第一筆寫成最後一筆）、筆順練習（照順序寫完） */
     for (const mode of ['trace', 'order']) {
       const s3 = await page.evaluate(async mode => {
@@ -128,6 +152,15 @@ module.exports = async function writeOnline(browser, base){
       else if (mode === 'trace' && (!s3.fx || r.wrongCount !== 1 || r.firstCorrect !== false || r.wTol !== 'strict' || r.wMode !== 'trace' || r.rule !== 'stroke')) errs.push(`描寫練習：第一筆寫錯應該跳 ✘、答錯 1 次、第一次就答對＝否、寬鬆度嚴一級：${JSON.stringify({fx: s3.fx, ...r})}`);
       else if (mode === 'order' && (r.firstCorrect !== true || r.wrongCount !== 0 || r.wMode !== 'order' || r.wOk !== '')) errs.push(`筆順練習：照順序寫完應該第一次就答對、程式判斷空白：${JSON.stringify(r)}`);
     }
+    /* 9（續）. 描寫第 1 題第一筆寫錯（一筆一筆檢查不是一次就寫對）→「寫字」分頁的常寫錯的字有它，點下去看到筆跡 */
+    const s9b = await page.evaluate(async () => {
+      renderTeacher(); showScreen("#teacher"); document.querySelector('#tTabs [data-ttab="write"]').click(); await __wait(50);
+      const c = document.querySelector("#tSimple [data-twchar]"), out = {char: c && c.dataset.twchar};
+      if (c) { c.click(); await __wait(50); out.ink = document.querySelectorAll("#tSimple .wrdi polyline").length; }
+      document.querySelector('#tTabs [data-ttab="one"]').click(); showScreen("#setup");
+      return out;
+    });
+    if (!s9b.char || !s9b.ink) errs.push(`常寫錯的字點下去應該看到每次的筆跡：${JSON.stringify(s9b)}`);
     /* 7. 闖關打怪獸：場景一個字停 1.8 秒，5 個字約 20 秒 */
     const s7 = await page.evaluate(async () => {
       const out = {caps: [], labs: [], progs: []};
