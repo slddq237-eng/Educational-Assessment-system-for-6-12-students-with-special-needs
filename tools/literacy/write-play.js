@@ -3,13 +3,16 @@
    設定第 1 步選了「線上書寫」（data.js 的 isWrOnline），按「開始」時才和 shared/handwriting.js 一起下載（play.js 的 wrLoad）。
    play.js 的 newItem 看到 G.wr 就交給 WrPlay.item：左邊是題目（同紙筆的 writing.js：看注音、聽音、看部件、看遮擋），
    中間是寫字的格子（字形尺：格子依字的結構分區上淡色，同考卷的 shared/ruler-cell.js；沒開或這個字沒有分區就畫十字格），旁邊是按鈕。
-   三種練習方式（設定第 4 步，state.wr.mode；8-1）：
-     自己寫（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
+   四種模式（設定第 1 步，2026-12-23 維護者決定，docs/plans/writing-modes.md）：默寫（W1～W4，題目同上）和三種教學模式——
+     描寫（W5，格子裡淡淡的字照著描，寬鬆度嚴一級）、抄寫（W6，範字放在格子旁邊）、看後遮擋（W7，範字看 G.wr.look 秒就遮住，可以按「再看一次」）；
+     教學模式每一題先播語詞、出現語詞（這個字標顏色）和延伸造詞（writing.js 的 wrMoreWords），按「開始寫」才出現格子；寫完看標準字時再唸一次語詞。
+   兩種檢查方式（G.wr.mode：第 4 步提示「一筆一筆檢查」有沒有勾，data.js 的 wrMode）：
+     寫完再檢查（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
        寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：描寫範字、提示下一筆（7-3）。
        沒有教育部書寫軌跡的字：程式不能判斷，寫完顯示「請老師看」，紀錄的程式判斷空白（records.md）。
-     描寫練習（trace）、筆順練習（order）：寫一筆就檢查，規則同試寫頁的 write-practice.js（writing-v3.md 第 6 節）：
+     一筆一筆檢查（描寫是 trace，其他模式是 order）：寫一筆就檢查，規則同試寫頁的 write-practice.js（writing-v3.md 第 6 節）：
        寫錯跳紅色 ✘、那一筆不算、正確的那一筆亮起來；同一筆錯 3 次以後一直亮著；全部寫完看愛心（一次就寫對的筆數）。
-       沒有書寫軌跡的字不能一筆一筆檢查，這一題改成自己寫（紀錄的「書寫練習方式」記自己寫）。
+       沒有書寫軌跡的字不能一筆一筆檢查，這一題改成寫完再檢查（紀錄的「檢查方式」記寫完再檢查）。
    一題做完交給 play.js 的 endItem 存紀錄，多出來的欄位由 WrPlay.rec 給（docs/design/records.md「寫字紀錄」）。
    闖關打怪獸（第 2 步，writing-v3.md 第 7 節）：選「主題遊戲」時，play.js 的 sceneStart 交給 WrPlay.gameStart、endItem 之後交給 WrPlay.beat（檔案最後一段）。
    用到 play.js、writing.js 的名稱：G、lapTime、drawBar、endItem、speak、promptOf、speakerSvg、speakerStyle、sfx、
@@ -22,7 +25,10 @@ window.WrPlay = (() => {
   const STUCK = 3;   /* 同一筆錯幾次以後一直亮著（5-3） */
   const INK_N = 12;  /* 紀錄的筆跡每一筆取幾個點（records.md「筆跡」：一題約 1 千字） */
   const HEART = "M12 21s-7-4.6-9.5-9C.8 8.6 2.6 4.5 6.4 4.5c2.1 0 3.4 1.2 5.6 3.4 2.2-2.2 3.5-3.4 5.6-3.4 3.8 0 5.6 4.1 3.9 7.5C19 16.4 12 21 12 21z";
-  const INTRO = {W1: "看注音，在格子裡寫出國字。", W2: "聽聽看，在格子裡寫出這個字。", W3: "看拆開的部件，在格子裡寫出組成的字。", W4: "看被遮住一部分的字，在格子裡寫出完整的字。"};
+  const INTRO = {W1: "看注音，在格子裡寫出國字。", W2: "聽聽看，在格子裡寫出這個字。", W3: "看拆開的部件，在格子裡寫出組成的字。", W4: "看被遮住一部分的字，在格子裡寫出完整的字。",
+    W5: "先聽聽看、看看這個字的語詞，按「開始寫」，再照著格子裡淡淡的字描。", W6: "先聽聽看、看看這個字的語詞，按「開始寫」，再看著旁邊的字，在格子裡寫。",
+    W7: "先聽聽看、看看這個字的語詞，按「開始寫」；字會出現一下就遮住，記住它的樣子再寫。"};
+  const teach = () => isTeach(G.goal);
   const MODE_HOW = {
     free: "寫好了按「寫好了」，看看標準字和愛心。",
     trace: "照著淡淡的字，一筆一筆照筆順描；描錯會跳紅色 ✘，再描一次。",
@@ -47,25 +53,78 @@ window.WrPlay = (() => {
     const now = performance.now();
     cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {trace: false, next: 0},
       res: null, k: 0, acc: [], errs: [], alarms: [], busy: false, lastBad: null};
-    if(cur.mode !== "free" && !tracks().length) cur.mode = "free";   /* 沒有書寫軌跡：這一題改成自己寫 */
-    cur.tol = cur.mode === "trace" ? TOL_UP[w.tol] : w.tol;
+    if(cur.mode !== "free" && !tracks().length) cur.mode = "free";   /* 沒有書寫軌跡：這一題改成寫完再檢查 */
+    cur.tol = cur.mode === "trace" || G.goal === "W5" ? TOL_UP[w.tol] : w.tol;   /* 描寫自動嚴一級 */
     cur.pre = cur.mode !== "free" && !!w.pre;
-    cur.ruler = w.hints.includes("ruler") && cur.mode !== "trace" && !!(typeof RulerCell !== "undefined" && RulerCell.blocks(cur.c, true));
+    cur.ruler = w.hints.includes("ruler") && G.goal !== "W5" && cur.mode !== "trace" && !!(typeof RulerCell !== "undefined" && RulerCell.blocks(cur.c, true));
+    Object.assign(cur.used, {look: 0});
+    cur.peek = G.goal === "W7";   /* 看後遮擋：範字還沒遮住（這時候不能寫） */
     G.cur = {it, b, opts: [], wrong: 0, firstPick: null, firstSec: null, shown: [], hintPos: 0, teacher: 0, reads: new Set(), t0: now, tShown: now, done: false, wr: cur};
     drawBar(it);
+    if(teach()) return stim(it);
+    begin();
+  }
+  /* 開始寫：出現格子（教學模式在按「開始寫」以後）；開始寫秒數、寫完秒數從這時候算 */
+  function begin(){
+    const it = cur.it, now = performance.now();
+    cur.shownAt = now; G.cur.tShown = now;
     $("#pBody").innerHTML = `<div class="wrq">${promptHtml(it)}<div class="wrmain">${padHtml()}${toolsHtml()}</div></div>`;
-    bindPad(); bindTools();
+    bindPad(); bindTools(); paint();
     if(cur.mode !== "free") startStrokes();
     status();
     if(G.goal === "W2") speak(promptOf(it));   /* 聽音寫字一出題就唸 */
+    if(G.goal === "W7") look();
+  }
+  /* 教學模式的刺激配對提示（10-2）：唸語詞（「考試的試」），出現語詞（這個字標顏色）和延伸造詞，學生按「開始寫」 */
+  const wordHtml = (it, cls = "") => `<p class="wrstimw ${cls}" lang="zh-Hant">${it.w ? [...it.w].map(ch => ch === it.c ? `<b>${esc(ch)}</b>` : esc(ch)).join("") : `<b>${esc(it.c)}</b>`}</p>`;
+  function stim(it){
+    const more = wrMoreWords(it.c, it.w);
+    $("#pBody").innerHTML = `<div class="wrstim">
+      <div class="wrstimrow">${wordHtml(it)}<button class="speaker"${speakerStyle()} id="wpSay" aria-label="再聽一次">${speakerSvg()}</button></div>
+      ${more.length ? `<p class="wrstimx">還可以說：${more.map(x => `<span>${esc(x)}</span>`).join("")}</p>` : ""}
+      <button class="go" id="wpStart">開始寫</button></div>`;
+    const say = () => speak(promptOf(it));
+    $p("#wpSay").onclick = say;
+    const go = $p("#wpStart");
+    go.onclick = () => { if(cur.it === it){ go.disabled = true; begin(); } };
+    say(); go.focus();
+  }
+  /* 範字：教育部筆畫畫的標準字（沒有筆畫的字用楷書字型） */
+  const modelHtml = () => { const s = std(); return s.length ? `<svg class="std wrmodel" viewBox="0 0 512 512" aria-label="範字">${s.map(d => `<path d="${d}"/>`).join("")}</svg>` : `<span class="wrstdch wrmodel">${esc(cur.c)}</span>`; };
+  /* 描寫（W5）：格子裡一直有淡淡的字（一筆一筆檢查時 startStrokes 會再畫一次）；沒有筆畫的字用楷書字型 */
+  function paint(){
+    if(G.goal !== "W5") return;
+    const s = std(), g = $p("#wpGhost");
+    if(g) g.innerHTML = s.length ? s.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="256" class="ghostch">${esc(cur.c)}</text>`;
+  }
+  /* 看後遮擋（W7）：範字看 G.wr.look 秒就遮住，這時候才能寫；「再看一次」再看同樣秒數（記在用到的提示） */
+  function look(){
+    const c = cur, box = $p("#wpModel"); if(!box) return;
+    c.peek = true; clearTimeout(c.peekT);
+    box.innerHTML = modelHtml();
+    status(`看清楚這個字，${G.wr.look} 秒後會遮住。`);
+    c.peekT = setTimeout(() => {
+      if(cur !== c || !G || !G.cur || G.cur.wr !== c) return;
+      c.peek = false; cover();
+      if(!c.used.look){ c.shownAt = performance.now(); G.cur.tShown = c.shownAt; }
+      status();
+    }, G.wr.look * 1000);
+  }
+  function cover(){
+    const box = $p("#wpModel"); if(!box) return;
+    box.innerHTML = `<div class="wrcover" aria-label="範字遮住了">？</div><button class="ghost" id="wpLook">再看一次</button>`;
+    $p("#wpLook").onclick = () => { if(cur.res || live || cur.busy) return; cur.used.look++; look(); };
   }
   /* 題目（同紙筆 writing.js 的 wrShow）；看注音、聽音有喇叭（看部件、看遮擋唸出來就是答案，不放） */
   function promptHtml(it){
     const g = G.goal;
     const body = g === "W1" ? `<div class="wword zy">${wrZhuyinHtml(it)}</div>`
       : g === "W3" ? `<div class="pieces big" aria-label="拆開的部件">${it.tiles}</div>`
-      : g === "W4" ? `<div class="wmaskq">${wrMaskZy(it, G.useStrokes, "big")}</div>` : "";
-    const spk = g === "W1" || g === "W2" ? `<button class="speaker"${speakerStyle()} id="wpSpk" aria-label="${g === "W2" ? "再聽一次" : "唸題目"}">${speakerSvg()}</button>` : "";
+      : g === "W4" ? `<div class="wmaskq">${wrMaskZy(it, G.useStrokes, "big")}</div>`
+      : g === "W6" ? `<div class="wrmodelbox">${modelHtml()}</div>${wordHtml(it, "small")}`
+      : g === "W7" ? `<div class="wrmodelbox" id="wpModel">${cur.peek ? modelHtml() : ""}</div>${wordHtml(it, "small")}`
+      : g === "W5" ? wordHtml(it) : "";
+    const spk = g === "W1" || g === "W2" || teach() ? `<button class="speaker"${speakerStyle()} id="wpSpk" aria-label="${g === "W1" ? "唸題目" : "再聽一次"}">${speakerSvg()}</button>` : "";
     return `<div class="wrprompt">${body}${spk}</div>`;
   }
   function padHtml(){
@@ -80,7 +139,7 @@ window.WrPlay = (() => {
       ${free ? `<button class="go" id="wpDone">寫好了</button>` : ""}
       <button class="ghost" id="wpUndo">擦掉一筆</button>
       ${free ? `<button class="ghost" id="wpClear">全部擦掉</button>` : ""}
-      ${free && h.includes("trace") && std().length ? `<button class="ghost" id="wpTrace" aria-pressed="false">描寫範字</button>` : ""}
+      ${free && h.includes("trace") && !teach() && std().length ? `<button class="ghost" id="wpTrace" aria-pressed="false">描寫範字</button>` : ""}
       ${h.includes("next") && (free ? std().length : tracks().length) ? `<button class="ghost" id="wpNext">提示下一筆</button>` : ""}
     </div><p class="wrstatus" id="wpStatus" aria-live="polite"></p></div>`;
   }
@@ -99,6 +158,7 @@ window.WrPlay = (() => {
     const pt = e => { const r = pad.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 5120) / 10, Math.round((e.clientY - r.top) / r.height * 5120) / 10]; };
     pad.addEventListener("pointerdown", e => {
       if(!cur || cur.res || live || cur.busy || G.cur.done) return;
+      if(cur.peek) return status("等字遮住了再寫。");   /* 看後遮擋：範字還看得到 */
       if(e.pointerType === "mouse" && e.button !== 0) return;
       if(e.pointerType === "touch" && cur.tools.has("pen")) return;
       e.preventDefault();
@@ -190,7 +250,7 @@ window.WrPlay = (() => {
   function reset(){
     const it = cur.it;
     $("#pBody").innerHTML = `<div class="wrq">${promptHtml(it)}<div class="wrmain">${padHtml()}${toolsHtml()}</div></div>`;
-    bindPad(); bindTools(); status();
+    bindPad(); bindTools(); paint(); if(G.goal === "W7") cover(); status();
   }
   /* 結果：學生看到對錯、愛心、標準字（沒寫對的筆紅色、少寫的筆橘色）和自己寫的（對齊到標準字，錯的筆紅色、多寫紫色） */
   function showResult(t, more, next){
@@ -210,9 +270,10 @@ window.WrPlay = (() => {
   }
   const stdFig = (s, cls) => `<figure>${s.length ? `<svg class="std" viewBox="0 0 512 512">${s.map((d, j) => `<path d="${d}" class="${cls(j)}"/>`).join("")}</svg>` : `<span class="wrstdch">${esc(cur.c)}</span>`}<figcaption>標準字${s.length ? ` <button class="linkbtn" id="wpAnim">看筆順</button>` : ""}</figcaption></figure>`;
   function result(html, label, next){
-    cancelAnimationFrame(anim);
+    cancelAnimationFrame(anim); clearTimeout(cur.peekT);
     const main = $p(".wrmain");
     main.innerHTML = `<div class="wrres">${html}<button class="go" id="wpGo">${label}</button></div>`;
+    if(teach()) speak(promptOf(cur.it));   /* 教學模式：寫完再唸一次語詞（10-2；語詞一直在左邊） */
     const go = $p("#wpGo");
     go.onclick = () => { go.disabled = true; clearInterval(animT); next(); };
     go.focus();
@@ -345,7 +406,7 @@ window.WrPlay = (() => {
   }
   function rec(gc){
     const x = gc.wr, free = x.mode === "free", t = x.tries[0], r = t && t.res;
-    const used = [x.used.trace ? "trace" : "", x.used.next ? "next" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
+    const used = [free ? "" : "check", x.used.trace ? "trace" : "", x.used.next ? "next" : "", x.used.look ? "look" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
     const strokes = free ? (t ? t.strokes : []) : x.acc.slice().sort((a, b) => a.k - b.k).map(a => a.pts);
     const startAt = free ? t && t.firstAt : x.firstAt, doneAt = free ? t && t.doneAt : x.res && x.res.doneAt;
     return {

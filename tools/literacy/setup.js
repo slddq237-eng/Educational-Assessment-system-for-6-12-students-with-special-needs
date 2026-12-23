@@ -166,21 +166,33 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#topMenu
 
 let wrBack = null;   /* 選寫字前的正式／練習、評量方式（換回識字時還原） */
 let showOffGoals = false;   /* 「顯示準備中的功能」：預設收起來，老師好奇再點開（不存起來） */
+let wrDictGoal = "W1";   /* 線上書寫評量：上次選的默寫題目（從教學模式按回「默寫」時還原） */
+/* 線上書寫評量的第 1 步（2026-12-23 維護者決定，docs/plans/writing-modes.md）：先選模式（描寫、抄寫、看後遮擋＝教學模式 W5～W7；默寫），
+   選默寫才接著選原本四種題目（W1～W4） */
+function wrGoalsHtml(btn){
+  const dict = !isTeach(), teach = GOALS.filter(g => g.teach), tests = GOALS.filter(g => g.group === "寫字" && !g.teach && !g.off);
+  const dictBtn = `<button class="goal ${dict ? "on" : ""}" data-g="${dict ? state.goal : wrDictGoal}" aria-pressed="${dict}"><b>默寫</b><span class="what">原本四種評量：${tests.map(g => g.name).join("、")}</span><span class="pill">評量</span></button>`;
+  return `<div class="gcol"><h3>模式</h3><div class="goals">${teach.map(g => btn(g).replace("</button>", `<span class="pill">教學</span></button>`)).join("")}${dictBtn}</div>
+      <p class="note">描寫、抄寫、看後遮擋是教學模式：每一題先播語詞（例如「考試的試」）、看延伸造詞，學生按「開始寫」才寫，寫完再唸一次語詞。只有練習。</p></div>
+    ${dict ? `<div class="gcol"><h3>默寫：選題目</h3><div class="goals">${tests.map(btn).join("")}</div></div>` : ""}`;
+}
 function renderGoals(){
   const btn = g => `<button class="goal ${state.goal===g.id?"on":""}" data-g="${g.id}" ${g.off?"disabled":""} aria-pressed="${state.goal===g.id}">
       <b>${g.name}</b><span class="what">${g.what}</span>${g.img ? `<img class="shot" src="${g.img}" alt="${g.name}的作答畫面" loading="lazy">` : ""}${g.off ? `<span class="pill warn">${g.off}</span>` : g.practiceOnly ? `<span class="pill">${g.practiceOnly}</span>` : ""}</button>`;
   const col = grp => {
-    const list = GOALS.filter(g => g.group === grp && (showOffGoals || !g.off));
+    const list = GOALS.filter(g => g.group === grp && !g.teach && (showOffGoals || !g.off));   /* 教學模式只在線上書寫評量（wrGoalsHtml） */
     return `<div class="gcol"><h3>${grp}</h3><div class="goals">${list.length ? list.map(btn).join("") : `<p class="note" style="margin:0">還沒有開放的目標</p>`}</div></div>`;
   };
   const offN = GOALS.filter(g => g.off && g.group === AREA).length;   /* 只看這張卡片（識字或寫字，data.js 的 AREA）的目標 */
   /* 回家學習單（homesheet.js）：識字評量最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗 */
   const hwBox = AREA === "識字" ? `<div class="goals" style="margin-top:12px"><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">選好評量目標、版本課別、出題方式，一鍵輸出 A4 的 QR code 學習單，印給學生回家掃描練習</span><span class="pill">練習・紀錄標成回家</span></button></div>` : "";
-  $("#goals").innerHTML = `<div class="goalcols one">${col(AREA)}</div>${hwBox}
+  $("#h1").textContent = WR_ONLINE_PAGE ? "今天要用哪一種模式？" : "今天要評量哪一個目標？";
+  $("#goals").innerHTML = `<div class="goalcols one">${WR_ONLINE_PAGE ? wrGoalsHtml(btn) : col(AREA)}</div>${hwBox}
     ${offN ? `<button class="linkbtn" id="goalOff" aria-expanded="${showOffGoals}">${showOffGoals ? "收起準備中的功能" : `顯示準備中的功能（${offN} 個）`}</button>` : ""}`;
   $("#goals").querySelectorAll("button.goal:not(:disabled)").forEach(b => b.onclick = () => {
     /* 寫字組一律是練習、沒有流暢性；換回識字時，還原老師原本選的正式／練習、正確率／流暢性 */
     const was = isWriting(); state.goal = b.dataset.g;
+    if(isWriting() && !isTeach()) wrDictGoal = state.goal;
     if(isWriting() && !was) wrBack = {kind: state.kind, mode: state.mode};
     if(!isWriting() && was && wrBack){ Object.assign(state, wrBack); wrBack = null; }
     render(); if(goalCaps().loadMaskFix) loadMaskFix().then(render);

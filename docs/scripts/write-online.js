@@ -7,6 +7,9 @@
      4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
      5. 作答紀錄的「看筆跡、改判」：按「寫對」記進寫對（老師判斷），Excel 跟著變
      6. 平板：QR code 帶著書寫設定，平板打開後能寫、做完照字數分包送出（每包不超過約 1.6 萬字），老師電腦拆包後寫字欄位都在
+     8. 四種模式（2026-12-23，docs/plans/writing-modes.md）：第 1 步先選模式（描寫、抄寫、看後遮擋、默寫），默寫才有原本四種題目；
+        教學模式先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」才寫，寫完再出現語詞；抄寫旁邊有範字；
+        看後遮擋範字看幾秒才遮住（看得到時不能寫）、可以「再看一次」；描寫預設一筆一筆檢查；紀錄記 W5～W7、檢查方式、用到的提示
      7. 闖關打怪獸（第 2 步）：第 4 步「每關」預設 8 個字；分關規則（剩不到半關併進前一關、合作時每人各寫、全課生字一課一關）；
         每關 3 個字時一位學生寫 5 個字＝2 關，
         每寫完一個字打掉這個字的愛心數、第 3 個字過關、最後打敗外星人，紀錄記遊戲和主題、最後抽到貼紙
@@ -32,9 +35,10 @@ module.exports = async function writeOnline(browser, base){
       kids.length = 0; kids.push({code: "T1", name: "", grade: 4}, {code: "T2", name: "", grade: 4});
       const bk = state.book, ls = BOOKS[bk].lessons;
       settings.practicePlay = "color";   /* 預設「一般」、不用主題；闖關打怪獸（第 7 段）自己改 */
-      Object.assign(state, {goal: "W1", wOnline: true, answer: "turn", kids: new Set(["T1"]), qCount: 3, qMethod: "even", themePick: "none", theme: ""}, extra);
+      /* mode：free＝默寫、寫完再檢查；order＝默寫、一筆一筆檢查；trace＝描寫（W5）一筆一筆檢查（2026-12-23 起檢查方式是提示「一筆一筆檢查」） */
+      Object.assign(state, {goal: mode === "trace" ? "W5" : "W1", wOnline: true, answer: "turn", kids: new Set(["T1"]), qCount: 3, qMethod: "even", themePick: "none", theme: ""}, extra);
       state.lessons = Object.keys(ls).map(n => `${bk}-${n}`).filter(k => lessonSize(k) >= 3).slice(0, 1);
-      Object.assign(state.wr, {mode, retry: 1, tol: "mid", pre: false, hints: new Set(["trace", "next", "ruler"])});
+      Object.assign(state.wr, {chk: {W5: mode === "trace", dict: mode === "order"}, retry: 1, tol: "mid", pre: false, look: 2, hints: new Set(["trace", "next", "ruler"])});
       render();
     };
     /* 下一題要有軌跡（沒有軌跡的字不能照標準寫）：抽到沒有的字就換掉，只在測試裡換 */
@@ -42,9 +46,11 @@ module.exports = async function writeOnline(browser, base){
       await wrLoad();
       startSession();
       G.queue = G.queue.filter(it => Strokes.track(it.c));
-      document.querySelector("#introGo").click(); await __wait(200);
+      document.querySelector("#introGo").click(); await __wait(200); await __go();
     };
-    window.__next = async () => { document.querySelector("#wpGo").click(); await __wait(80); };
+    /* 教學模式：先看語詞，按「開始寫」 */
+    window.__go = async () => { const b = document.querySelector("#wpStart"); if (b) { b.click(); await __wait(30); } };
+    window.__next = async () => { document.querySelector("#wpGo").click(); await __wait(80); await __go(); };
   };
   try {
     const page = await open('tools/literacy/index.html?area=wonline');
@@ -90,7 +96,7 @@ module.exports = async function writeOnline(browser, base){
       if (r2.wOk !== false || r2.firstCorrect !== false || r2.passed !== true || r2.wrongCount !== 1 || !/少寫一筆/.test(r2.wErr)) errs.push(`第 2 題（少寫一筆、再寫對）的紀錄不對：${JSON.stringify({wOk: r2.wOk, firstCorrect: r2.firstCorrect, passed: r2.passed, wrongCount: r2.wrongCount, wErr: r2.wErr})}`);
       if (!/描寫範字/.test(r3.hints) || !/提示下一筆/.test(r3.hints)) errs.push(`第 3 題用了描寫範字、提示下一筆，「用到的提示」卻是「${r3.hints}」`);
       const x = s2.xl[1];
-      if (!/^寫字・/.test(x['評量目標']) || x['寫對（程式判斷）'] !== '否' || x['書寫練習方式'] !== '自己寫' || x['版面'] !== '書寫格子' || x['答錯規則'] !== '再寫一次') errs.push(`Excel 的寫字欄位不對：${JSON.stringify({目標: x['評量目標'], 程式: x['寫對（程式判斷）'], 方式: x['書寫練習方式'], 版面: x['版面'], 規則: x['答錯規則']})}`);
+      if (!/^寫字・/.test(x['評量目標']) || x['寫對（程式判斷）'] !== '否' || x['檢查方式'] !== '寫完再檢查' || x['版面'] !== '書寫格子' || x['答錯規則'] !== '再寫一次') errs.push(`Excel 的寫字欄位不對：${JSON.stringify({目標: x['評量目標'], 程式: x['寫對（程式判斷）'], 方式: x['書寫練習方式'], 版面: x['版面'], 規則: x['答錯規則']})}`);
       if (s2.ok.some(v => v === true)) errs.push('老師專區應該先排除寫字紀錄（okRec），卻算進去了');
     }
     /* 5. 作答紀錄：看筆跡、改判 */
@@ -158,6 +164,71 @@ module.exports = async function writeOnline(browser, base){
       if (!s7.over || s7.head !== '寫字評量') errs.push(`闖關打完應該到結果畫面、標題「寫字評量」：${s7.over}／${s7.head}`);
       if (s7.recs.length !== 5 || s7.recs.some(r => r.game !== 'solo' || r.gameType !== 'fight' || r.theme !== 'space') || !s7.recs[4].code) errs.push(`闖關的紀錄要記遊戲、主題，最後一題有抽到的貼紙：${JSON.stringify(s7.recs)}`);
     }
+    /* 8. 四種模式 */
+    const s8 = await page.evaluate(async () => {
+      const said = []; const sp = window.speak; window.speak = t => said.push(t);
+      const out = {};
+      const cards = () => [...document.querySelectorAll("#goals button.goal")].map(b => b.querySelector("b").textContent);
+      __setup("free"); showStep(1); out.dict = cards();
+      state.goal = "W6"; render(); out.teach = cards(); out.h1 = document.querySelector("#h1").textContent;
+      /* 延伸造詞：找一個有 2 個以上語詞的字 */
+      const c2 = Object.keys(WORDS).find(c => wrMoreWords(c, WORDS[c]).length);
+      out.more = c2 ? {c: c2, w: WORDS[c2], more: wrMoreWords(c2, WORDS[c2])} : null;
+      /* 抄寫（寫完再檢查） */
+      __setup("free", {goal: "W6", qCount: 1}); showStep(4); out.chk6 = !!document.querySelector('[data-wchk].on'); out.sum6 = document.querySelector("#sum").textContent;
+      await wrLoad(); startSession(); G.queue = G.queue.filter(it => Strokes.track(it.c)); document.querySelector("#introGo").click(); await __wait(200);
+      const it = G.cur.it;
+      out.stim = {b: (document.querySelector(".wrstimw b") || {}).textContent, c: it.c, pad: !!document.querySelector("#wpPad"), said: said.slice()};
+      await __go();
+      out.copy = {model: !!document.querySelector(".wrprompt .wrmodel"), pad: !!document.querySelector("#wpPad"), trace: !!document.querySelector("#wpTrace")};
+      __write(Strokes.track(it.c)); document.querySelector("#wpDone").click(); await __wait(50);
+      out.review = {word: !!document.querySelector(".wrprompt .wrstimw"), said: said.length};
+      await __next(); await __wait(300);
+      out.r6 = records.filter(r => r.session === G.session).map(r => ({goal: r.goal, wMode: r.wMode, hints: r.hints, ok: r.wOk, start: r.wStartSec}));
+      /* 看後遮擋（一筆一筆檢查，看 2 秒）：看得到時寫不進去；遮住後按「再看一次」 */
+      __setup("order", {goal: "W7", qCount: 1}); state.wr.chk = {W7: true}; render(); showStep(4); out.sum7 = document.querySelector("#sum").textContent;
+      startSession(); G.queue = G.queue.filter(it => Strokes.track(it.c)); document.querySelector("#introGo").click(); await __wait(200); await __go();
+      const t7 = Strokes.track(G.cur.it.c);
+      out.peek = {model: !!document.querySelector("#wpModel .wrmodel"), cover: !!document.querySelector(".wrcover")};
+      __write([t7[0]]); out.peek.acc = G.cur.wr.acc.length;
+      await __wait(2200); out.covered = !!document.querySelector(".wrcover");
+      document.querySelector("#wpLook").click(); await __wait(50); out.again = !!document.querySelector("#wpModel .wrmodel");
+      await __wait(2200);
+      __write(t7); await __wait(50); await __next(); await __wait(300);
+      out.r7 = records.filter(r => r.session === G.session).map(r => ({goal: r.goal, wMode: r.wMode, hints: r.hints, first: r.firstCorrect}));
+      /* 描寫：預設一筆一筆檢查、格子裡有淡淡的字；不勾時也有淡淡的字 */
+      __setup("free", {goal: "W5", qCount: 1}); state.wr.chk = {W5: true}; render(); showStep(4);
+      out.chk5 = !!document.querySelector('[data-wchk].on');
+      document.querySelector('[data-wchk]').click(); out.mode5 = wrMode();
+      startSession(); G.queue = G.queue.filter(it => Strokes.track(it.c)); document.querySelector("#introGo").click(); await __wait(200); await __go();
+      out.ghost = document.querySelectorAll("#wpGhost path, #wpGhost text").length;
+      __write(Strokes.track(G.cur.it.c)); document.querySelector("#wpDone").click(); await __wait(50); await __next(); await __wait(300);
+      out.r5 = records.filter(r => r.session === G.session).map(r => ({goal: r.goal, wMode: r.wMode, tol: r.wTol}));
+      out.xl = COLS.find(c => c[0] === "評量目標")[1]({goal: "W7"});
+      window.speak = sp;
+      return out;
+    });
+    {
+      const x = s8;
+      if (x.dict.join() !== '描寫,抄寫,看後遮擋,默寫,看注音寫國字,聽音寫字,看部件寫字,看遮擋寫國字' || x.teach.join() !== '描寫,抄寫,看後遮擋,默寫' || x.h1 !== '今天要用哪一種模式？')
+        errs.push(`第 1 步應該先選模式（描寫、抄寫、看後遮擋、默寫），選默寫才有四種題目：${x.dict.join('、')}／${x.teach.join('、')}／${x.h1}`);
+      if (!x.more || x.more.more.includes(x.more.w) || x.more.more.some(w => !w.includes(x.more.c))) errs.push(`延伸造詞應該是有這個字的其他語詞：${JSON.stringify(x.more)}`);
+      if (x.chk6 || !/抄寫（教學模式/.test(x.sum6) || !/寫完再檢查/.test(x.sum6)) errs.push(`抄寫的第 4 步：預設不勾一筆一筆檢查、摘要寫教學模式：${x.sum6.slice(0, 80)}`);
+      if (x.stim.b !== x.stim.c || x.stim.pad || !x.stim.said.length) errs.push(`教學模式一開始應該唸語詞、出現語詞（這個字標顏色），還沒有格子：${JSON.stringify(x.stim)}`);
+      if (!x.copy.model || !x.copy.pad) errs.push('抄寫按「開始寫」以後，格子旁邊應該有範字');
+      if (!x.review.word || x.review.said < 2) errs.push('教學模式寫完，語詞應該還在畫面上、再唸一次');
+      if (x.copy.trace) errs.push('抄寫不應該有「描寫範字」（格子裡出現字就不是抄寫了）');
+      const r6 = x.r6[0] || {};
+      if (x.r6.length !== 1 || r6.goal !== 'W6' || r6.wMode !== 'free' || r6.ok !== true || r6.start === '') errs.push(`抄寫的紀錄不對：${JSON.stringify(x.r6)}`);
+      if (!/範字看幾秒2 秒/.test(x.sum7) || !/一筆一筆檢查/.test(x.sum7)) errs.push(`看後遮擋的摘要要有看幾秒、一筆一筆檢查：${x.sum7.slice(0, 120)}`);
+      if (!x.peek.model || x.peek.cover || x.peek.acc !== 0 || !x.covered || !x.again) errs.push(`看後遮擋：範字看得到時不能寫，時間到遮住，按「再看一次」再出現：${JSON.stringify([x.peek, x.covered, x.again])}`);
+      const r7 = x.r7[0] || {};
+      if (x.r7.length !== 1 || r7.goal !== 'W7' || r7.wMode !== 'order' || !/再看一次/.test(r7.hints) || !/一筆一筆檢查/.test(r7.hints)) errs.push(`看後遮擋的紀錄不對：${JSON.stringify(x.r7)}`);
+      if (!x.chk5 || x.mode5 !== 'free' || !x.ghost) errs.push(`描寫：預設勾一筆一筆檢查，不勾時格子裡也有淡淡的字：${JSON.stringify([x.chk5, x.mode5, x.ghost])}`);
+      const r5 = x.r5[0] || {};
+      if (r5.goal !== 'W5' || r5.wMode !== 'free' || r5.tol !== 'strict') errs.push(`描寫（寫完再檢查）的紀錄要記 W5、寬鬆度嚴一級：${JSON.stringify(x.r5)}`);
+      if (x.xl !== '寫字・看後遮擋') errs.push(`Excel「評量目標」應該是「寫字・看後遮擋」，現在「${x.xl}」`);
+    }
     /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */
     const tab = await page.evaluate(() => {
       __setup("free", {answer: "qr", kids: new Set(["T1"]), qCount: 12, goal: "W2"});
@@ -165,7 +236,7 @@ module.exports = async function writeOnline(browser, base){
       const p = tabletPack();
       return {wo: p.st.wo, url: location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(p))};
     });
-    if (!tab.wo || tab.wo.mode !== 'free' || !Array.isArray(tab.wo.hints)) errs.push('平板的 QR code 沒有帶書寫設定（tabletPack 的 st.wo）');
+    if (!tab.wo || !tab.wo.chk || tab.wo.chk.dict || !Array.isArray(tab.wo.hints)) errs.push('平板的 QR code 沒有帶書寫設定（tabletPack 的 st.wo）');
     const tp = await open(tab.url.slice(base.length), {width: 1024, height: 768});
     const posts = [];
     tp.on('request', q => { if (q.url().startsWith('https://docs.google.com/')) posts.push(q.postData() || ''); });
