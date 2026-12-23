@@ -177,10 +177,10 @@ const GOALS = [
   {id:"R8", group:"識字", name:"部件拼圖", what:"聽音，把對的部件拖進字格裡對的位置（點部件再點格子也可以）", img:"img/goal-R8.jpg"},
   {id:"R7", group:"識字", name:"看句子選字", what:"看句子，選出適合的字；「念句子」放在提示", off:"準備中"},
   /* 寫字組第 1 版（E3，2026-11-10）：大螢幕出題、學生寫在紙上，老師自己改；不留成績、不記紀錄（writing.js；規則見 docs/plans/writing-discussion.md） */
-  {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，寫出國字（紙筆或線上書寫）", img:"img/goal-W1.jpg"},
-  {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，寫出國字（紙筆或線上書寫）", img:"img/goal-W2.jpg"},
-  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，寫出組成的字（紙筆或線上書寫）", img:"img/goal-W3.jpg"},
-  {id:"W4", group:"寫字", name:"看遮擋寫國字", what:"看被遮住一部分的字，寫出完整的字（紙筆或線上書寫）", img:"img/goal-W4.jpg"}
+  {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，寫出國字", img:"img/goal-W1.jpg"},
+  {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，寫出國字", img:"img/goal-W2.jpg"},
+  {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，寫出組成的字", img:"img/goal-W3.jpg"},
+  {id:"W4", group:"寫字", name:"看遮擋寫國字", what:"看被遮住一部分的字，寫出完整的字", img:"img/goal-W4.jpg"}
 ];
 /* 紀錄裡的 goal 值換成畫面和 Excel 上的目標名稱（2026-10-25 起不寫「目標 3」）；沒有這個目標就照寫原值 */
 const goalName = id => { const g = GOALS.find(x => x.id === id); return g ? g.name : `目標 ${id}`; };
@@ -473,15 +473,19 @@ const state = {
   ed:"翰林", book:"h2", lessons:[], qCount:null, qMethod:"even", answer:"turn",
   prepost:"",   /* 這次是前測還是後測（只有正式評量；""＝不標）。沒有前後測代號、不做補考（2026-10-25） */
   kids:new Set(),
-  /* 寫字評量：紙筆或線上書寫（wOnline）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
+  /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
      書寫練習方式 mode、筆順練習要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中） */
   wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), mode:"free", pre:false, tol:"mid", lv:WR_LEVEL}
 };
 let dBook = "h2";
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。
    同一個網頁，學生名單、課本、教學日期、作答紀錄、備份共用；只差第 1 步看到哪一組評量目標、網頁標題。兩邊不能互相切換，要換就回首頁（維護者決定）。平板作答一律是識字 */
-const AREA = !TABLET && new URLSearchParams(location.search).get("area") === "write" ? "寫字" : "識字";
-if(AREA === "寫字") Object.assign(state, {goal: "W1", kind: "practice", mode: "acc"});
+/* 2026-12-22 維護者決定再分出第三張卡片「線上書寫評量」tools/literacy/?area=wonline（docs/decisions/2026-12-22-writing-online-entry.md）：
+   AREA 一樣是「寫字」（看寫字的評量目標），WR_ONLINE_PAGE＝線上書寫的入口，固定線上書寫；「寫字評量」入口固定紙本出卷，兩邊不能切換 */
+const AREA_Q = new URLSearchParams(location.search).get("area");
+const AREA = !TABLET && (AREA_Q === "write" || AREA_Q === "wonline") ? "寫字" : "識字";
+const WR_ONLINE_PAGE = AREA === "寫字" && AREA_Q === "wonline";
+if(AREA === "寫字") Object.assign(state, {goal: "W1", kind: "practice", mode: "acc", wOnline: WR_ONLINE_PAGE});
 
 const $ = s => document.querySelector(s);
 
