@@ -244,8 +244,8 @@ const WR_TOL_NAME = {loose: "寬", mid: "中", strict: "嚴"};
 const wrHintsOf = (goal = state.goal, mode = wrMode(goal)) => goal === "W5" ? ["next"] : isTeach(goal) || mode !== "free" ? ["next", "ruler"] : ["trace", "next", "ruler"];
 /* 這次的提示設定（紀錄的「提示設定」，2026-12-23 起含「一筆一筆檢查」）、答錯規則（「答錯規則」：再寫一次 retry、看答案就下一題 show、一筆一筆檢查是寫錯的那一筆重寫 stroke） */
 const wrHintSet = () => [...(wrChecked() ? ["check"] : []), ...wrHintsOf().filter(h => state.wr.hints.has(h)), ...(wrChecked() && state.wr.pre ? ["pre"] : [])];
-const wrRule = () => wrChecked() ? ["stroke"] : state.wr.retry ? Array(state.wr.retry).fill("retry") : ["show"];
-const wrRuleText = () => wrChecked() ? "寫錯的那一筆重寫" : state.wr.retry ? `看答案，再寫一次（最多 ${state.wr.retry} 次）` : "看答案就下一題";
+const wrRule = () => wrChecked() ? ["stroke"] : wrRetry() ? Array(wrRetry()).fill("retry") : ["show"];
+const wrRuleText = () => wrChecked() ? "寫錯的那一筆重寫" : state.goal === "W7" ? `打開比較、訂正，蓋起來再寫一次（最多 ${wrRetry()} 次）` : state.wr.retry ? `看答案，再寫一次（最多 ${state.wr.retry} 次）` : "看答案就下一題";
 /* 延伸造詞（2026-12-23 維護者選 10-3「先用現有資料」）：各課語詞（shared/lessons.js 的 WORDS、WORDS_ED）裡有這個字、兩個字以上的詞，
    不含這一題的語詞，最多 4 個；沒有就不顯示（739 字裡約四分之三只有一個語詞，之後再補） */
 let wrWordIdx = null;
@@ -265,12 +265,12 @@ function renderWrOnline(){
   const chip = (attr, v, on, t) => `<button class="chip ${on ? "on" : ""}" ${attr}="${v}" aria-pressed="${on}">${t}</button>`;
   box.innerHTML = `
     ${g === "W7" ? `<p class="sub">範字看幾秒</p><div class="group">${WR_LOOKS.map(n => chip("data-wlook", n, w.look === n, `${n} 秒`)).join("")}</div>
-      <p class="note">時間到就遮住，學生再寫；遮住後可以按「再看一次」（記在「用到的提示」）。</p>` : ""}
+      <p class="note">遮擋書寫（CCC）：看範字 → 時間到遮住 → 憑記憶寫 → 按「寫好了」打開比較；寫錯了學生自己點要擦掉的筆，照著範字訂正，再蓋起來寫一次。忘記了可以按「再看一次」，看了幾次記在作答紀錄的「看範字次數」。遮擋書寫用打開比較、訂正，不用一筆一筆檢查。</p>` : ""}
     <p class="sub">提示</p>
-    <div class="group">${chip("data-wchk", 1, chk, WR_HINTS.check)}${hs.map(h => chip("data-wh", h, w.hints.has(h), WR_HINTS[h])).join("")}${chk ? chip("data-wpre", 1, !!w.pre, WR_HINTS.pre) : ""}</div>
-    <p class="note">一筆一筆檢查：寫一筆就檢查，寫錯跳紅色 ✘、那一筆不算，正確的那一筆亮起來重寫；同一筆錯 3 次以後一直亮著讓學生照著寫${g === "W5" ? "（描寫預設勾）" : ""}。沒勾是寫完按「寫好了」再判斷。
+    <div class="group">${g === "W7" ? "" : chip("data-wchk", 1, chk, WR_HINTS.check)}${hs.map(h => chip("data-wh", h, w.hints.has(h), WR_HINTS[h])).join("")}${chk ? chip("data-wpre", 1, !!w.pre, WR_HINTS.pre) : ""}</div>
+    <p class="note">${g === "W7" ? "" : `一筆一筆檢查：寫一筆就檢查，寫錯跳紅色 ✘、那一筆不算，正確的那一筆亮起來重寫；同一筆錯 3 次以後一直亮著讓學生照著寫${g === "W5" ? "（描寫預設勾）" : ""}。沒勾是寫完按「寫好了」再判斷。`}
       ${hs.includes("trace") ? "描寫範字、" : ""}提示下一筆是學生自己按的按鈕；${hs.includes("ruler") ? "字形尺是格子依字的結構分區上淡色（同考卷）；" : ""}${chk ? "亮下一筆是每一筆寫之前淡淡亮出來。" : ""}用了哪些記在作答紀錄的「用到的提示」。</p>
-    ${chk ? "" : `<p class="sub">寫錯了</p><div class="group">${[0, 1, 2, 3].map(n => chip("data-wre", n, w.retry === n, n ? `看答案，再寫一次（最多 ${n} 次）` : "看答案就下一題")).join("")}</div>`}
+    ${chk ? "" : `<p class="sub">寫錯了</p><div class="group">${(g === "W7" ? [1, 2, 3] : [0, 1, 2, 3]).map(n => chip("data-wre", n, wrRetry() === n, g === "W7" ? `訂正，蓋起來再寫（最多 ${n} 次）` : n ? `看答案，再寫一次（最多 ${n} 次）` : "看答案就下一題")).join("")}</div>`}
     <p class="sub">寬鬆度</p>
     <div class="group">${Object.entries(WR_TOL_NAME).map(([t, n]) => chip("data-wt", t, w.tol === t, n)).join("")}</div>
     <p class="note">預設「中」。${g === "W5" ? `描寫自動嚴一級（現在用「${WR_TOL_NAME[{loose: "mid", mid: "strict", strict: "strict"}[w.tol]]}」）。` : ""}老師覺得判斷太嚴或太鬆，可以先到「線上書寫試寫頁」試寫比較。</p>`;

@@ -155,7 +155,9 @@ const WR_HINTS = {trace: "描寫範字", next: "提示下一筆", ruler: "字形
    沒勾是寫完按「寫好了」再判斷。程式裡的 mode：free＝寫完再檢查；trace＝描寫（W5）一筆一筆檢查；order＝其他模式一筆一筆檢查（紀錄的 wMode 照存這三個值） */
 const WR_CHECK_NAME = {free: "寫完再檢查", trace: "一筆一筆檢查", order: "一筆一筆檢查"};
 const wrChkKey = (goal = state.goal) => isTeach(goal) ? goal : "dict";   /* 「一筆一筆檢查」每個模式各記一個（默寫 W1～W4 共用一個） */
-const wrChecked = (goal = state.goal) => !!state.wr.chk[wrChkKey(goal)];
+/* 遮擋書寫（W7，CCC）不開一筆一筆檢查（2026-12-23 維護者選 11-4：用打開比較、訂正取代）；寫錯一定訂正、蓋起來再寫（11-2，最少 1 次） */
+const wrChecked = (goal = state.goal) => goal !== "W7" && !!state.wr.chk[wrChkKey(goal)];
+const wrRetry = (goal = state.goal) => goal === "W7" ? Math.max(1, state.wr.retry) : state.wr.retry;
 const wrMode = (goal = state.goal) => !wrChecked(goal) ? "free" : goal === "W5" ? "trace" : "order";
 const WR_LOOKS = [2, 3, 5];   /* 遮擋書寫：範字給學生看幾秒（預設 3 秒，老師可以改） */
 /* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：每位學生每幾個字一關，每關一隻怪物，
