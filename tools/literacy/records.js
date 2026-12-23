@@ -231,7 +231,7 @@ function renderWrDetail(sid){
         <figcaption><b>${esc(r.char)}</b> ${esc(k ? kidShow(k) : r.kid)}・${esc(WR_CHECK_NAME[r.wMode] || "")}<br>程式：${judge(r)}${r.wTotal !== "" && r.wTotal != null && r.wMode === "free" ? `・綜合 ${r.wTotal}%` : ""}
           <span class="group">${[[true, "寫對"], [false, "沒寫對"]].map(([v, t]) => `<button class="chip ${r.wTeacher === v ? "on" : ""}" data-wtj="${i}|${v ? 1 : 0}" aria-pressed="${r.wTeacher === v}">${t}</button>`).join("")}</span></figcaption></figure>`;
     }).join("")}</div>
-    <p class="wrdsame">${same ? `<button class="btn" id="wrdSame">其他 ${same} 題都和程式一樣</button> <span class="note">沒按「寫對」「沒寫對」的題，補成和程式判斷一樣</span>`
+    <p class="wrdsame">${same ? `<button class="save" id="wrdSame">其他 ${same} 題都和程式一樣</button> <span class="note">沒按「寫對」「沒寫對」的題，補成和程式判斷一樣</span>`
       : `<span class="note">${(left => left ? `還有 ${left} 題程式不能判斷，請按「寫對」或「沒寫對」。` : "每一題都有老師判斷了。")(rs.filter(wrUnset).length)}</span>`}</p></div>`;
   if(same) $("#wrdSame").onclick = () => { rs.filter(wrCanSame).forEach(r => { r.wTeacher = r.wOk; updateRecord(r); }); renderWrDetail(sid); };
   $("#wrdClose").onclick = () => { wrDetSid = 0; box.innerHTML = ""; };
