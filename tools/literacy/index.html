@@ -1161,6 +1161,12 @@ body.wonline .writing-only,body.wonline #wrRecent,body.wonline section[aria-labe
 .wrq{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(12px,3vw,40px);align-items:stretch}
 .wrprompt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-width:0;text-align:center;align-self:center}
 .wrprompt .wword{font-size:clamp(48px,7vw,110px)}
+/* 看遮擋寫國字的題目（連注音寬度是 --wm 的 1.8 倍）：題目欄比較窄時跟著縮小，不然平板橫放、筆電上左半邊會跑出畫面（2026-12-23 截圖發現）；舊 Safari 不支援 cqi，維持原本大小 */
+@supports (width:1cqi){
+  .wrprompt{container-type:inline-size}
+  .wrprompt .wmzy.big{--wm:min(clamp(150px,min(26vw,48vh),300px),calc((100cqi - 8px) / 1.8))}
+  :where([data-layout="short"]) .wrprompt .wmzy.big{--wm:min(26vw,27vh,calc((100cqi - 8px) / 1.8))}
+}
 /* 線上書寫評量的教學模式（2026-12-23，write-play.js 的 stim）：先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」；抄寫、遮擋書寫的範字放在格子左邊 */
 .wrstim{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,3vh,32px);text-align:center}
 .wrstimrow{display:flex;align-items:center;gap:20px}

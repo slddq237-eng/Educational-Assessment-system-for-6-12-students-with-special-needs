@@ -13,6 +13,7 @@
         教學模式先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」才寫（寫的時候格子左邊不放語詞、只留喇叭），寫完再出現語詞；抄寫旁邊有範字；
         遮擋書寫（CCC）範字看幾秒才遮住（看得到時不能寫）、可以「再看一次」，寫錯打開比較、擦掉某一筆訂正、蓋起來再寫（11-1～11-4）；
         描寫預設一筆一筆檢查；紀錄記 W5～W7、檢查方式、用到的提示、看範字次數
+     8b. 看遮擋寫國字的題目（連注音）在筆電（1280×800）、平板橫放（1180×820）不會跑出左邊的題目欄（2026-12-23 截圖發現左半邊被切掉）
      7. 闖關打怪獸（第 2 步；2026-12-23 改成寫完全部的字一關）：第 4 步沒有「每關」；一位學生寫 5 個字是一隻外星人（25 格血），
         每寫完一個字打一下、打掉這個字的愛心數，中間沒有過關，最後打敗外星人，紀錄記遊戲和主題、最後抽到貼紙
    用到的字不寫死：用課本第一課（有 3 個以上的字），題目抽到哪個字就照那個字的軌跡寫。
@@ -280,6 +281,21 @@ module.exports = async function writeOnline(browser, base){
       if (r5.goal !== 'W5' || r5.wMode !== 'free' || r5.tol !== 'strict') errs.push(`描寫（寫完再檢查）的紀錄要記 W5、寬鬆度嚴一級：${JSON.stringify(x.r5)}`);
       if (x.xl !== '寫字・遮擋書寫（CCC）') errs.push(`Excel「評量目標」應該是「寫字・遮擋書寫（CCC）」，現在「${x.xl}」`);
     }
+    /* 8b. 看遮擋寫國字的題目不能跑出題目欄（題目欄比遮擋字窄時要跟著縮小） */
+    for (const vp of [{width: 1280, height: 800}, {width: 1180, height: 820}]) {
+      await page.setViewportSize(vp);
+      const w4 = await page.evaluate(async () => {
+        __setup("free", {goal: "W4", qCount: 1}); await __start(); await __wait(100);
+        const z = document.querySelector(".wrprompt .wmzy"), p = document.querySelector(".wrprompt");
+        if (!z || !p) return {err: "沒有看遮擋寫國字的題目"};
+        const a = z.getBoundingClientRect(), b = p.getBoundingClientRect();
+        const out = {q: [Math.round(a.left), Math.round(a.right)], col: [Math.round(b.left), Math.round(b.right)], fit: a.left >= Math.max(0, b.left - 1) && a.right <= b.right + 1};
+        __write(Strokes.track(G.cur.it.c)); document.querySelector("#wpDone").click(); await __wait(50); await __next(); await __wait(300);
+        return out;
+      });
+      if (!w4.fit) errs.push(`看遮擋寫國字的題目跑出左邊的題目欄（${vp.width}×${vp.height}）：${JSON.stringify(w4)}`);
+    }
+    await page.setViewportSize({width: 1280, height: 800});
     /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */
     const tab = await page.evaluate(() => {
       __setup("free", {answer: "qr", kids: new Set(["T1"]), qCount: 12, goal: "W2"});
