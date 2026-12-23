@@ -629,7 +629,7 @@ function drawBar(it){
   /* 大家共用一張賓果卡：輪到誰改放在卡片正上方中間（newItem 畫），上方列不重複顯示 */
   const w = $("#pWho"); w.innerHTML = whoHtml(it.kid); w.hidden = sharedTurns() || (G.answer === "splitturn" && G.kids.length > 1);   /* 分區輪流：輪到的那一區自己有黃色大名字，上方不重複 */
   if(G.mode === "flu") $("#pProg").textContent = `答對 ${G.round.correct} 個`;
-  else { const mine = G.queue.filter(x => x.kid === it.kid), idx = mine.indexOf(it) + 1; $("#pProg").textContent = `${G.wr && G.game ? `第 ${G.lv[G.pos] + 1} 關・` : ""}第 ${idx} / ${mine.length} 題`; }
+  else { const mine = G.queue.filter(x => x.kid === it.kid), idx = mine.indexOf(it) + 1; $("#pProg").textContent = `第 ${idx} / ${mine.length} 題`; }
 }
 
 const sharedTurns = () => G.shared && G.kids.length > 1;
