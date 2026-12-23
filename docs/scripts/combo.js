@@ -174,7 +174,7 @@ module.exports = async function comboErrors(browser, base) {
     const page = await browser.newPage();
     await page.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
     await page.goto(base + 'tools/literacy/index.html', {waitUntil: 'load'});
-    const ids = await page.evaluate(() => GOALS.filter(g => !g.off).map(g => g.id));
+    const ids = await page.evaluate(() => GOALS.filter(g => !g.off && !g.teach).map(g => g.id));   /* 線上書寫評量的教學模式（W5～W7）在 write-online.js 測 */
     await page.close(); return ids;
   })();
   const errs = []; let ran = 0, skipped = 0, formalRan = 0;

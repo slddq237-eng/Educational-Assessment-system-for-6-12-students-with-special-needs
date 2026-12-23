@@ -166,7 +166,8 @@ const COLS = [
   ["寫字綜合（%）", r => r.wTotal ?? ""], ["寫字筆畫（%）", r => r.wStroke ?? ""], ["寫字筆順（%）", r => r.wOrder ?? ""], ["寫字結構（%）", r => r.wStruct ?? ""],
   ["寬鬆度", r => WR_TOL_X[r.wTol] || ""], ["書寫工具", r => r.wTool ? r.wTool.split(",").map(t => WR_TOOL_X[t] || t).join("、") : ""],
   ["開始寫秒數", r => r.wStartSec ?? ""], ["寫完秒數", r => r.wDoneSec ?? ""],
-  ["筆跡", r => r.wInk || ""], ["書寫練習方式", r => WR_MODES[r.wMode] || r.wMode || ""]
+  ["筆跡", r => r.wInk || ""], ["檢查方式", r => WR_CHECK_NAME[r.wMode] || r.wMode || ""],
+  ["看範字次數", r => r.wLook ?? ""]   /* 遮擋書寫（W7）遮住後按「再看一次」的次數（2026-12-23 維護者選 11-3） */
 ];
 const fileDate = t => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`; };
 /* Excel 元件按匯出時才載入（見 shared/common.js 的 loadXlsx） */
@@ -222,7 +223,7 @@ function renderWrDetail(sid){
     <div class="wrdgrid">${rs.map((r, i) => {
       const std = (Strokes.ready() && Strokes.each(r.char)) || null, k = kidBy(r.kid);
       return `<figure class="wrdi"><svg viewBox="0 0 512 512" role="img" aria-label="${esc(r.char)}的筆跡">${std ? std.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="430" text-anchor="middle">${esc(r.char)}</text>`}<g>${inkPolys(r.wInk)}</g></svg>
-        <figcaption><b>${esc(r.char)}</b> ${esc(k ? kidShow(k) : r.kid)}・${esc(WR_MODES[r.wMode] || "")}<br>程式：${judge(r)}${r.wTotal !== "" && r.wTotal != null && r.wMode === "free" ? `・綜合 ${r.wTotal}%` : ""}
+        <figcaption><b>${esc(r.char)}</b> ${esc(k ? kidShow(k) : r.kid)}・${esc(WR_CHECK_NAME[r.wMode] || "")}<br>程式：${judge(r)}${r.wTotal !== "" && r.wTotal != null && r.wMode === "free" ? `・綜合 ${r.wTotal}%` : ""}
           <span class="group">${[[true, "寫對"], [false, "沒寫對"]].map(([v, t]) => `<button class="chip ${r.wTeacher === v ? "on" : ""}" data-wtj="${i}|${v ? 1 : 0}" aria-pressed="${r.wTeacher === v}">${t}</button>`).join("")}</span></figcaption></figure>`;
     }).join("")}</div></div>`;
   $("#wrdClose").onclick = () => { wrDetSid = 0; box.innerHTML = ""; };
