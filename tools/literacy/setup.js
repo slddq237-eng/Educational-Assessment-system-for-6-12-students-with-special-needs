@@ -167,13 +167,13 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#topMenu
 let wrBack = null;   /* 選寫字前的正式／練習、評量方式（換回識字時還原） */
 let showOffGoals = false;   /* 「顯示準備中的功能」：預設收起來，老師好奇再點開（不存起來） */
 let wrDictGoal = "W1";   /* 線上書寫評量：上次選的默寫題目（從教學模式按回「默寫」時還原） */
-/* 線上書寫評量的第 1 步（2026-12-23 維護者決定，docs/plans/writing-modes.md）：先選模式（描寫、抄寫、看後遮擋＝教學模式 W5～W7；默寫），
+/* 線上書寫評量的第 1 步（2026-12-23 維護者決定，docs/plans/writing-modes.md）：先選模式（描寫、抄寫、遮擋書寫＝教學模式 W5～W7；默寫），
    選默寫才接著選原本四種題目（W1～W4） */
 function wrGoalsHtml(btn){
   const dict = !isTeach(), teach = GOALS.filter(g => g.teach), tests = GOALS.filter(g => g.group === "寫字" && !g.teach && !g.off);
   const dictBtn = `<button class="goal ${dict ? "on" : ""}" data-g="${dict ? state.goal : wrDictGoal}" aria-pressed="${dict}"><b>默寫</b><span class="what">原本四種評量：${tests.map(g => g.name).join("、")}</span><span class="pill">評量</span></button>`;
   return `<div class="gcol"><h3>模式</h3><div class="goals">${teach.map(g => btn(g).replace("</button>", `<span class="pill">教學</span></button>`)).join("")}${dictBtn}</div>
-      <p class="note">描寫、抄寫、看後遮擋是教學模式：每一題先播語詞（例如「考試的試」）、看延伸造詞，學生按「開始寫」才寫，寫完再唸一次語詞。只有練習。</p></div>
+      <p class="note">描寫、抄寫、遮擋書寫（CCC）是教學模式：每一題先播語詞（例如「考試的試」）、看延伸造詞，學生按「開始寫」才寫，寫完再唸一次語詞。只有練習。</p></div>
     ${dict ? `<div class="gcol"><h3>默寫：選題目</h3><div class="goals">${tests.map(btn).join("")}</div></div>` : ""}`;
 }
 function renderGoals(){
