@@ -212,6 +212,26 @@ async function visit(browser, base, url, after){
       }
       return {n: cs.length, bad};
     });
+    /* 收筆和鉤（2026-12-23，docs/design/writing-hooks.md）：日、目、白的橫折拿掉結尾往左上收的一段（收筆），三種寬鬆度都要判寫對；
+       月、小、可、刀的鉤拿掉，三種寬鬆度都要判沒寫對（筆形不對、少了鉤），照標準寫要判寫對；一筆一筆檢查（描寫）也一樣 */
+    const hook = await page.evaluate(() => {
+      const bad = [], mv = ss => ss.map(s => s.map(([x, y]) => [x * .8 + 40, y * .8 + 30]));
+      const tail = p => { let m = p.length - 1; while (m > 0 && p[m][1] < p[m - 1][1] && p[m][0] <= p[m - 1][0] + 3) m--; return m < p.length - 1 && m > 0 && p[m][1] - p[Math.max(0, m - 2)][1] >= 40 ? m : -1; };
+      const cut = (std, k) => std.map((p, j) => j === k ? p.slice(0, tail(p) + 1) : p);
+      const cases = [['日', 1, true], ['目', 1, true], ['白', 2, true], ['月', 1, false], ['小', 0, false], ['可', 4, false], ['刀', 0, false]].filter(([c, k]) => Strokes.track(c) && tail(Strokes.track(c)[k]) > 0);
+      for (const [c, k, end] of cases) {
+        const std = Strokes.track(c), done = std.slice(0, k).map((pts, j) => ({k: j, pts}));
+        for (const t of ['loose', 'mid', 'strict']) {
+          const full = Handwriting.score(c, mv(std), t), r = Handwriting.score(c, mv(cut(std, k)), t), ch = Handwriting.check(c, k, cut(std, k)[k], done, t, {fixed: true});
+          if (!full.correct) bad.push(`${c}照標準寫（${t}）判錯`);
+          if (end && (!r.correct || !ch.ok)) bad.push(`${c}第${k + 1}筆沒收筆（${t}）判錯`);
+          if (!end && (r.correct || !r.errors.includes('筆形不對') || ch.ok)) bad.push(`${c}第${k + 1}筆沒勾（${t}）判對`);
+          if (!end && t !== 'strict' && !r.per.some(p => p.hook === false)) bad.push(`${c}第${k + 1}筆沒勾（${t}）沒標「少了鉤」`);   /* 嚴的時候少了鉤，原本的筆形就判不對了 */
+        }
+      }
+      return {n: cases.length, bad};
+    });
+    if (hook.n < 4 || hook.bad.length) errs.push(`收筆和鉤：試了 ${hook.n} 個字（要 4 個以上），判錯：${hook.bad.slice(0, 6).join('、')}`);
     if (cov.bad.length > cov.n * .1) errs.push(`字形吻合：試了 ${cov.n} 個字，判錯 ${cov.bad.length} 次（超過一成）：${cov.bad.slice(0, 5).join('、')}`);
     if (miss.bad.length) errs.push(`少寫最外圍的一筆或一塊部件，判斷錯了 ${miss.bad.length} 次（試了 ${miss.n} 個字）：${miss.bad.slice(0, 5).join('、')}`);
   }));

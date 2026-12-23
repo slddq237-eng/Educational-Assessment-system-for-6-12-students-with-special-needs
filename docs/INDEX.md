@@ -65,7 +65,7 @@
 | `design/records.md` | 資料怎麼存、作答紀錄 |
 | `design/a8-terms.md` | A8 名詞與時期定義：前後測、研究時期、紀錄第 3 版欄位、實作待辦 |
 | `design/analysis-parts-confusion.md` | 老師專區：聽音補部件、聽音選部件的「忘記部件／被干擾／亂猜」判斷規則、門檻、畫面、限制 |
-| `design/writing-hooks.md` | 線上書寫：橫折結尾的小勾（收筆）、真正的鉤有沒有寫，現在怎麼判、分不分得出來（2026-12-23 分析，等實測再決定，還沒改程式） |
+| `design/writing-hooks.md` | 線上書寫：橫折結尾的小勾（收筆）不要求、真正的鉤要勾，分析、分法、程式怎麼判和試算（2026-12-23 做好，鉤的長度等實測再調） |
 | `design/analysis-page-draft.md` | 老師專區「一位學生」簡潔畫面設計草稿：預設畫面、換字表、待決題號 |
 | `materials/data-sources.md` | 資料來源與授權清單、上傳教材檔案時讀得到哪些檔案 |
 | `plans/license-discussion.md` | LICENSE 與版權人的討論內容（待決） |
