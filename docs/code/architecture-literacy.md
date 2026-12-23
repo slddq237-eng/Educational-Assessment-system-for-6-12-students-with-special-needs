@@ -19,7 +19,7 @@
 | `exam.js` | — | 寫字組第 2 版考卷（E3／E10，2026-11-10）：第 3 步考卷設定（格子大小、字型尺提示、W2 挖空語詞、答案頁）、A4 考卷預覽與列印（`@media print`）；字型尺格子由 `shared/ruler-cell.js` 的 `RulerCell` 畫（2026-11-12 搬出去，`exam.js` 的 `cellHtml` 只傳進「要不要字型尺」）；**不存作答紀錄** | `renderExamOpts`（`writing.js` 的 `renderWriting` 呼叫）、`examStart`、`examOpt`、`EX` |
 | `collect.js` | 11～14 | 選主題、頭像、得到貼紙、貼紙簿、「進化！」畫面 | `chooseTheme`、`drawStickers`、`giveStickers`、`importStickers`、`showEvo` |
 | `gacha.js` | — | 扭蛋機：拉拉桿揭曉貼紙、各星等特效與聲音 | `showGacha`（`collect.js` 的 `showReveals` 呼叫） |
-| `scenes.js` | — | 打怪獸的四個場景動畫（線上書寫的闖關多傳第 4 個參數 `opt`：「再寫 N 個字」、中間的關寫「過關」） | 由 `play.js` 的 3-3、`write-play.js` 的闖關呼叫 |
+| `scenes.js` | — | 打怪獸的四個場景動畫（線上書寫的闖關多傳第 4 個參數 `opt`：「再寫 N 個字」；2026-12-23 起寫完全部的字一關） | 由 `play.js` 的 3-3、`write-play.js` 的闖關呼叫 |
 | `teacher.js` | 15～20 | 老師專區：一位學生的圖表、全班總表、逐字學習紀錄 | `renderTeacher`、`openCharLog` |
 | `pivot.js` | 21～23 | 進階分析（樞紐分析表）。**2026-11-11 起暫時隱藏**：`data.js` 的 `ADVANCED_ANALYSIS = false` 時不顯示分頁、`app.js` 的 `loadTeacher` 不下載它，程式還在 | `renderPivot` |
 | `tablet.js` | — | 平板作答（F2）：表單網址設定、產生 QR code、平板點代號與送出、匯入 Google 試算表的 Excel | `tabletQr`、`tabletStart`、`tabletSend`（`finish` 呼叫）、`tabletSheet`（`records.js` 的匯入檔案呼叫） |
