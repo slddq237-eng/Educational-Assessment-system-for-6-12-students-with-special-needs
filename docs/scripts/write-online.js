@@ -1,7 +1,7 @@
 /* =========================================================
    識字評量「線上書寫」測試（docs/scripts/write-online.js，2026-12-21 寫字第 3 版練習版第 1 步加；smoke.js 會呼叫）
-   做什麼：在寫字評量（?area=write）選線上書寫，照教育部書寫軌跡用程式「寫字」，確認：
-     1. 設定：線上書寫是 4 步、不能選分區輪流（7-1）、摘要和「開始」按鈕正常
+   做什麼：打開首頁「線上書寫評量」卡片的網址（?area=wonline，2026-12-22 和紙本的寫字評量分開），照教育部書寫軌跡用程式「寫字」，確認：
+     1. 設定：一打開就是線上書寫、標題「線上書寫評量」、沒有紙本／線上切換；線上書寫是 4 步、不能選分區輪流（7-1）、摘要和「開始」按鈕正常
      2. 自己寫：照標準寫判斷寫對（5 顆愛心）；少寫一筆判斷沒寫對、出現「再寫一次」，再寫對算最後答對；描寫範字、提示下一筆記進「用到的提示」
      3. 描寫練習：第一筆故意寫成最後一筆，跳 ✘、答錯次數 1、第一次就答對＝否、寬鬆度自動嚴一級；筆順練習照順序寫完＝第一次就答對
      4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
@@ -43,15 +43,17 @@ module.exports = async function writeOnline(browser, base){
     window.__next = async () => { document.querySelector("#wpGo").click(); await __wait(80); };
   };
   try {
-    const page = await open('tools/literacy/index.html?area=write');
+    const page = await open('tools/literacy/index.html?area=wonline');
     await page.evaluate(HELP);
     /* 1. 設定 */
     const s1 = await page.evaluate(() => {
-      __setup("free"); const out = {steps: wsteps().length, list: answerList().map(a => a.id)};
+      const out = {wo0: state.wOnline, title: document.title, sw: document.querySelectorAll('[data-wo]').length};
+      __setup("free"); Object.assign(out, {steps: wsteps().length, list: answerList().map(a => a.id)});
       state.kids = new Set(["T1", "T2"]); state.answer = "splitturn"; out.split = step3Miss(); state.answer = "turn"; state.kids = new Set(["T1"]);
       render(); showStep(4); out.go = document.querySelector("#go").disabled; out.sum = document.querySelector("#sum").textContent;
       return out;
     });
+    if (!s1.wo0 || s1.title !== '線上書寫評量' || s1.sw) errs.push(`「線上書寫評量」網址一打開應該就是線上書寫、標題對、沒有紙本切換：線上=${s1.wo0}、標題=${s1.title}、切換鈕 ${s1.sw} 個`);
     if (s1.steps !== 4) errs.push(`線上書寫的設定應該是 4 步，現在 ${s1.steps} 步`);
     if (s1.list.includes('splitturn') || !s1.split) errs.push('線上書寫不能選「分區輪流」（7-1），卻可以選');
     if (s1.go || !/寫字・看注音寫國字/.test(s1.sum) || !/線上書寫/.test(s1.sum)) errs.push(`線上書寫第 4 步的摘要或「開始」按鈕不對：${s1.sum.slice(0, 80)}`);

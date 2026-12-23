@@ -101,10 +101,12 @@ async function visit(browser, base, url, after){
   report('老師專區 分析對答案（9 位假學生的標準答案）', await require('./analysis-check.js')(browser, base));
   report('識字評量 線上書寫（自己寫、再寫一次、描寫、筆順、紀錄、改判、平板分包）', await require('./write-online.js')(browser, base));
 
-  /* 首頁兩張卡片（2026-11-10）：識字評量只看得到識字的目標，寫字評量只看得到寫字的目標，標題跟著換 */
-  for (const [url, want, title] of [['tools/literacy/index.html', 'R', '識字評量'], ['tools/literacy/index.html?area=write', 'W', '寫字評量']])
+  /* 首頁卡片（2026-11-10 識字、寫字兩張；2026-12-22 再分出線上書寫評量）：識字評量只看得到識字的目標，寫字評量、線上書寫評量只看得到寫字的目標，
+     標題跟著換；寫字評量固定紙本、線上書寫評量固定線上書寫（state.wOnline） */
+  for (const [url, want, title, wo] of [['tools/literacy/index.html', 'R', '識字評量', false], ['tools/literacy/index.html?area=write', 'W', '寫字評量', false], ['tools/literacy/index.html?area=wonline', 'W', '線上書寫評量', true]])
     report(`${url} 只顯示${title}的目標`, await visit(browser, base, url, async (page, errs) => {
-      const r = await page.evaluate(() => ({ ids: [...document.querySelectorAll('#goals button.goal')].map(b => b.dataset.g), t: document.title, goal: state.goal }));
+      const r = await page.evaluate(() => ({ ids: [...document.querySelectorAll('#goals button.goal')].map(b => b.dataset.g), t: document.title, goal: state.goal, wo: !!state.wOnline }));
+      if (r.wo !== wo) errs.push(wo ? '應該一打開就是線上書寫，卻不是' : '應該是紙本出卷，卻變成線上書寫');
       if (!r.ids.length || r.ids.some(g => g[0] !== want)) errs.push(`第 1 步的目標應該只有 ${want} 開頭的，現在是 ${r.ids.join('、')}`);
       if (r.t !== title) errs.push(`網頁標題應該是「${title}」，現在是「${r.t}」`);
       if (r.goal[0] !== want) errs.push(`一打開選的目標是 ${r.goal}，應該是 ${want} 開頭的`);

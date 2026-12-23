@@ -236,7 +236,7 @@ function renderWriting(){
 }
 
 /* ---------- 線上書寫（寫字第 3 版練習版第 1 步，2026-12-21，docs/plans/writing-v3.md 第 7 節） ----------
-   第 1 步選紙筆或線上書寫（state.wOnline）；線上書寫和識字一樣 4 步（setup.js 的 WSTEPS_WO），第 4 步是書寫設定（state.wr），
+   首頁「線上書寫評量」卡片進來（?area=wonline，data.js 的 WR_ONLINE_PAGE）就是線上書寫（state.wOnline），不能和紙本切換（2026-12-22）；線上書寫和識字一樣 4 步（setup.js 的 WSTEPS_WO），第 4 步是書寫設定（state.wr），
    按「開始」學生在這台電腦或平板上寫（write-play.js）、存作答紀錄；平板掃 QR code 也可以（tablet.js）。 */
 const WR_TOL_NAME = {loose: "寬", mid: "中", strict: "嚴"};
 const WR_MODE_DESC = {free: "寫完按「寫好了」，看標準字和愛心", trace: "照著淡淡的字描，描一筆檢查一筆", order: "空白格子，寫一筆檢查一筆"};
@@ -246,13 +246,6 @@ const wrHintSet = () => [...wrHintsOf(state.wr.mode).filter(h => state.wr.hints.
 const wrRule = () => state.wr.mode !== "free" ? ["stroke"] : state.wr.retry ? Array(state.wr.retry).fill("retry") : ["show"];
 const wrRuleText = () => state.wr.mode !== "free" ? "寫錯的那一筆重寫" : state.wr.retry ? `看答案，再寫一次（最多 ${state.wr.retry} 次）` : "看答案就下一題";
 function renderWrOnline(){
-  const how = $("#wrHow");
-  if(how){
-    how.innerHTML = AREA === "寫字" && isWriting() ? `<p class="sub">學生怎麼寫？</p><div class="wrhow">${[[false, "紙筆", "大螢幕出題（或印考卷），學生寫在紙上，老師自己改；不存作答紀錄"],
-      [true, "線上書寫（試用）", "學生在電腦或平板上寫，程式判斷、看標準字和愛心；每一題都存作答紀錄"]].map(([on, t, d]) =>
-      `<button class="opt ${!!state.wOnline === on ? "on" : ""}" data-wo="${on ? 1 : ""}" aria-pressed="${!!state.wOnline === on}">${t}<small>${d}</small></button>`).join("")}</div>` : "";
-    how.querySelectorAll("[data-wo]").forEach(b => b.onclick = () => { state.wOnline = !!b.dataset.wo; render(); });
-  }
   const box = $("#wrOnSet");
   if(!box) return;
   if(!isWrOnline()){ box.innerHTML = ""; return; }
