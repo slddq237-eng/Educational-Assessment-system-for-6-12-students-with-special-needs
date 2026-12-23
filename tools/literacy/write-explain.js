@@ -21,7 +21,8 @@ window.Explain = (() => {
   <ul><li>位置：起筆和收筆離標準多遠，平均不超過字大小的 ${lim(tol, "pos", pc)}。倒著寫的也算位置對。</li>
   <li>筆形：把這一筆移到標準的位置，形狀差不超過 ${lim(tol, "shape", pc)}，每一小段的走向差不超過 ${lim(tol, "bend", deg)}，而且方向沒有偏。</li>
   <li>方向：起筆到收筆的方向差在 ${lim(tol, "dir", deg)}以內算對；差超過 135° 算<b>倒著寫</b>（算筆順錯）；中間算<b>偏了</b>（算筆形錯）。</li>
-  <li>點和很短的筆（不到字大小的 12%）不看方向和走向。</li></ul></li>
+  <li>點和很短的筆（不到字大小的 12%）不看方向和走向。</li>
+  <li>結尾往左上收的一段：標準字上被別的筆蓋住的是<b>收筆</b>（日、目、白的橫折），有沒有寫都算對；露在外面的是<b>鉤</b>（月、刀、小、可），寫到最下面要往回勾，至少有標準鉤的 ${(Handwriting.HOOK[tol] ? Math.round(Handwriting.HOOK[tol].len * 100) : "—")}% 長（寬 ${Math.round(Handwriting.HOOK.loose.len * 100)}%、中 ${Math.round(Handwriting.HOOK.mid.len * 100)}%、嚴 ${Math.round(Handwriting.HOOK.strict.len * 100)}%）、方向接近，沒勾算筆形不對。</li></ul></li>
 <li><b>筆順</b>：照寫的順序，找出「配到的標準筆畫編號一路變大」最長的一串，這一串裡沒有倒著寫的筆算筆順對。所以少寫一筆，後面的筆不會全部變成順序錯。</li>
 <li><b>四個百分比</b>的分母：標準筆數和寫的筆數，哪個多用哪個（多寫的筆也會拉低分數）。</li>
 <li><b>字形吻合（試驗）</b>：不管寫幾筆、先寫哪一筆，對齊後每一筆標準筆畫要被筆跡蓋到八成以上（筆跡的走向要接近，橫的蓋不到豎的），而且多出來的筆跡不超過一成。只給老師比較，不影響愛心和寫對。</li>
@@ -35,7 +36,7 @@ window.Explain = (() => {
     const dirText = p => p.dir === "reverse" ? "✘ 倒著寫" : p.dir === "turn" ? "✘ 偏了" : "✔";
     const rows = r.per.map((p, i) => p.j < 0
       ? `<tr><td>第 ${i + 1} 筆</td><td>沒配到（多寫）</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✘</td></tr>`
-      : `<tr><td>第 ${i + 1} 筆</td><td>第 ${p.j + 1} 筆</td><td>${yes(p.pos)}</td><td>${yes(p.shape)}</td><td>${dirText(p)}</td><td>${yes(p.order)}</td><td>${yes(p.ok)}</td></tr>`)
+      : `<tr><td>第 ${i + 1} 筆</td><td>第 ${p.j + 1} 筆</td><td>${yes(p.pos)}</td><td>${yes(p.shape)}${p.hook === false ? "（少了鉤）" : ""}</td><td>${dirText(p)}</td><td>${yes(p.order)}</td><td>${yes(p.ok)}</td></tr>`)
       .concat(r.missing.map(j => `<tr><td>—</td><td>第 ${j + 1} 筆（少寫）</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✘</td></tr>`)).join("");
     const f = (name, what, k, v) => `<li><b>${name}</b>＝${what} ${k} 筆 ÷ ${D} ＝ <b>${v}%</b></li>`;
     const why = [r.m !== r.n ? `筆數不一樣（標準 ${r.n} 畫、寫了 ${r.m} 筆）` : "", r.missing.length ? `少寫第 ${r.missing.map(j => j + 1).join("、")} 筆` : "",

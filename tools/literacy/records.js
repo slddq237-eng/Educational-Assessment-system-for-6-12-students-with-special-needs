@@ -208,24 +208,32 @@ function renderRecSheet(){
 
 /* 線上書寫（2026-12-21，writing-v3.md 7-4）：作答紀錄點一次寫字評量，每題看學生的筆跡和標準字，老師按「寫對」「沒寫對」改判，
    記在「寫對（老師判斷）」欄（wTeacher；再按一次同一個鈕取消＝空白）。筆跡是第一次按「寫好了」的（描寫、筆順練習是寫對的那幾筆），
-   畫在學生寫的原位置，底下淡淡的是標準字。教育部筆畫還沒下載時先用楷書字，下載好再畫一次 */
+   畫在學生寫的原位置，底下淡淡的是標準字。教育部筆畫還沒下載時先用楷書字，下載好再畫一次。
+   「其他題都和程式一樣」（2026-12-22 維護者選 9-2）：不同意的題先按「寫對／沒寫對」，看完按一次，沒按的題補成和程式判斷一樣（wTeacher＝wOk），
+   老師專區「寫字」分頁的一致率才算得到；程式不能判斷的題（wOk 空白）不補 */
 let wrDetSid = 0;
+const wrUnset = r => r.wTeacher !== true && r.wTeacher !== false;   /* 老師還沒判斷（空白） */
+const wrCanSame = r => wrUnset(r) && (r.wOk === true || r.wOk === false);   /* 可以補成和程式一樣的題 */
 const inkPolys = ink => (ink || "").split(";").filter(Boolean).map(st => { const n = st.split(" ").map(Number), pts = []; for(let i = 0; i + 1 < n.length; i += 2) pts.push(n[i] + "," + n[i + 1]); return `<polyline points="${pts.join(" ")}"/>`; }).join("");
 function renderWrDetail(sid){
   wrDetSid = sid;
   const rs = records.filter(r => r.session === sid && r.layout === "pad").sort((a, b) => a.at < b.at ? -1 : 1), box = $("#recWr");
   if(!rs.length){ box.innerHTML = ""; return; }
   if(!Strokes.ready() && !Strokes.tried) Strokes.load().then(() => { if(wrDetSid === sid && box.innerHTML) renderWrDetail(sid); });
+  const same = rs.filter(wrCanSame).length;
   const judge = r => r.wOk === true ? "✔ 寫對" : r.wOk === false ? `✘ 沒寫對${r.wErr ? `（${esc(r.wErr.split(" ").join("、"))}）` : ""}` : r.wMode && r.wMode !== "free" ? `一次就寫對 ${r.wTotal}%${r.wErr ? `（寫錯過：${esc(r.wErr.split(" ").join("、"))}）` : ""}` : "— 程式不能判斷";
   box.innerHTML = `<div class="wrdet"><h3>${esc(new Date(sid).toLocaleString("zh-TW", {hour12:false, month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}))} 寫字・${esc(goalName(rs[0].goal))}：看筆跡、改判
       <button class="linkbtn" id="wrdClose">收起來</button></h3>
-    <p class="note" style="margin:0">黑色是學生寫的（第一次按「寫好了」的筆跡；描寫、筆順練習是寫對的筆），淡灰色是標準字。程式判斷不對時，按「寫對」或「沒寫對」改判，記在 Excel 的「寫對（老師判斷）」欄；再按一次取消。</p>
+    <p class="note" style="margin:0">黑色是學生寫的（第一次按「寫好了」的筆跡；描寫、筆順練習是寫對的筆），淡灰色是標準字。程式判斷不對時，按「寫對」或「沒寫對」改判，記在 Excel 的「寫對（老師判斷）」欄；再按一次取消。看完按最下面的「其他題都和程式一樣」，老師專區「寫字」分頁的一致率才算得到這些題。</p>
     <div class="wrdgrid">${rs.map((r, i) => {
       const std = (Strokes.ready() && Strokes.each(r.char)) || null, k = kidBy(r.kid);
       return `<figure class="wrdi"><svg viewBox="0 0 512 512" role="img" aria-label="${esc(r.char)}的筆跡">${std ? std.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="430" text-anchor="middle">${esc(r.char)}</text>`}<g>${inkPolys(r.wInk)}</g></svg>
         <figcaption><b>${esc(r.char)}</b> ${esc(k ? kidShow(k) : r.kid)}・${esc(WR_CHECK_NAME[r.wMode] || "")}<br>程式：${judge(r)}${r.wTotal !== "" && r.wTotal != null && r.wMode === "free" ? `・綜合 ${r.wTotal}%` : ""}
           <span class="group">${[[true, "寫對"], [false, "沒寫對"]].map(([v, t]) => `<button class="chip ${r.wTeacher === v ? "on" : ""}" data-wtj="${i}|${v ? 1 : 0}" aria-pressed="${r.wTeacher === v}">${t}</button>`).join("")}</span></figcaption></figure>`;
-    }).join("")}</div></div>`;
+    }).join("")}</div>
+    <p class="wrdsame">${same ? `<button class="save" id="wrdSame">其他 ${same} 題都和程式一樣</button> <span class="note">沒按「寫對」「沒寫對」的題，補成和程式判斷一樣</span>`
+      : `<span class="note">${(left => left ? `還有 ${left} 題程式不能判斷，請按「寫對」或「沒寫對」。` : "每一題都有老師判斷了。")(rs.filter(wrUnset).length)}</span>`}</p></div>`;
+  if(same) $("#wrdSame").onclick = () => { rs.filter(wrCanSame).forEach(r => { r.wTeacher = r.wOk; updateRecord(r); }); renderWrDetail(sid); };
   $("#wrdClose").onclick = () => { wrDetSid = 0; box.innerHTML = ""; };
   box.querySelectorAll("[data-wtj]").forEach(b => b.onclick = () => {
     const [i, v] = b.dataset.wtj.split("|"), r = rs[+i], val = v === "1";
