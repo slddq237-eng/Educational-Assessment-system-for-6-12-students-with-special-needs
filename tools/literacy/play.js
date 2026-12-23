@@ -527,7 +527,7 @@ function startSession(){
      提示設定、答錯規則照第 4 步的書寫設定（writing.js 的 wrHintSet、wrRule），存進紀錄的「提示設定」「答錯規則」 */
   if(isWrOnline()){
     const hs = wrHintSet(), rule = wrRule();
-    Object.assign(G, {wr: {...state.wr, hints: hs}, layout: "pad", choices: 0, shared: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
+    Object.assign(G, {wr: {...state.wr, hints: hs, mode: wrMode()}, layout: "pad", choices: 0, shared: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
       per: Object.fromEntries(list.map(k => [k, {hints: hs, rule}]))});
   }
   G.game = gameFor(G); G.gameType = G.game ? (gameCard(G.theme) || {}).type || "" : "";
