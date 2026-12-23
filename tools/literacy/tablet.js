@@ -15,6 +15,9 @@
 /* 一次送幾題：2026-10-23 實測一包約 1.6 萬字收得到、約 4 萬字整筆收不到。
    第 2 版打包後一題約 400 字，20 題約 8 千字，留一倍的空間 */
 const TAB_CHUNK = 20, TAB_VERSION = 2;
+/* 線上書寫（2026-12-21）：一題多了約 1 千字的筆跡（records.md「寫字紀錄」），照字數分包：一包最多 20 題、約 1 萬字以內
+   （識字一題約 400 字，照舊 20 題一包；寫字一題約 1.2 千字，約 8 題一包，2026-12-21 測試 12 題整包 1.7 萬字、分成 8＋4 題），仍在 1.6 萬字收得到的範圍內 */
+const TAB_CHARS = 10000;
 const TAB_DROP = ["kidName", "bookName", "crossed"];   /* 推算得出來、不用送的欄位 */
 /* 第 2 版打包：每一題都一樣的欄位放進 head，每題只留不一樣的 */
 function tabletPackRecords(list){
@@ -123,6 +126,8 @@ function tabletPack(codes = selKids(), home = false){
       kind:state.kind, prepost:state.prepost || "", goal:state.goal, mode:state.mode, limit:state.limit, lessons:state.lessons,
       pChoices:state.pChoices, pHints:[...state.pHints], pRule:state.pRule, qCount:state.qCount, qMethod:state.qMethod,
       themePick:state.themePick,
+      /* 線上書寫（寫字第 3 版練習版，2026-12-21）：第 4 步的書寫設定（練習方式、提示、寫錯了、寬鬆度） */
+      ...(isWrOnline() ? {wo:{...state.wr, hints:[...state.wr.hints]}} : {}),
       ow:home ? {} : Object.fromEntries(codes.map(c => [c, ownPack(c)])),   /* 每位學生已收集哪幾張（平板的貼紙簿用） */
       av:Object.fromEntries(codes.map(c => [c, Rewards.get(c).avatar || {}]).filter(([, a]) => a.type === "animal").map(([c, a]) => [c, a.id])),   /* 老師電腦選的動物頭像（2026-12-09 維護者要求：手機、平板上和電腦一樣）；照片太大不帶，平板顯示預設動物 */
       kidHints:isQuick() || home ? {} : Object.fromEntries(codes.filter(c => state.kidHints[c]).map(c => [c, {hints:[...state.kidHints[c].hints], rule:state.kidHints[c].rule}]))
@@ -207,6 +212,7 @@ function tabletStart(){
   Object.assign(state, {kind:s.kind === "formal" ? "formal" : "practice", prepost:s.kind === "formal" ? (s.prepost || "") : "", answer:"qr", goal:s.goal, mode:s.mode, limit:s.limit, lessons:s.lessons,
     pChoices:s.pChoices, pHints:new Set(s.pHints), pRule:s.pRule, qCount:s.qCount, qMethod:s.qMethod,
     themePick:s.themePick || "none",
+    wOnline:!!s.wo, ...(s.wo ? {wr:{...state.wr, ...s.wo, hints:new Set(s.wo.hints || [])}} : {}),
     kidHints:Object.fromEntries(Object.entries(s.kidHints || {}).map(([c, v]) => [c, {hints:new Set(v.hints), rule:v.rule}]))});
   const g = GOALS.find(x => x.id === state.goal);
   $("#tpInfo").textContent = `今天${state.kind === "formal" ? "評量" : "練習"}：${lessonsText()}（${g.name}）`;
@@ -214,13 +220,14 @@ function tabletStart(){
   $("#rHome").hidden = true; $("#rExport").hidden = true;
   tabletKids();
   /* 讀取條：先下載這次要用的字型（play.js 的 sessionText、loadFonts，最多等 10 秒），下載完才出現名字 */
-  const faces = fontsToLoad(sessionText(state.lessons, !!settings.practiceBpmf));
+  const faces = fontsToLoad(isWrOnline() ? wrFontText() : sessionText(state.lessons, !!settings.practiceBpmf));   /* 線上書寫的字型照寫字的題目算（writing.js） */
   /* 等待畫面至少顯示 1 秒（2026-10-24 維護者決定：字型下載過的平板會直接跳過，學生每次看到的流程不一樣）；
      讀取條先跑滿，再出現名字。從網頁打開算起（index.html 開頭的等待畫面那時就出現了） */
   const ready = () => { setBar("#tpBar", 1, 1);
     setTimeout(() => { $("#tpLoad").hidden = true; $("#tabPick").classList.remove("loading"); tpList(); }, Math.max(300, TAB_MIN_LOAD - performance.now())); };
   /* 聽音補部件：教育部筆畫（壓縮後約 1.8 MB）和字型一起下載，最多等 10 秒，學生點名字前就準備好（共用的 Strokes.load） */
-  const strokes = wantStrokes() ? Strokes.load(10000) : null;
+  /* 線上書寫：書寫判斷的程式、教育部筆畫、書寫軌跡也在這裡先下載（play.js 的 wrLoad；載不到開始時會再試一次） */
+  const strokes = isWrOnline() ? wrLoad().catch(() => null) : wantStrokes() ? Strokes.load(10000) : null;
   if(!faces.length && !strokes) return ready();
   $("#tpPic").innerHTML = loadPic(state.themePick);   /* 讀取中（#tabPick 一開始就有 loading）：只看得到圖片和讀取條 */
   Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#tpBar", n, all)) : true, strokes]).then(ready);
@@ -270,13 +277,15 @@ function tabletKids(){
   });
 }
 $("#tpNo").onclick = () => tpList();
-/* 做完（finish）時呼叫：這次的紀錄每 20 題一包送出（第 2 版打包）；送不出去可以再送，或下載紀錄檔交給老師（同樣用「匯入檔案」） */
+/* 做完（finish）時呼叫：這次的紀錄每 20 題（線上書寫照字數，約 8 題）一包送出（第 2 版打包）；送不出去可以再送，或下載紀錄檔交給老師（同樣用「匯入檔案」） */
 function tabletSend(g){
   /* 送出去的紀錄不放名字（表單、試算表、下載的紀錄檔都只有代號） */
   const list = records.filter(r => r.session === g.session).map(({id, dirty, ...r}) => ({...r, kidName:""})), box = $("#rSend");
   if(!list.length){ box.hidden = true; return; }
   const {head, rows} = tabletPackRecords(list), parts = [];
-  for(let i = 0; i < rows.length; i += TAB_CHUNK) parts.push(rows.slice(i, i + TAB_CHUNK));
+  let size = 0;
+  for(const r of rows){ const n = JSON.stringify(r).length, last = parts[parts.length - 1];
+    if(!last || last.length >= TAB_CHUNK || size + n > TAB_CHARS){ parts.push([r]); size = n; } else { last.push(r); size += n; } }
   const texts = parts.map((recs, i) => JSON.stringify({app:"literacy", kind:"tablet", version:TAB_VERSION, session:g.session,
     part:i + 1, parts:parts.length, savedAt:new Date().toISOString(), head, records:recs}));
   const go = async () => {

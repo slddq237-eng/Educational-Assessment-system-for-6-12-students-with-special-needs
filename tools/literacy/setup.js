@@ -99,18 +99,21 @@ function renderPrepost(){
 const WSTEPS = ["選目標和評量方式", "選學生和課次", "選作答方式", "選玩法和主題"];
 /* 寫字組（E3 第 1 版）只有 3 步：不選學生（不留紀錄）、沒有作答方式和玩法（學生寫在紙上），第 3 步換成出題設定（writing.js 的 renderWriting） */
 const WSTEPS_W = ["選目標", "選課次和題數", "出題設定"];
-const wsteps = () => isWriting() ? WSTEPS_W : WSTEPS;
+/* 寫字組的線上書寫（2026-12-21，寫字第 3 版練習版）：和識字一樣 4 步，第 4 步換成書寫設定（writing.js 的 renderWrOnline） */
+const WSTEPS_WO = ["選目標", "選學生和課次", "選作答方式", "書寫設定"];
+const wsteps = () => isWrPaper() ? WSTEPS_W : isWriting() ? WSTEPS_WO : WSTEPS;
 let wstep = 1;
 /* 每一步還缺什麼（空字串＝可以往下） */
 /* 聽音補部件（R5）、聽音選部件（R6）、部件拼圖（R8，2026-12-07）先只開放練習的正確率模式（2026-10-31 維護者決定，等 A3 再開放正式評量；流暢性要連續快點，複選不適合） */
 const step1Miss = () => { if(isWriting()) return ""; const g = GOALS.find(x => x.id === state.goal), c = goalCaps(); return g && c.formal === false && state.kind === "formal" ? `「${g.name}」先只能用在練習，請改選「練習」或換評量目標` : g && c.flu === false && state.mode === "flu" ? `「${g.name}」還不能用在流暢性模式，請改選「正確率」` : ""; };
 /* 寫字評量一次只能選同一本課本（2026-11-10 維護者決定：考卷表頭、課別才寫得清楚）；從識字評量換過來時可能已選了好幾本 */
 const manyBooksSel = () => new Set(state.lessons.map(k => splitKey(k)[0])).size > 1;
-const step2Miss = () => !isWriting() && !selKids().length ? (isQuick() ? "請先點選要做的學生" : "請先點選要評量的學生") : !state.lessons.length ? "請先選課次"
+const step2Miss = () => !isWrPaper() && !selKids().length ? (isQuick() ? "請先點選要做的學生" : "請先點選要評量的學生") : !state.lessons.length ? "請先選課次"
   : isWriting() && manyBooksSel() ? `寫字評量一次只能選同一本課本，現在選了 ${new Set(state.lessons.map(k => splitKey(k)[0])).size} 本（${lessonsText()}），請只留一本` : !state.lessons.some(k => lessonSize(k)) ? `所選課次的字都不能出「${goalName(state.goal)}」（沒有部件，或部件太多），請換課次或換評量目標` : "";
 function step3Miss(){
-  if(isWriting()) return "";
+  if(isWrPaper()) return "";
   const n = selKids().length, a = ANSWERS.find(x => x.id === state.answer);
+  if(isWriting() && !WR_ANSWERS.includes(a.id)) return `線上書寫先只能用「大螢幕・輪流」「大螢幕・接力」或「平板掃 QR code」（分區的書寫格子太小）`;
   if(n < a.min || n > a.max) return `「${a.name}」可以 ${a.min}～${a.max} 位學生，目前 ${n} 位`;
   /* 分區輪流先只開放練習的正確率模式（E14；正式評量等 A3，流暢性是一人一回合，版面不同） */
   if(a.id === "splitturn" && state.kind === "formal") return `「${a.name}」先只能用在練習，正式評量請改選「大螢幕・輪流」`;
@@ -123,11 +126,13 @@ function step3Miss(){
 /* 能選的作答方式（快速開始只列大螢幕輪流、分區輪流、平板掃 QR code） */
 /* 只選一位學生時不列分區輪流（沒有別人的區可以分，2026-10-25 維護者要求） */
 /* 接力（一人一輪，E19）也是只有 2 位以上才列 */
-const answerList = () => ANSWERS.filter(a => (!isQuick() || a.id === "turn" || a.id === "splitturn" || a.id === "oneround" || a.id === "qr") && (a.id !== "splitturn" && a.id !== "oneround" || selKids().length > 1));
+/* 線上書寫（7-1）：大螢幕輪流、接力（一位寫完全部再換人）、平板掃 QR code；分區輪流的格子太小，不開放 */
+const WR_ANSWERS = ["turn", "oneround", "qr"];
+const answerList = () => ANSWERS.filter(a => (!isQuick() || a.id === "turn" || a.id === "splitturn" || a.id === "oneround" || a.id === "qr") && (a.id !== "splitturn" && a.id !== "oneround" || selKids().length > 1) && (!isWriting() || WR_ANSWERS.includes(a.id)));
 const isTurnLike = id => id === "turn" || id === "splitturn" || id === "oneround";   /* 大螢幕輪流（全螢幕、分區、接力） */
 const answerOff = a => a.off || "";
 /* 第 3 步可以跳過嗎：作答方式只有一個能選 */
-const skip3 = () => !isWriting() && answerList().filter(a => !answerOff(a)).length === 1 && !step3Miss();
+const skip3 = () => !isWrPaper() && answerList().filter(a => !answerOff(a)).length === 1 && !step3Miss();
 function renderWizard(){
   const miss = [step1Miss(), step2Miss(), step3Miss()];
   /* 第 n 步能不能去：前面每一步都要完成 */
@@ -137,7 +142,7 @@ function renderWizard(){
   $("#wPrev").hidden = wstep === 1;
   $("#wNext").hidden = wstep === wsteps().length;
   $("#wNext").disabled = !can(wstep + 1);
-  $("#wNote").textContent = isWriting() && wstep === 3 ? "確認後，按「開始出題」或「產生考卷」。" : wstep === 4 ? "確認摘要後，按「開始」。" : miss[wstep - 1];
+  $("#wNote").textContent = isWrPaper() && wstep === 3 ? "確認後，按「開始出題」或「產生考卷」。" : wstep === 4 ? "確認摘要後，按「開始」。" : miss[wstep - 1];
 }
 function showStep(n){
   wstep = Math.min(n, wsteps().length);
@@ -389,7 +394,7 @@ function quizPlan(){
   /* 正式評量（前測、後測）固定考所選課次、所勾字組的全部字（2026-11-27 維護者決定）：一課 15 字、選兩課就是 30 題；
      以前只抽「一課的量」，每次抽到的字不同，前後測不是同一批字，進步幅度和檢定不合理。只有老師主動調整字組（第 2 步「只考有教的字」）題數才會變 */
   const fixedAll = state.kind === "formal" && !isWriting();
-  const def = isWriting() || fixedAll ? pool : Math.min(PRACTICE_COUNT, pool);
+  const def = isWrPaper() || fixedAll ? pool : Math.min(PRACTICE_COUNT, pool);   /* 線上書寫和識字的練習一樣預設 10 題 */
   /* state.qCount：null＝預設、"all"＝全部（換課次後仍是全部）、數字＝老師自己輸入的題數 */
   const count = fixedAll || state.qCount === "all" ? pool : Math.min(pool, state.qCount ?? def);
   const isAll = count === pool, isDefault = count === def;
@@ -405,8 +410,8 @@ function quizPlan(){
   while(left > 0){ let moved = false;
     for(const k of order){ if(left && per.get(k) < lessonSize(k)){ per.set(k, per.get(k)+1); left--; moved = true; } }
     if(!moved) break; }
-  const n = isWriting() ? 1 : Math.max(1, selKids().length);   /* 寫字：全班一起寫同一題，不分人 */
-  const sec = isWriting() ? count * WRITE_SEC : count * (SEC_PER_ITEM[state.answer] || 8) * (isTurnLike(state.answer) ? n : 1);
+  const n = isWrPaper() ? 1 : Math.max(1, selKids().length);   /* 寫字紙筆：全班一起寫同一題，不分人 */
+  const sec = isWrPaper() ? count * WRITE_SEC : count * (isWriting() ? WRITE_ONLINE_SEC : SEC_PER_ITEM[state.answer] || 8) * (isTurnLike(state.answer) ? n : 1);
   return {fixedAll, pool, one, def, count, isAll, isDefault, canChoose, method, freqN, per, sec, n, bingo, shared};
 }
 /* 題數旁的補充說明：賓果卡的上限、只考部分字（練習和正式評量各自點選的字組，題數以點選的字為準） */
@@ -436,7 +441,7 @@ function renderQuiz(){
       <button class="chip ${q.isAll ? "on" : ""}" data-qq="all" aria-pressed="${q.isAll}">全課生字</button></div>`;
     /* 剛好 10 個字：兩個按鈕一樣，不顯示也不說明；真的不到 10 個字才寫明 */
     const note = (practice ? (q.pool < PRACTICE_COUNT ? "不到 10 個字，全課生字都考。" : "") : q.fixedAll ? "前測、後測固定考所選課次的全部字，前後才能比較；要少考請在第 2 步「只考有教的字」調整。" : "要改題數，請切換到「進階設定」。") + extraNote(q);
-    box.innerHTML = `${pick}<p class="time"><b>${q.count} 題，${minutes(q.sec)}</b><span class="note" style="margin:0">${selKids().length > 1 && !isWriting() ? "（學生輪流作答）" : ""}${note}</span></p>`;
+    box.innerHTML = `${pick}<p class="time"><b>${q.count} 題，${minutes(q.sec)}</b><span class="note" style="margin:0">${selKids().length > 1 && !isWrPaper() ? "（學生輪流作答）" : ""}${note}</span></p>`;
     box.querySelectorAll("[data-qq]").forEach(b => b.onclick = () => { state.qCount = b.dataset.qq === "all" ? "all" : null; render(); });
     return;
   }
@@ -469,7 +474,7 @@ function renderQuiz(){
       <button class="chip ${q.count === q.one && (state.kind === "formal" || state.qCount != null) ?"on":""}" data-qc="one">一課的量（${q.one} 字）</button>
       <button class="chip ${q.isAll?"on":""}" data-qc="all">全課生字（${q.pool} 字）</button></label>
     ${how}
-    <p class="time"><b>${minutes(q.sec)}</b>　<span class="note" style="margin:0">${isTurnLike(state.answer) && q.n > 1 ? `${q.n} 位學生輪流，每人 ${q.count} 題，` : ""}每題約 ${isWriting() ? WRITE_SEC : SEC_PER_ITEM[state.answer] || 8} 秒估算${extraNote(q)}</span></p>`;
+    <p class="time"><b>${minutes(q.sec)}</b>　<span class="note" style="margin:0">${isTurnLike(state.answer) && q.n > 1 ? `${q.n} 位學生輪流，每人 ${q.count} 題，` : ""}每題約 ${isWrPaper() ? WRITE_SEC : isWriting() ? WRITE_ONLINE_SEC : SEC_PER_ITEM[state.answer] || 8} 秒估算${extraNote(q)}</span></p>`;
   $("#qCount").onchange = e => { const v = Math.max(1, Math.min(q.pool, +e.target.value || 1)); state.qCount = v; render(); };
   box.querySelectorAll("[data-qc]").forEach(b => b.onclick = () => {
     const qc = b.dataset.qc;
@@ -707,6 +712,7 @@ $("#addKid").onclick = () => {
 $("#newKid").addEventListener("keydown", e => { if(e.key === "Enter") $("#addKid").click(); });
 
 function renderSummary(){
+  if(isWrOnline() && typeof renderWrSummary === "function") return renderWrSummary();   /* 線上書寫的摘要（writing.js） */
   const c = current(), g = GOALS.find(x => x.id === state.goal), a = ANSWERS.find(x => x.id === state.answer);
   /* 快速開始：只列老師需要知道的四件事，不需要評量時機也能開始 */
   if(isQuick()){
@@ -924,4 +930,6 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") closeSheets()
 document.addEventListener("click", e => { const t = e.target.closest("[data-open]"); if(t && t.dataset.open === "set") openSettings(); if(t && t.dataset.open === "kids"){ renderKidSheet(); openSheet("#kidsSheet"); } });
 $("#openRecords").onclick = () => { renderRecSheet(); openSheet("#recSheet"); };
 
-function render(){ document.body.classList.toggle("writing", isWriting()); if(isWriting()){ state.kind = "practice"; state.mode = "acc"; if(state.qMethod === "weak") state.qMethod = "even"; if(wstep > wsteps().length) showStep(wsteps().length); } if(state.answer === "splitturn" && selKids().length < 2){ state.answer = "turn"; flowNote("只剩 1 位學生，沒有別人的區可以分，作答方式已改回「大螢幕・輪流」。"); } if(state.answer === "oneround" && selKids().length < 2){ state.answer = "turn"; flowNote("只剩 1 位學生，不用接力，作答方式已改回「大螢幕・輪流」。"); } renderPresets(); renderPrepost(); renderGoals(); renderKind(); renderHints(); renderLessons(); renderQuiz(); renderAnswers(); renderKids(); renderPlay(); renderThemePick(); renderSummary(); if(typeof renderWriting === "function") renderWriting(); renderWizard(); }
+function render(){ document.body.classList.toggle("writing", isWriting()); document.body.classList.toggle("wonline", isWrOnline());
+  if(isWrOnline() && !WR_ANSWERS.includes(state.answer)){ state.answer = "turn"; flowNote("線上書寫不能用分區，作答方式已改成「大螢幕・輪流」。"); }
+  if(isWriting()){ state.kind = "practice"; state.mode = "acc"; if(state.qMethod === "weak") state.qMethod = "even"; if(wstep > wsteps().length) showStep(wsteps().length); } if(state.answer === "splitturn" && selKids().length < 2){ state.answer = "turn"; flowNote("只剩 1 位學生，沒有別人的區可以分，作答方式已改回「大螢幕・輪流」。"); } if(state.answer === "oneround" && selKids().length < 2){ state.answer = "turn"; flowNote("只剩 1 位學生，不用接力，作答方式已改回「大螢幕・輪流」。"); } renderPresets(); renderPrepost(); renderGoals(); renderKind(); renderHints(); renderLessons(); renderQuiz(); renderAnswers(); renderKids(); renderPlay(); renderThemePick(); renderSummary(); if(typeof renderWriting === "function"){ renderWriting(); renderWrOnline(); } renderWizard(); }

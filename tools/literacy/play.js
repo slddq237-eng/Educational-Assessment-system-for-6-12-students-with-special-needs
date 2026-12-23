@@ -466,14 +466,27 @@ function loadPic(theme){
 const setBar = (sel, n, all) => { const p = all ? Math.round(n / all * 100) : 100; $(sel + " i").style.width = p + "%"; $(sel).setAttribute("aria-valuenow", p); };
 /* 電腦：按「開始」後先下載；都下載過就直接開始。等超過 3 秒的，讀完要再按一次「開始」
    （瀏覽器要「使用者剛點過」才肯唸題目，等太久就不算剛點過） */
-function prepareThen(go, texts, withStrokes){   /* withStrokes：寫字組（看部件寫字、部件提示、考卷）也要先下載教育部筆畫 */   /* texts：要用的字（{TWKai, BpmfKai}）；寫字組（writing.js）自己給，識字照這次的課次和選項算 */
+/* 線上書寫（寫字第 3 版練習版，2026-12-21）：按「開始」時才下載書寫判斷（shared/handwriting.js）、作答畫面（write-play.js），
+   和教育部筆畫、書寫軌跡；看遮擋寫國字還要遮擋調整資料。載不到（沒網路）就回設定畫面，請老師再按一次。
+   平板一打開就要下載（tablet.js 的 tabletStart），那時 app.js 的 loadScript 還沒載入，所以這裡自己載；網址帶本檔的版本號（?v=…） */
+const WR_VER = document.currentScript ? (document.currentScript.src.match(/\?v=[^&#]*/) || [""])[0] : "";
+const wrScript = src => new Promise((res, rej) => { const el = document.createElement("script"); el.src = src + WR_VER; el.onload = () => res(); el.onerror = () => { el.remove(); rej(new Error(src)); }; document.head.appendChild(el); });
+let wrLoading = null;
+const wrReady = () => typeof WrPlay !== "undefined" && typeof Handwriting !== "undefined";
+const wrLoad = () => wrLoading = wrLoading || Promise.all([
+  typeof Handwriting === "undefined" ? wrScript("../../shared/handwriting.js") : null,
+  typeof WrPlay === "undefined" ? wrScript("write-play.js") : null,
+  Strokes.load(15000), Strokes.loadTrack(15000),
+  state.goal === "W4" && typeof MASK_FIX === "undefined" ? loadMaskFix() : null
+]).then(() => { if(!wrReady()) throw new Error("write-play"); }).catch(e => { wrLoading = null; throw e; });
+function prepareThen(go, texts, withStrokes, extra){   /* extra：一起等的下載（線上書寫的 wrLoad） */   /* withStrokes：寫字組（看部件寫字、部件提示、考卷）也要先下載教育部筆畫 */   /* texts：要用的字（{TWKai, BpmfKai}）；寫字組（writing.js）自己給，識字照這次的課次和選項算 */
   const faces = fontsToLoad(texts || sessionText(state.lessons, state.kind !== "formal" && !!settings.practiceBpmf));
   /* 聽音補部件：教育部筆畫（壓縮後約 1.8 MB）和字型一起在讀取畫面下載，最多等 10 秒（共用的 Strokes.load） */
   const strokes = (texts ? !!withStrokes : wantStrokes()) && !Strokes.ready() ? Strokes.load(10000) : null;
-  if(!faces.length && !strokes) return go();
+  if(!faces.length && !strokes && !extra) return go();
   const box = $("#loadSheet"), t0 = performance.now();
   $("#ldGo").hidden = true; $("#ldPic").innerHTML = loadPic(state.theme); setBar("#ldBar", 0, 1); box.hidden = false;
-  Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#ldBar", n, all)) : true, strokes]).then(() => {
+  Promise.all([faces.length ? loadFonts(faces, (n, all) => setBar("#ldBar", n, all)) : true, strokes, extra && extra.catch(() => null)]).then(() => {
     const start = () => { box.hidden = true; go(); };
     if(performance.now() - t0 < 3000) return start();
     setBar("#ldBar", 1, 1);   /* 沒下載完（網路很慢）也先讓老師開始，字會慢慢出現 */
@@ -482,6 +495,7 @@ function prepareThen(go, texts, withStrokes){   /* withStrokes：寫字組（看
 }
 
 function startSession(){
+  if(isWrOnline() && !wrReady()) return void wrLoad().then(startSession, () => { showScreen("#setup"); flowNote("線上書寫的程式沒有下載成功（可能是網路不穩），請再按一次「開始」。"); });
   if(goalCaps().loadMaskFix && typeof MASK_FIX === "undefined" && !maskFixTried) return void loadMaskFix().then(startSession);   /* 聽音補部件：先載入遮擋調整資料再開始 */
   if(wantStrokes() && !Strokes.tried) return void Strokes.load(6000).then(startSession);   /* 聽音補部件：教育部筆畫通常在讀取畫面已經下載（prepareThen、平板的 tablet.js）；沒經過讀取畫面時在這裡最多等 6 秒，載不到就用色塊遮擋 */
   if(state.kind !== "formal" && !goalCaps().hintUnfit?.parts && !Strokes.ready()) Strokes.load();   /* 練習的部件提示用教育部筆畫：背景下載、不等（載好之後的提示才用筆畫） */
@@ -509,6 +523,13 @@ function startSession(){
     tally: Object.fromEntries(list.map(k => [k, {n:0, first:0, passed:0, secs:[], wrong:0}])),
     quitArm: false
   };
+  /* 線上書寫（write-play.js）：寫字的格子，不玩遊戲、不給貼紙、沒有主題（之後的第 2 步再做，writing-v3.md 第 7 節）；
+     提示設定、答錯規則照第 4 步的書寫設定（writing.js 的 wrHintSet、wrRule），存進紀錄的「提示設定」「答錯規則」 */
+  if(isWrOnline()){
+    const hs = wrHintSet(), rule = wrRule();
+    Object.assign(G, {wr: {...state.wr, hints: hs}, layout: "pad", choices: 0, shared: false, theme: "", rewards: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
+      per: Object.fromEntries(list.map(k => [k, {hints: hs, rule}]))});
+  }
   G.game = gameFor(G); G.gameType = G.game ? (gameCard(G.theme) || {}).type || "" : "";
   /* 打怪獸的戰利品（大魚、恐龍等）開始前就決定好，打敗怪獸後就是這次的貼紙 */
   if(G.game) G.prize = Themes.drawSticker(G.theme);
@@ -551,7 +572,7 @@ const INTRO = {
   R6: "聽聽看，這個字有哪些部件？全部選出來，再按「送出」。",
   R8: "聽聽看，把部件拖進字格裡對的位置。（點部件再點格子也可以）"
 };
-const introText = goal => INTRO[goal] || "聽聽看，是哪一個字？把它點出來。";
+const introText = goal => G && G.wr ? WrPlay.intro() : INTRO[goal] || "聽聽看，是哪一個字？把它點出來。";   /* 線上書寫的說明在 write-play.js */
 function introCard(go){
   const g = GOALS.find(x => x.id === G.goal) || {};
   $("#pWho").hidden = true; $("#pProg").textContent = "";
@@ -738,6 +759,7 @@ function fitPrompt(){
 addEventListener("resize", fitPrompt);
 if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitPrompt);
 function newItem(it){
+  if(G.wr) return WrPlay.item(it);   /* 線上書寫：寫字的格子（write-play.js） */
   const b = splitKey(it.k)[0], board = G.layout === "bingo" ? bingoBoard(it.kid) : null;
   const regroup = G.goal === "R4";   /* 目標 4-1 部件重組：看部件選字，不唸題目 */
   const pickParts = G.goal === "R6";   /* 聽音選部件：聽音，選出全部部件（複選），按「送出」才算作答 */
@@ -1096,7 +1118,7 @@ function assemblePop(c, el, pr){
 /* 一題結束：存紀錄，然後進下一題 */
 function endItem(passed, correctSec, revealed){
   const cur = G.cur; cur.done = true;
-  const popped = passed && charPop(cur.it.c);   /* 答對跳出正確的生字（見上方 charPop） */
+  const popped = passed && !cur.wr && charPop(cur.it.c);   /* 答對跳出正確的生字（見上方 charPop）；線上書寫已經看過標準字，不跳 */
   $("#pBody").querySelectorAll(".opt-big").forEach(b => b.disabled = true);
   const it = cur.it, [b, n] = splitKey(it.k), k = kidBy(it.kid) || {};
   const sysLevel = Math.max(0, ...cur.shown.map(id => HINT_LEVEL[id]));
@@ -1129,7 +1151,9 @@ function endItem(passed, correctSec, revealed){
     /* 部件拼圖（R8，2026-12-07）：每一格的答案部件（第一層，照格子順序）、每一格第一次放的部件、每一次放的順序（只加新欄位，A8 第 24 點） */
     ...(G.goal === "R8" && cur.pz ? {answerSet: cur.pz.ans.join(" "), partsLayer: 1, placeFirst: cur.pz.ans.map((_, s) => cur.pz.first[s] || "").join(" "), dropLog: cur.pz.log.join(" ")} : {}),
     ...(G.goal === "R6" ? {answerSet: answerParts().join(" "), pickSet: (cur.final || [...cur.locked, ...cur.sel]).map(i => cur.opts[i].ch).join(" "), partsLayer: (Parts.read(it.c, {from: 2}) || {}).layer || ""} : {}),
-    ...G.ws[it.k]   /* 只考有教的字：ws＝第幾組（""＝整課，"p"＝練習自己點的）、wsChars＝這課考的字、wsAll＝整課幾個字 */
+    ...G.ws[it.k],   /* 只考有教的字：ws＝第幾組（""＝整課，"p"＝練習自己點的）、wsChars＝這課考的字、wsAll＝整課幾個字 */
+    /* 線上書寫（2026-12-21）：沒有選項，第一次就答對、答錯次數、用到的提示照寫字的意思，另加寫字的欄位（write-play.js 的 rec，records.md「寫字紀錄」） */
+    ...(cur.wr ? WrPlay.rec(cur) : {})
   };
   saveRecord(rec);
   /* 打怪獸：做完幾題、前進幾格（練習＝第一次就答對的題數；正式評量維持原本「每題都前進」，等 A3 討論） */
@@ -1147,7 +1171,7 @@ function endItem(passed, correctSec, revealed){
   G.pos++;
   const g = G;
   setTimeout(() => { if(G !== g || g.over) return; if(g.game && g.pos < g.queue.length && g.doneN % sceneEvery() === 0) sceneBeat(it.kid, nextItem); else nextItem(); },
-    passed ? Math.max(cur.line ? 1800 : 900, popped ? (popped === true ? CHARPOP_MS : popped) : 0) : revealed ? 2200 : 1000);
+    cur.wr ? 0 : passed ? Math.max(cur.line ? 1800 : 900, popped ? (popped === true ? CHARPOP_MS : popped) : 0) : revealed ? 2200 : 1000);
 }
 
 /* ---------- 3-3 打怪獸 ----------
@@ -1376,7 +1400,7 @@ function finish(){
         <div class="rrows"><div>答對了 <b>${t.roundCorrect || 0}</b> 個字</div><div>還要再練習的有 <b>${t.roundWrong || 0}</b> 個字</div><div>時間是 <b>${LIMITS.find(l => +l[0] === g.limit)[1]}</b></div></div>
         ${cheer}</div>`;
     }
-    return `${head}<span class="rlabel">你第一次就答對了</span><span class="big">${t.first} 題</span>
+    return `${head}<span class="rlabel">你第一次就${g.wr ? "寫" : "答"}對了</span><span class="big">${t.first} 題</span>
       <div class="rrows"><div>這次一共做了 <b>${t.n}</b> 題</div><div>這次玩了 <b>${playTime(t.playMs)}</b></div></div>
       ${cheer}</div>`;
   }).join("") || `<p class="note">這次沒有作答紀錄。</p>`;
@@ -1415,7 +1439,8 @@ function cheerLine(g, code){
   const now = sessionStats(mine), chars = charsOf(mine);
   const past = {};
   for(const r of records) if(r.kid === code && r.session !== g.session && !r.quit && !isHome(r) && r.kind === "practice" && r.goal === g.goal && r.mode === g.mode) (past[r.session] = past[r.session] || []).push(r);
-  const prev = Object.values(past).filter(rs => charsOf(rs) === chars).sort((a, b) => a[0].at < b[0].at ? 1 : -1)[0];
+  /* 線上書寫先不和上次比（練習方式可能不同，「答對、反應快」的說法也不合），只說努力的話 */
+  const prev = g.wr ? null : Object.values(past).filter(rs => charsOf(rs) === chars).sort((a, b) => a[0].at < b[0].at ? 1 : -1)[0];
   if(prev){
     const p = sessionStats(prev);
     if(g.mode === "flu"){

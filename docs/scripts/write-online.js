@@ -1,0 +1,157 @@
+/* =========================================================
+   識字評量「線上書寫」測試（docs/scripts/write-online.js，2026-12-21 寫字第 3 版練習版第 1 步加；smoke.js 會呼叫）
+   做什麼：打開首頁「線上書寫評量」卡片的網址（?area=wonline，2026-12-22 和紙本的寫字評量分開），照教育部書寫軌跡用程式「寫字」，確認：
+     1. 設定：一打開就是線上書寫、標題「線上書寫評量」、沒有紙本／線上切換；線上書寫是 4 步、不能選分區輪流（7-1）、摘要和「開始」按鈕正常
+     2. 自己寫：照標準寫判斷寫對（5 顆愛心）；少寫一筆判斷沒寫對、出現「再寫一次」，再寫對算最後答對；描寫範字、提示下一筆記進「用到的提示」
+     3. 描寫練習：第一筆故意寫成最後一筆，跳 ✘、答錯次數 1、第一次就答對＝否、寬鬆度自動嚴一級；筆順練習照順序寫完＝第一次就答對
+     4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
+     5. 作答紀錄的「看筆跡、改判」：按「寫對」記進寫對（老師判斷），Excel 跟著變
+     6. 平板：QR code 帶著書寫設定，平板打開後能寫、做完照字數分包送出（每包不超過約 1.6 萬字），老師電腦拆包後寫字欄位都在
+   用到的字不寫死：用課本第一課（有 3 個以上的字），題目抽到哪個字就照那個字的軌跡寫。
+   ========================================================= */
+module.exports = async function writeOnline(browser, base){
+  const errs = [];
+  const open = async (url, vp = {width: 1280, height: 800}) => {
+    const page = await browser.newPage({viewport: vp});
+    await page.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.request().url().startsWith('https://docs.google.com/') ? r.fulfill({status: 200, body: 'ok'}) : r.abort());
+    page.on('pageerror', e => errs.push(`程式錯誤：${e.message}`));
+    await page.goto(base + url, {waitUntil: 'load', timeout: 20000});
+    await page.waitForTimeout(800);
+    return page;
+  };
+  /* 在頁面裡用的小工具：照軌跡寫字（觸控筆）、等一下 */
+  const HELP = () => {
+    window.__wait = ms => new Promise(r => setTimeout(r, ms));
+    window.__write = strokes => { const pad = document.querySelector("#wpPad"), R = pad.getBoundingClientRect();
+      const ev = (type, [x, y]) => pad.dispatchEvent(new PointerEvent(type, {pointerId: 2, pointerType: "pen", isPrimary: true, bubbles: true, cancelable: true, button: 0, clientX: R.left + x / 512 * R.width, clientY: R.top + y / 512 * R.height}));
+      for (const s of strokes) { ev('pointerdown', s[0]); s.slice(1).forEach(p => ev('pointermove', p)); ev('pointerup', s[s.length - 1]); } };
+    window.__setup = (mode, extra = {}) => {
+      kids.length = 0; kids.push({code: "T1", name: "", grade: 4}, {code: "T2", name: "", grade: 4});
+      const bk = state.book, ls = BOOKS[bk].lessons;
+      Object.assign(state, {goal: "W1", wOnline: true, answer: "turn", kids: new Set(["T1"]), qCount: 3, qMethod: "even"}, extra);
+      state.lessons = Object.keys(ls).map(n => `${bk}-${n}`).filter(k => lessonSize(k) >= 3).slice(0, 1);
+      Object.assign(state.wr, {mode, retry: 1, tol: "mid", pre: false, hints: new Set(["trace", "next", "ruler"])});
+      render();
+    };
+    /* 下一題要有軌跡（沒有軌跡的字不能照標準寫）：抽到沒有的字就換掉，只在測試裡換 */
+    window.__start = async () => {
+      await wrLoad();
+      startSession();
+      G.queue = G.queue.filter(it => Strokes.track(it.c));
+      document.querySelector("#introGo").click(); await __wait(200);
+    };
+    window.__next = async () => { document.querySelector("#wpGo").click(); await __wait(80); };
+  };
+  try {
+    const page = await open('tools/literacy/index.html?area=wonline');
+    await page.evaluate(HELP);
+    /* 1. 設定 */
+    const s1 = await page.evaluate(() => {
+      const out = {wo0: state.wOnline, title: document.title, sw: document.querySelectorAll('[data-wo]').length};
+      __setup("free"); Object.assign(out, {steps: wsteps().length, list: answerList().map(a => a.id)});
+      state.kids = new Set(["T1", "T2"]); state.answer = "splitturn"; out.split = step3Miss(); state.answer = "turn"; state.kids = new Set(["T1"]);
+      render(); showStep(4); out.go = document.querySelector("#go").disabled; out.sum = document.querySelector("#sum").textContent;
+      return out;
+    });
+    if (!s1.wo0 || s1.title !== '線上書寫評量' || s1.sw) errs.push(`「線上書寫評量」網址一打開應該就是線上書寫、標題對、沒有紙本切換：線上=${s1.wo0}、標題=${s1.title}、切換鈕 ${s1.sw} 個`);
+    if (s1.steps !== 4) errs.push(`線上書寫的設定應該是 4 步，現在 ${s1.steps} 步`);
+    if (s1.list.includes('splitturn') || !s1.split) errs.push('線上書寫不能選「分區輪流」（7-1），卻可以選');
+    if (s1.go || !/寫字・看注音寫國字/.test(s1.sum) || !/線上書寫/.test(s1.sum)) errs.push(`線上書寫第 4 步的摘要或「開始」按鈕不對：${s1.sum.slice(0, 80)}`);
+    /* 2. 自己寫：第 1 題照標準寫；第 2 題少寫一筆 → 再寫一次 → 寫對；第 3 題用了描寫範字、提示下一筆再寫 */
+    const s2 = await page.evaluate(async () => {
+      await __start();
+      const out = [];
+      for (let q = 0; q < 3; q++) {
+        const t = Strokes.track(G.cur.it.c);
+        if (q === 1) { __write(t.slice(1)); document.querySelector("#wpDone").click(); await __wait(50);
+          out.push({v: document.querySelector(".wrverdict").textContent, btn: document.querySelector("#wpGo").textContent}); await __next(); }
+        if (q === 2) { document.querySelector("#wpTrace").click(); document.querySelector("#wpNext").click(); }
+        __write(t); document.querySelector("#wpDone").click(); await __wait(50);
+        out.push({v: document.querySelector(".wrverdict").textContent, hearts: document.querySelectorAll(".wrhearts .on").length});
+        await __next();
+      }
+      await __wait(400);
+      await loadTeacher();   /* 老師專區的 okRec 在 teacher.js（按了才下載） */
+      const recs = records.filter(r => r.session === G.session);
+      return {out, over: !!G.over, recs: recs.map(r => ({...r})), xl: recs.map(r => Object.fromEntries(COLS.map(([h, f]) => [h, String(f(r))]))), ok: recs.map(r => okRec(r))};
+    });
+    const [a, b1, b2, c] = s2.out, [r1, r2, r3] = s2.recs;
+    if (a.v !== '寫對了！' || a.hearts !== 5) errs.push(`自己寫：照標準寫應該「寫對了！」5 顆愛心，結果「${a.v}」${a.hearts} 顆`);
+    if (!/再寫一次/.test(b1.v) || b1.btn !== '再寫一次' || b2.v !== '寫對了！') errs.push(`自己寫：少寫一筆應該出現「再寫一次」，再寫對算寫對：${JSON.stringify([b1, b2])}`);
+    if (c.v !== '寫對了！') errs.push('自己寫：用了提示再照標準寫，應該寫對');
+    if (!s2.over || s2.recs.length !== 3) errs.push(`自己寫 3 題，應該做完、存 3 筆紀錄，現在 ${s2.recs.length} 筆`);
+    else {
+      if (r1.layout !== 'pad' || r1.wOk !== true || r1.firstCorrect !== true || r1.wTotal !== 100 || r1.wMode !== 'free' || r1.rule !== 'retry') errs.push(`第 1 題的紀錄不對：${JSON.stringify({layout: r1.layout, wOk: r1.wOk, firstCorrect: r1.firstCorrect, wTotal: r1.wTotal, wMode: r1.wMode, rule: r1.rule})}`);
+      if (!r1.wInk || r1.wInk.split(';').some(s => s.split(' ').length !== 24)) errs.push('筆跡每一筆要有 12 個點（x y 共 24 個數字）');
+      if (r2.wOk !== false || r2.firstCorrect !== false || r2.passed !== true || r2.wrongCount !== 1 || !/少寫一筆/.test(r2.wErr)) errs.push(`第 2 題（少寫一筆、再寫對）的紀錄不對：${JSON.stringify({wOk: r2.wOk, firstCorrect: r2.firstCorrect, passed: r2.passed, wrongCount: r2.wrongCount, wErr: r2.wErr})}`);
+      if (!/描寫範字/.test(r3.hints) || !/提示下一筆/.test(r3.hints)) errs.push(`第 3 題用了描寫範字、提示下一筆，「用到的提示」卻是「${r3.hints}」`);
+      const x = s2.xl[1];
+      if (!/^寫字・/.test(x['評量目標']) || x['寫對（程式判斷）'] !== '否' || x['書寫練習方式'] !== '自己寫' || x['版面'] !== '書寫格子' || x['答錯規則'] !== '再寫一次') errs.push(`Excel 的寫字欄位不對：${JSON.stringify({目標: x['評量目標'], 程式: x['寫對（程式判斷）'], 方式: x['書寫練習方式'], 版面: x['版面'], 規則: x['答錯規則']})}`);
+      if (s2.ok.some(v => v === true)) errs.push('老師專區應該先排除寫字紀錄（okRec），卻算進去了');
+    }
+    /* 5. 作答紀錄：看筆跡、改判 */
+    const s5 = await page.evaluate(async () => {
+      const sid = G.session; renderRecSheet(); openSheet("#recSheet");
+      const b = document.querySelector(`[data-wrs="${sid}"]`); if (!b) return {err: '作答紀錄沒有「看筆跡、改判」'};
+      b.click(); await __wait(100);
+      const n = document.querySelectorAll("#recWr .wrdi polyline").length, j = document.querySelector('#recWr [data-wtj="1|1"]'); j.click();
+      const r = records.filter(x => x.session === sid).sort((a, b) => a.at < b.at ? -1 : 1)[1];
+      return {n, t: r.wTeacher, xl: COLS.find(c => c[0] === "寫對（老師判斷）")[1](r)};
+    });
+    if (s5.err) errs.push(s5.err);
+    else if (!s5.n || s5.t !== true || s5.xl !== '是') errs.push(`改判：按「寫對」應該記進寫對（老師判斷）＝是，現在 ${s5.t}／${s5.xl}（畫了 ${s5.n} 筆筆跡）`);
+    /* 3. 描寫練習（第 1 題第一筆寫成最後一筆）、筆順練習（照順序寫完） */
+    for (const mode of ['trace', 'order']) {
+      const s3 = await page.evaluate(async mode => {
+        document.querySelector("#recSheet [data-close]") && document.querySelector("#recSheet [data-close]").click();
+        __setup(mode, {qCount: 2}); await __start();
+        for (let q = 0; q < 2; q++) {
+          const t = Strokes.track(G.cur.it.c);
+          if (q === 0 && mode === 'trace') { __write([t[t.length - 1]]); await __wait(60); var fx = !!document.querySelector("#wpFx line"); await __wait(900); }
+          __write(t); await __wait(50); await __next();
+        }
+        await __wait(300);
+        return {fx, recs: records.filter(r => r.session === G.session).map(r => ({wMode: r.wMode, firstCorrect: r.firstCorrect, wrongCount: r.wrongCount, wTol: r.wTol, rule: r.rule, wOk: r.wOk}))};
+      }, mode);
+      const r = s3.recs[0] || {};
+      if (s3.recs.length !== 2) errs.push(`${mode}：寫 2 題應該存 2 筆紀錄，現在 ${s3.recs.length} 筆`);
+      else if (mode === 'trace' && (!s3.fx || r.wrongCount !== 1 || r.firstCorrect !== false || r.wTol !== 'strict' || r.wMode !== 'trace' || r.rule !== 'stroke')) errs.push(`描寫練習：第一筆寫錯應該跳 ✘、答錯 1 次、第一次就答對＝否、寬鬆度嚴一級：${JSON.stringify({fx: s3.fx, ...r})}`);
+      else if (mode === 'order' && (r.firstCorrect !== true || r.wrongCount !== 0 || r.wMode !== 'order' || r.wOk !== '')) errs.push(`筆順練習：照順序寫完應該第一次就答對、程式判斷空白：${JSON.stringify(r)}`);
+    }
+    /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */
+    const tab = await page.evaluate(() => {
+      __setup("free", {answer: "qr", kids: new Set(["T1"]), qCount: 12, goal: "W2"});
+      settings.tabletForm = {id: "TESTFORM", entry: "123"}; state.wr.retry = 0;
+      const p = tabletPack();
+      return {wo: p.st.wo, url: location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(p))};
+    });
+    if (!tab.wo || tab.wo.mode !== 'free' || !Array.isArray(tab.wo.hints)) errs.push('平板的 QR code 沒有帶書寫設定（tabletPack 的 st.wo）');
+    const tp = await open(tab.url.slice(base.length), {width: 1024, height: 768});
+    const posts = [];
+    tp.on('request', q => { if (q.url().startsWith('https://docs.google.com/')) posts.push(q.postData() || ''); });
+    await tp.waitForFunction(() => document.querySelector("#tpLoad").hidden, null, {timeout: 30000}).catch(() => errs.push('平板一直停在下載畫面'));
+    await tp.evaluate(HELP);
+    const t6 = await tp.evaluate(async () => {
+      if (!state.wOnline) return {err: '平板沒有讀到「線上書寫」'};
+      document.querySelector("#tpList button").click(); await __wait(150);
+      document.querySelector("#tpConfirm .go").click(); await __wait(300);
+      G.queue = G.queue.filter(it => Strokes.track(it.c));
+      document.querySelector("#introGo").click(); await __wait(200);
+      if (!document.querySelector("#wpPad")) return {err: '平板開始後沒有寫字的格子'};
+      while (G && !G.over && document.querySelector("#wpPad")) { __write(Strokes.track(G.cur.it.c)); document.querySelector("#wpDone").click(); await __wait(30); await __next(); }
+      await __wait(1500);
+      return {n: G.queue.length, send: document.querySelector("#rSend").textContent};
+    });
+    await tp.waitForTimeout(500);
+    if (t6.err) errs.push(t6.err);
+    else {
+      const packs = posts.map(x => [...new URLSearchParams(x).values()][0] || '');
+      if (!/已經把/.test(t6.send) || packs.length < 2) errs.push(`平板寫 ${t6.n} 題，應該照字數分成好幾包送出：送了 ${packs.length} 包，畫面「${t6.send.trim().slice(0, 30)}」`);
+      if (packs.some(s => s.length > 16000)) errs.push(`平板的一包超過 1.6 萬字（${packs.map(s => s.length).join("、")}），Google 表單可能收不到`);
+      const back = await page.evaluate(packs => { const rs = []; for (const s of packs) { const d = JSON.parse(s); for (const row of d.records) rs.push(tabletUnpack(d.head, row)); } return rs.map(r => ({ink: !!r.wInk, mode: r.wMode, ans: r.answer, tol: r.wTol})); }, packs);
+      if (back.length !== t6.n || back.some(r => !r.ink || r.mode !== 'free' || r.ans !== 'qr')) errs.push(`老師電腦拆包後的寫字紀錄不完整（${back.length}／${t6.n} 題）`);
+    }
+    await tp.close(); await page.close();
+  } catch (e) { errs.push(`測試中斷：${e.message.split('\n')[0]}`); }
+  return errs;
+};

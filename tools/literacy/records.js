@@ -120,18 +120,22 @@ $("#menuRestore").onclick = () => { renderRecSheet(); openSheet("#recSheet"); $(
 /* Excel 欄位：標題 → 怎麼從紀錄取值 */
 const yesNo = v => v ? "是" : "否";
 /* 答錯規則的簡稱（Excel 用）；舊紀錄沒有這些欄位，顯示「未記錄」或「無」 */
-const RULE_SHORT = {remove:"打叉", next:"提示", free:"自己點", reveal:"顯示答案"};
+const RULE_SHORT = {remove:"打叉", next:"提示", free:"自己點", reveal:"顯示答案",
+  retry:"再寫一次", show:"看答案就下一題", stroke:"寫錯的那一筆重寫"};   /* 線上書寫（2026-12-21，writing.js 的 wrRule） */
+/* 線上書寫的寬鬆度、書寫工具（Excel 用；紀錄裡存代號） */
+const WR_TOL_X = {loose:"寬", mid:"中", strict:"嚴"}, WR_TOOL_X = {pen:"觸控筆", touch:"手指", mouse:"滑鼠"};
+const wrYes = v => v === undefined || v === "" || v === null ? "" : yesNo(v);   /* 寫字的是非欄：空白＝沒有（程式不能判斷、老師沒改判、不是寫字） */
 const COLS = [
   ["日期時間", r => new Date(r.at).toLocaleString("zh-TW", {hour12:false})],
   ["學生代號", r => r.kid], ["名字", r => r.kidName], ["年級", r => r.grade], ["學習年級", r => r.studyGrade],
   ["正式或練習", r => r.kind === "formal" ? "正式評量" : "練習"],
-  ["評量目標", r => goalName(r.goal)], ["評量方式", r => r.mode === "flu" ? "流暢性" : "正確率"],
+  ["評量目標", r => `${isWriting(r.goal) ? "寫字" : "識字"}・${goalName(r.goal)}`],   /* 2026-12-21 起加「寫字・」「識字・」（records.md，維護者要求；紀錄裡的代號不變） */ ["評量方式", r => r.mode === "flu" ? "流暢性" : "正確率"],
   ["時限（秒）", r => r.timeLimit], ["作答模式", r => (ANSWERS.find(a => a.id === r.answer) || {}).name || r.answer],
   ["出題方式", r => r.method === "all" ? "全部出題" : (METHODS.find(m => m.id === r.method) || {}).name || r.method],
   ["課本", r => BOOKS[r.book] ? bookName(r.book) : r.bookName], ["課次", r => BOOKS[r.book] && BOOKS[r.book].lessons[r.lesson] ? lessonName(r.book, r.lesson) : r.lesson], ["目標字", r => r.char], ["語詞", r => r.word],
   ["常用字加題", r => yesNo(r.boost)], ["選項數", r => r.choices], ["全部選項", r => r.options],
-  ["版面", r => r.layout === "bingo" ? "生字賓果卡" : "選項卡"],
-  ["第一次選的字", r => r.firstPick], ["第一次就答對", r => yesNo(r.firstCorrect)], ["錯誤類型", r => r.errorType],
+  ["版面", r => r.layout === "bingo" ? "生字賓果卡" : r.layout === "pad" ? "書寫格子" : "選項卡"],
+  ["第一次選的字", r => r.firstPick], ["第一次就答對", r => wrYes(r.firstCorrect)], ["錯誤類型", r => r.errorType],
   ["最後答對", r => yesNo(r.passed)], ["顯示答案", r => yesNo(r.revealed)], ["答錯次數", r => r.wrongCount],
   ["提示層級", r => r.hintLevel], ["用到的提示", r => r.hints], ["老師提示", r => r.teacherPrompt],
   ["提示設定", r => r.hintSet === undefined ? "未記錄" : r.hintSet ? r.hintSet.split(",").map(hintName).join("→") : "無提示"],
@@ -155,7 +159,14 @@ const COLS = [
   /* 部件拼圖（R8，2026-12-07）：只加在最後面，舊紀錄沒有這些欄位（空白）；A8 第 24 點：只加欄位，紀錄格式不升版 */
   ["部件拼圖：每一格第一次放的部件", r => r.placeFirst || ""], ["部件拼圖：放的順序（部件→第幾格，✗＝放錯）", r => r.dropLog || ""],
   /* 作答地點（2026-12-08）：回家學習單做的記「回家」，其他空白（學校）；只加欄位，紀錄格式不升版 */
-  ["作答地點", r => r.place === "home" ? "回家" : ""]
+  ["作答地點", r => r.place === "home" ? "回家" : ""],
+  /* 線上書寫（寫字第 3 版練習版，2026-12-21）：只加在最後面，識字和舊紀錄空白；欄位說明見 records.md「寫字紀錄」（只加欄位，紀錄格式不升版） */
+  ["寫對（程式判斷）", r => wrYes(r.wOk)], ["寫對（老師判斷）", r => wrYes(r.wTeacher)],
+  ["寫字錯誤類型", r => r.wErr || ""], ["沒寫對的部件", r => r.wBadParts || ""],
+  ["寫字綜合（%）", r => r.wTotal ?? ""], ["寫字筆畫（%）", r => r.wStroke ?? ""], ["寫字筆順（%）", r => r.wOrder ?? ""], ["寫字結構（%）", r => r.wStruct ?? ""],
+  ["寬鬆度", r => WR_TOL_X[r.wTol] || ""], ["書寫工具", r => r.wTool ? r.wTool.split(",").map(t => WR_TOOL_X[t] || t).join("、") : ""],
+  ["開始寫秒數", r => r.wStartSec ?? ""], ["寫完秒數", r => r.wDoneSec ?? ""],
+  ["筆跡", r => r.wInk || ""], ["書寫練習方式", r => WR_MODES[r.wMode] || r.wMode || ""]
 ];
 const fileDate = t => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`; };
 /* Excel 元件按匯出時才載入（見 shared/common.js 的 loadXlsx） */
@@ -185,11 +196,42 @@ function renderRecSheet(){
       const first = rs.filter(r => r.firstCorrect).length, quit = rs.some(r => r.quit);
       return `<tr><td>${new Date(sid).toLocaleString("zh-TW", {hour12:false, month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"})}</td>
         <td>${esc([...new Set(rs.map(r => r.kid))].map(who).join("、"))}</td><td>${rs[0].kind === "formal" ? "正式" : "練習"}${quit ? "・<span class=\"warn\">中途結束</span>" : ""}</td>
-        <td>${rs[0].mode === "flu" ? "流暢性" : "正確率"}</td><td>${rs.length}</td><td>${Math.round(first / rs.length * 100)}%</td></tr>`;
+        <td>${rs[0].layout === "pad" ? `寫字・${esc(goalName(rs[0].goal))}<br><button class="linkbtn" data-wrs="${sid}">看筆跡、改判</button>` : rs[0].mode === "flu" ? "流暢性" : "正確率"}</td><td>${rs.length}</td><td>${Math.round(first / rs.length * 100)}%</td></tr>`;
     }).join("")}</tbody>` : `<tbody><tr><td>還沒有作答紀錄。</td></tr></tbody>`;
+  $("#recTable").querySelectorAll("[data-wrs]").forEach(b => b.onclick = () => renderWrDetail(+b.dataset.wrs));
+  if(!wrDetSid || !by.has(wrDetSid)) $("#recWr").innerHTML = "";
   $("#recMsg").textContent = ""; $("#importAsk").hidden = true;
   $("#recClear").classList.remove("armed"); $("#recClear").textContent = "清除全部紀錄";
   renderYears();
+}
+
+/* 線上書寫（2026-12-21，writing-v3.md 7-4）：作答紀錄點一次寫字評量，每題看學生的筆跡和標準字，老師按「寫對」「沒寫對」改判，
+   記在「寫對（老師判斷）」欄（wTeacher；再按一次同一個鈕取消＝空白）。筆跡是第一次按「寫好了」的（描寫、筆順練習是寫對的那幾筆），
+   畫在學生寫的原位置，底下淡淡的是標準字。教育部筆畫還沒下載時先用楷書字，下載好再畫一次 */
+let wrDetSid = 0;
+const inkPolys = ink => (ink || "").split(";").filter(Boolean).map(st => { const n = st.split(" ").map(Number), pts = []; for(let i = 0; i + 1 < n.length; i += 2) pts.push(n[i] + "," + n[i + 1]); return `<polyline points="${pts.join(" ")}"/>`; }).join("");
+function renderWrDetail(sid){
+  wrDetSid = sid;
+  const rs = records.filter(r => r.session === sid && r.layout === "pad").sort((a, b) => a.at < b.at ? -1 : 1), box = $("#recWr");
+  if(!rs.length){ box.innerHTML = ""; return; }
+  if(!Strokes.ready() && !Strokes.tried) Strokes.load().then(() => { if(wrDetSid === sid && box.innerHTML) renderWrDetail(sid); });
+  const judge = r => r.wOk === true ? "✔ 寫對" : r.wOk === false ? `✘ 沒寫對${r.wErr ? `（${esc(r.wErr.split(" ").join("、"))}）` : ""}` : r.wMode && r.wMode !== "free" ? `一次就寫對 ${r.wTotal}%${r.wErr ? `（寫錯過：${esc(r.wErr.split(" ").join("、"))}）` : ""}` : "— 程式不能判斷";
+  box.innerHTML = `<div class="wrdet"><h3>${esc(new Date(sid).toLocaleString("zh-TW", {hour12:false, month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}))} 寫字・${esc(goalName(rs[0].goal))}：看筆跡、改判
+      <button class="linkbtn" id="wrdClose">收起來</button></h3>
+    <p class="note" style="margin:0">黑色是學生寫的（第一次按「寫好了」的筆跡；描寫、筆順練習是寫對的筆），淡灰色是標準字。程式判斷不對時，按「寫對」或「沒寫對」改判，記在 Excel 的「寫對（老師判斷）」欄；再按一次取消。</p>
+    <div class="wrdgrid">${rs.map((r, i) => {
+      const std = (Strokes.ready() && Strokes.each(r.char)) || null, k = kidBy(r.kid);
+      return `<figure class="wrdi"><svg viewBox="0 0 512 512" role="img" aria-label="${esc(r.char)}的筆跡">${std ? std.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="430" text-anchor="middle">${esc(r.char)}</text>`}<g>${inkPolys(r.wInk)}</g></svg>
+        <figcaption><b>${esc(r.char)}</b> ${esc(k ? kidShow(k) : r.kid)}・${esc(WR_MODES[r.wMode] || "")}<br>程式：${judge(r)}${r.wTotal !== "" && r.wTotal != null && r.wMode === "free" ? `・綜合 ${r.wTotal}%` : ""}
+          <span class="group">${[[true, "寫對"], [false, "沒寫對"]].map(([v, t]) => `<button class="chip ${r.wTeacher === v ? "on" : ""}" data-wtj="${i}|${v ? 1 : 0}" aria-pressed="${r.wTeacher === v}">${t}</button>`).join("")}</span></figcaption></figure>`;
+    }).join("")}</div></div>`;
+  $("#wrdClose").onclick = () => { wrDetSid = 0; box.innerHTML = ""; };
+  box.querySelectorAll("[data-wtj]").forEach(b => b.onclick = () => {
+    const [i, v] = b.dataset.wtj.split("|"), r = rs[+i], val = v === "1";
+    r.wTeacher = r.wTeacher === val ? "" : val;
+    updateRecord(r); renderWrDetail(sid);
+  });
+  box.scrollIntoView({block: "nearest"});
 }
 
 /* 封存舊學年：紀錄多了以後，把以前學年的紀錄存成檔案、再從這台電腦移除，網頁會比較快。

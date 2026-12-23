@@ -156,7 +156,8 @@ function strataUpper(strata, x){   /* strata＝每題 [N, K, n]；x＝實際選�
   return Math.min(1, d.slice(Math.max(0, x)).reduce((a, b) => a + b, 0));
 }
 const fmtP = p => p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`;
-const okRec = r => !r.quit && !isHome(r);   /* 回家作業不算進統計（2026-12-08，isHome 見 data.js） */
+const okRec = r => !r.quit && !isHome(r) && !isWriting(r.goal);   /* 回家作業不算進統計（2026-12-08，isHome 見 data.js）；
+   線上書寫的紀錄先不算（2026-12-21，老師專區的寫字畫面做好前，寫字正確率才不會拉低識字的，records.md「寫字紀錄」） */
 const r1 = x => Math.round(x * 10) / 10;   /* 四捨五入到小數 1 位，避免出現 3.9000000000000004 */
 const median = a => { if(!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2 * 10) / 10; };
 const secList = rs => rs.filter(r => r.passed && typeof r.correctSec === "number").map(r => r.correctSec);
