@@ -523,11 +523,11 @@ function startSession(){
     tally: Object.fromEntries(list.map(k => [k, {n:0, first:0, passed:0, secs:[], wrong:0}])),
     quitArm: false
   };
-  /* 線上書寫（write-play.js）：寫字的格子，不玩遊戲、不給貼紙、沒有主題（之後的第 2 步再做，writing-v3.md 第 7 節）；
+  /* 線上書寫（write-play.js）：寫字的格子；主題、貼紙照識字，主題遊戲是闖關打怪獸（第 2 步，writing-v3.md 第 7 節，write-play.js 的 gameStart、beat）；
      提示設定、答錯規則照第 4 步的書寫設定（writing.js 的 wrHintSet、wrRule），存進紀錄的「提示設定」「答錯規則」 */
   if(isWrOnline()){
     const hs = wrHintSet(), rule = wrRule();
-    Object.assign(G, {wr: {...state.wr, hints: hs}, layout: "pad", choices: 0, shared: false, theme: "", rewards: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
+    Object.assign(G, {wr: {...state.wr, hints: hs}, layout: "pad", choices: 0, shared: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
       per: Object.fromEntries(list.map(k => [k, {hints: hs, rule}]))});
   }
   G.game = gameFor(G); G.gameType = G.game ? (gameCard(G.theme) || {}).type || "" : "";
@@ -629,13 +629,13 @@ function drawBar(it){
   /* 大家共用一張賓果卡：輪到誰改放在卡片正上方中間（newItem 畫），上方列不重複顯示 */
   const w = $("#pWho"); w.innerHTML = whoHtml(it.kid); w.hidden = sharedTurns() || (G.answer === "splitturn" && G.kids.length > 1);   /* 分區輪流：輪到的那一區自己有黃色大名字，上方不重複 */
   if(G.mode === "flu") $("#pProg").textContent = `答對 ${G.round.correct} 個`;
-  else { const mine = G.queue.filter(x => x.kid === it.kid), idx = mine.indexOf(it) + 1; $("#pProg").textContent = `第 ${idx} / ${mine.length} 題`; }
+  else { const mine = G.queue.filter(x => x.kid === it.kid), idx = mine.indexOf(it) + 1; $("#pProg").textContent = `${G.wr && G.game ? `第 ${G.lv[G.pos] + 1} 關・` : ""}第 ${idx} / ${mine.length} 題`; }
 }
 
 const sharedTurns = () => G.shared && G.kids.length > 1;
 function nextItem(){
   if(G.over) return;   /* 已經按「結束」了，不要再出題（避免結果畫面還在唸題目） */
-  if(G.pos >= G.queue.length) return G.game ? sceneWin() : finish();
+  if(G.pos >= G.queue.length) return G.game && !G.wr ? sceneWin() : finish();   /* 線上書寫的最後一關在 write-play.js 的 beat 打倒 */
   const it = G.queue[G.pos], prev = G.queue[G.pos - 1];
   /* 多人輪流時，換到另一位學生先出現換人畫面 */
   if(G.kids.length > 1 && (!prev || prev.kid !== it.kid)){
@@ -1157,7 +1157,10 @@ function endItem(passed, correctSec, revealed){
   };
   saveRecord(rec);
   /* 打怪獸：做完幾題、前進幾格（練習＝第一次就答對的題數；正式評量維持原本「每題都前進」，等 A3 討論） */
-  if(G.game){ G.doneN++; if(rec.firstCorrect || G.kind === "formal"){ G.hits++; G.blockHits++; } }
+  if(G.game){ G.doneN++;
+    /* 線上書寫的闖關打怪獸（4-4 C）：每個字都打得到，打掉這個字的愛心數 */
+    if(cur.wr){ const h = WrPlay.damage(cur); G.hits += h; G.blockHits += h; }
+    else if(rec.firstCorrect || G.kind === "formal"){ G.hits++; G.blockHits++; } }
   const t = G.tally[it.kid];
   t.n++; if(rec.firstCorrect) t.first++; if(passed){ t.passed++; t.secs.push(correctSec); } else t.wrong++;
   if(G.mode === "flu"){
@@ -1170,7 +1173,7 @@ function endItem(passed, correctSec, revealed){
   }
   G.pos++;
   const g = G;
-  setTimeout(() => { if(G !== g || g.over) return; if(g.game && g.pos < g.queue.length && g.doneN % sceneEvery() === 0) sceneBeat(it.kid, nextItem); else nextItem(); },
+  setTimeout(() => { if(G !== g || g.over) return; if(g.game && g.wr) return WrPlay.beat(it.kid); if(g.game && g.pos < g.queue.length && g.doneN % sceneEvery() === 0) sceneBeat(it.kid, nextItem); else nextItem(); },
     cur.wr ? 0 : passed ? Math.max(cur.line ? 1800 : 900, popped ? (popped === true ? CHARPOP_MS : popped) : 0) : revealed ? 2200 : 1000);
 }
 
@@ -1190,7 +1193,7 @@ const TEAM_NAME = {solo:"個人", coop:"合作"};
 const gameName = r => !r.game ? "無" : `${r.gameType ? `遊戲・${GAME_TYPES[r.gameType] || r.gameType}` : "打怪獸"}（${TEAM_NAME[r.game] || r.game}）`;
 const gameAllowed = () => state.mode === "acc" && !bingoOK(current());
 function gameFor(g){
-  if(g.mode !== "acc" || g.layout !== "cards" || !g.theme || !window.Scenes || !Scenes[g.theme]) return "";
+  if(g.mode !== "acc" || (g.layout !== "cards" && !g.wr) || !g.theme || !window.Scenes || !Scenes[g.theme]) return "";
   if(g.kind === "formal" || playNow() !== "game") return "";   /* 正式評量不玩遊戲（A3-16） */
   return g.kids.length < 2 ? "solo" : "coop";   /* 多位學生玩遊戲就是大家合作（各玩各的的遊戲還沒做） */
 }
@@ -1270,6 +1273,7 @@ const partnerKids = (g, code) => g.game === "coop" ? g.kids : [code];
 /* 開始前：看看要打的怪獸，停 1.8 秒。
    平板（2026-10-24 維護者決定）：「是你嗎？」那一頁已經是遊戲開始畫面，按「開始」後直接出第一題、馬上唸，不再停 1.8 秒 */
 function sceneStart(then){
+  if(G.wr) return WrPlay.gameStart(then);   /* 線上書寫：闖關，第 1 關（write-play.js） */
   const g = G, box = $("#pScene"), t = Themes.THEMES[g.theme];
   box.innerHTML = `<div class="scenecap" id="sceneCap"></div><div class="scenehold"></div>`;
   g.scene = Scenes[g.theme](box.querySelector(".scenehold"), g.queue.length, g.prize);
@@ -1377,6 +1381,7 @@ function finish(){
   $("#pTimer").hidden = true; $("#pQuit").textContent = "結束";
   const g = G;
   lapTime(null);
+  $("#result .brand small").textContent = isWriting(g.goal) ? "寫字評量" : "識字評量";   /* 線上書寫（平板的網址沒有 ?area=write）也寫「寫字評量」 */
   if(g.scene){ g.scene.stop(); $("#pScene").hidden = true; $("#pBody").hidden = false; }
   /* 哪些學生做完了：正確率模式＝自己的題目都答完；流暢性模式＝自己那一回合時間到。
      按「結束」提早離開時，沒做完的學生這次的紀錄標成「中途結束」（不列入分析），也不抽貼紙。 */

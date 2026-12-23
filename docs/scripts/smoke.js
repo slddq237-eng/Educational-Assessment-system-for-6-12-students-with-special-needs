@@ -99,7 +99,7 @@ async function visit(browser, base, url, after){
   report('shared/parts-api.js 部件入口（不用瀏覽器）', partsApiErrors());
   report('識字評量 組合測試（目標×練習／正式×模式×玩法×作答方式）', await require('./combo.js')(browser, base));
   report('老師專區 分析對答案（9 位假學生的標準答案）', await require('./analysis-check.js')(browser, base));
-  report('識字評量 線上書寫（自己寫、再寫一次、描寫、筆順、紀錄、改判、平板分包）', await require('./write-online.js')(browser, base));
+  report('識字評量 線上書寫（自己寫、再寫一次、描寫、筆順、紀錄、改判、闖關打怪獸、平板分包）', await require('./write-online.js')(browser, base));
 
   /* 首頁卡片（2026-11-10 識字、寫字兩張；2026-12-22 再分出線上書寫評量）：識字評量只看得到識字的目標，寫字評量、線上書寫評量只看得到寫字的目標，
      標題跟著換；寫字評量固定紙本、線上書寫評量固定線上書寫（state.wOnline） */
