@@ -157,7 +157,7 @@ function strataUpper(strata, x){   /* strata＝每題 [N, K, n]；x＝實際選�
 }
 const fmtP = p => p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`;
 const okRec = r => !r.quit && !isHome(r) && !isWriting(r.goal);   /* 回家作業不算進統計（2026-12-08，isHome 見 data.js）；
-   線上書寫的紀錄先不算（2026-12-21，老師專區的寫字畫面做好前，寫字正確率才不會拉低識字的，records.md「寫字紀錄」） */
+   線上書寫的紀錄不算（2026-12-21，寫字正確率才不會拉低識字的，records.md「寫字紀錄」）；寫字在「寫字」分頁看（write-teacher.js，2026-12-23） */
 const r1 = x => Math.round(x * 10) / 10;   /* 四捨五入到小數 1 位，避免出現 3.9000000000000004 */
 const median = a => { if(!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2 * 10) / 10; };
 const secList = rs => rs.filter(r => r.passed && typeof r.correctSec === "number").map(r => r.correctSec);
@@ -652,12 +652,12 @@ function renderSimple(){
 function renderTeacher(){
   /* 四個分頁：個人、多位學生（都只看聽音選字）、評量目標比較（一次看一位學生、可選目標，2026-11-11）、進階分析。進階分析裡有兩部分：更多圖表與明細（原本「一位學生」下面的選單）、樞紐分析 */
   if(!ADVANCED_ANALYSIS && T.tab === "pivot") T.tab = "one";   /* 進階分析暫時隱藏（data.js 的 ADVANCED_ANALYSIS，2026-11-11）：以前停在進階分析的老師回到個人 */
-  $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],["home","回家作業"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
+  $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],["write","寫字"],["home","回家作業"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
   renderTabHelp();
   $("#tTabs").querySelectorAll("[data-ttab]").forEach(b => b.onclick = () => { T.tab = b.dataset.ttab; saveT(); renderTeacher(); });
   const withData = kidsWithData();
   if(!kidBy(T.kid) && withData.length) T.kid = withData[0].code;
-  const isOne = T.tab === "one" || T.tab === "goal", isAdv = T.tab === "pivot", charts = isAdv && T.adv !== "pivot";
+  const isOne = T.tab === "one" || T.tab === "goal" || T.tab === "write", isAdv = T.tab === "pivot", charts = isAdv && T.adv !== "pivot";
   const sideTab = isOne || T.tab === "class";   /* 回家作業：自己有學生表，不用左側欄 */   /* 個人、評量目標比較、多位學生：選學生放左側欄 */
   $("#tBody").classList.toggle("hasside", sideTab);
   $("#tSide").hidden = !sideTab;
@@ -672,6 +672,7 @@ function renderTeacher(){
   $("#tRangeBox").hidden = isAdv && !charts;   /* 範圍選單：全班和「更多圖表與明細」用，樞紐分析有自己的篩選 */
   renderRangeMenu();
   renderSimple();
+  if(T.tab === "write") return renderWriteTab();   /* 寫字（線上書寫，2026-12-23 維護者選 9-1）：write-teacher.js */
   if(isOne) return;
   if(T.tab === "class") renderClass();
   else if(T.tab === "home") renderHome();
@@ -686,6 +687,11 @@ const TAB_HELP = {
     "統計、每天的折線圖和字的清單，是正式評量加練習全部一起算；「各課前後測正確率」的圓點是正式評量的前測、後測，橘色空心菱形是練習，依時間連成一條線。",
     "「各課前後測正確率」上面的課次按鈕可以點，看每一課；任何一個字都可以點，看那個字的每一次作答。",
     "錯誤類型的四種說法：<b>特別容易○○</b>＝某一類錯誤明顯比亂猜多（統計上顯著；以「不同的字」為單位，一個字錯幾次都只算一個字）；<b>接近亂猜</b>＝正確率和亂猜水準差不多（至少做了 30 題），錯誤類型沒有意義，可能是在亂點、也可能還不認得，從紀錄分不出；<b>資料不夠</b>＝題數或錯的字數還不夠下結論（要有至少 35 個不同的錯字，才能說有沒有特定偏向）；<b>沒有特定偏向</b>＝正確率明顯高於亂猜，錯的題目平均分散在各類。"], "one"],
+  write: ["看線上書寫評量的紀錄（識字的分頁都不含寫字）：選學生，往下捲依序是總體紀錄、寫對率的變化（每天的折線圖，四種模式分開）、錯誤類型和常沒寫對的部件、常寫錯的字（點字看每次寫的筆跡）；最下面是全部學生合計的「程式判斷和老師一不一致」。", [
+    "<b>寫對率</b>＝第一次按「寫好了」就寫對的比例；有老師判斷用老師的，沒有用程式的。只算「寫完再檢查」的題；一筆一筆檢查每一筆都有提示，不算。",
+    "<b>老師判斷</b>在「作答紀錄」點一次寫字評量的「看筆跡、改判」：不同意的題按「寫對」或「沒寫對」，看完按「其他題都和程式一樣」。",
+    "<b>一致率</b>＝老師判斷和程式判斷一樣的比例，全部學生合計；達到九成才開正式評量。「程式太鬆」＝程式說寫對、老師說沒寫對；「程式太嚴」相反。",
+    "<b>用存下的筆跡重算</b>：把每一題換成寬、中、嚴重算，看哪一種最接近老師，用來決定寬鬆度的標準要不要調；不會改作答紀錄。筆跡存的是簡化過的，重算結果不一定和當時一樣。"], "write"],
   goal: ["選一位學生、再選評量目標，版面和「個人」一樣。聽音選字、部件重組用「選字」的版面（選項是字）；聽音補部件、聽音選部件用「選部件」的版面（選項是部件，沒有前後測和流暢性，分析的是忘記部件、被干擾，還是亂猜）。", [
     "不同目標的難度和計時方式不一樣（亂猜時第一次答對：聽音選字約 25%、聽音選部件全對只有約 5～7%；聽音選字從題目唸完才計時，部件重組從畫面出現就計時），所以不要把不同目標的正確率、反應時間直接拿來比。",
     "「特別容易搞混」「忘記部件」「被干擾」這類判斷，要統計上顯著（p 值小於 0.05）才寫；沒有達到時，會依情況寫「接近亂猜」「資料不夠」「沒有特定偏向」，不是系統壞了。",

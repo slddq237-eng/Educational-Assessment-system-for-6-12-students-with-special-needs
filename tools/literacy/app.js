@@ -11,6 +11,7 @@
      scenes.js   打怪獸的四個場景（移植自生字賓果；什麼時候出現由 play.js 的 3-3 決定）
      teacher.js  15～20. 老師專區（選單、趨勢圖、排序與分布、全班總表、逐字學習紀錄）
      pivot.js    21～23. 進階分析（樞紐分析表）
+     write-teacher.js 老師專區的「寫字」分頁（線上書寫的分析，2026-12-23；和 teacher.js 一起下載）
      tablet.js   平板作答（QR code、送到 Google 表單、匯入 Google 試算表）
      app.js      全部載入後開始畫畫面、老師專區按了才下載（這個檔案）
    平台共用的檔案：shared/lessons.js（生字資料）、shared/common.js（課本排序與名稱、語詞、部件查詢、Excel 元件）、
@@ -35,8 +36,9 @@ const loadScript = name => new Promise((res, rej) => {
 });
 function loadTeacher(){
   const needPivot = () => ADVANCED_ANALYSIS && typeof renderPivot !== "function";   /* 進階分析暫時隱藏時（data.js 的 ADVANCED_ANALYSIS）不下載 pivot.js */
-  if(typeof renderTeacher === "function" && !needPivot()) return Promise.resolve();
+  if(typeof renderTeacher === "function" && typeof renderWriteTab === "function" && !needPivot()) return Promise.resolve();
   return teacherLoading = teacherLoading || (typeof renderTeacher === "function" ? Promise.resolve() : loadScript("teacher.js"))
+    .then(() => typeof renderWriteTab === "function" ? null : loadScript("write-teacher.js"))   /* 寫字分頁（2026-12-23），用到 teacher.js 的名稱 */
     .then(() => needPivot() ? loadScript("pivot.js") : null)
     .catch(e => { teacherLoading = null; throw e; });
 }
