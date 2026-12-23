@@ -9,12 +9,11 @@
    - 題目很多時，太空的血條最多 20 格、蛋糕最多 12 層，依比例前進。
    每個場景回傳 {setPlayer(學生代號), hit(累計答對題數, 還剩幾題), miss(還剩幾題), win(累計答對題數) → {bannerAt, delay}, stop()}。
    線上書寫的闖關（write-play.js，2026-12-21）：goal 和累計改用愛心數（一個字 5 顆），第 4 個參數 opt：
-   opt.write＝下方寫「再寫 N 個字」；opt.left＝這一關有幾個字；opt.stage＝不是最後一關，打倒後寫「過關」（最後一關才拉扭蛋）。
+   opt.write＝下方寫「再寫 N 個字」；opt.left＝這一關有幾個字（2026-12-23 起線上書寫寫完全部的字一關，不再有「過關、準備下一關」）。
    ========================================================= */
 (() => {
 const {THEMES, RARE_GLOW, FISH, DINOS, fishBody, dinoSvg} = Themes;
 const leftText = (opt, n) => opt && opt.write ? `再寫 ${n} 個字` : `再答 ${n} 題`;
-const STAGE_WIN = "過關了！準備下一關";
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function retrigger(el,cls,ms){ if(!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); clearTimeout(el["_t_"+cls]); el["_t_"+cls]=setTimeout(()=>el.classList.remove(cls),ms); }
 /* 場景裡的主角換成這位學生的頭像（照片或卡通動物）；沒有頭像資料時保留原本畫的臉 */
@@ -126,7 +125,7 @@ function oceanScene(el, goal, prize, opt){
     spl.appendChild(c); setTimeout(()=>c.remove(),1100); } }
   let qLeft=opt && opt.left!=null ? opt.left : goal;   /* 還剩幾題（線上書寫的 goal 是愛心數，字數另外給 opt.left） */
   function label(){ const depth=Math.round((S.ty-SURF)/(DEEP-SURF)*10);
-    q("sceneLab").textContent = S.win ? (opt && opt.stage ? `釣到大魚了！${STAGE_WIN}` : "釣到神秘大魚了！拉拉桿看看是哪一條") : `神秘大魚在水深 ${depth} 公尺，${leftText(opt, qLeft)}！`; }
+    q("sceneLab").textContent = S.win ? "釣到神秘大魚了！拉拉桿看看是哪一條" : `神秘大魚在水深 ${depth} 公尺，${leftText(opt, qLeft)}！`; }
   label();
   return {
     setPlayer(p){ setSvgAv(q("oAv"), q("oFace"), p); },
@@ -203,7 +202,7 @@ function spaceScene(el, goal, prize, opt){
   </g></svg><div class="scenelab" id="sceneLab"></div>`;
   const svg=el.querySelector("svg"), q=id=>el.querySelector("#"+id);
   let left=goal, nb=0, won=false;   /* left＝外星人剩的血（總題數－答對題數） */
-  const label=()=>{ q("sceneLab").textContent = won || left<=0 ? `外星人被打跑了！${opt && opt.stage ? STAGE_WIN : ""}` : `外星人還有 ${left} 格血`; };
+  const label=()=>{ q("sceneLab").textContent = won || left<=0 ? "外星人被打跑了！" : `外星人還有 ${left} 格血`; };
   const segs=()=>q("sHp").querySelectorAll(".hpseg").forEach((r,i)=>r.classList.toggle("gone", i>=Math.ceil(left/goal*NSEG)));
   function bandage(){ const b=BAND[nb++ % BAND.length]; const g=document.createElementNS("http://www.w3.org/2000/svg","g");
     g.setAttribute("transform",`translate(${b[0]} ${b[1]}) rotate(${b[2]})`);
@@ -268,7 +267,7 @@ function dinoScene(el, goal, hatchIdx, opt){
   </g></svg><div class="scenelab" id="sceneLab"></div>`;
   const q=id=>el.querySelector("#"+id), egg=q("dEgg");
   let done=0, qLeft=opt && opt.left!=null ? opt.left : goal;   /* done＝累計答對題數（裂痕），qLeft＝還剩幾題 */
-  const label=()=>{ q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋就會打開` : opt && opt.stage ? `蛋裂開了！${STAGE_WIN}` : "蛋快孵出來了！拉拉桿看看是誰"; };
+  const label=()=>{ q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋就會打開` : "蛋快孵出來了！拉拉桿看看是誰"; };
   function render(){
     const p=done/goal, n=Math.ceil(p*CR.length);
     const crk=q("dCr").querySelectorAll(".crk");
@@ -337,7 +336,7 @@ function dessertScene(el, goal, prize, opt){
   let done=0, qLeft=opt && opt.left!=null ? opt.left : goal;   /* done＝疊了幾層蛋糕，qLeft＝還剩幾題（題目很多時，答對幾題才疊一層） */
   const wOf=i=> LG>1 ? W0-(W0-W1)*i/(LG-1) : W0;
   const label=()=>{ if(prog){ const left=prog[1]-prog[0]; q("sceneLab").textContent = left>0 ? `還有 ${left} 個字，蛋糕就完成了！` : "超級大蛋糕完成了！"; return; }
-    q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋糕就完成了！` : `蛋糕完成了！${opt && opt.stage ? STAGE_WIN : ""}`; };
+    q("sceneLab").textContent = qLeft>0 ? `${leftText(opt, qLeft)}，蛋糕就完成了！` : "蛋糕完成了！"; };
   function layer(i){
     const w=wOf(i), x=CX-w/2, y=BASE-(i+1)*H, [c,f]=FL[i%FL.length];
     let drip=`M${x} ${y+2} H${x+w} V${y+H*.42}`; const n=Math.max(4,Math.round(w/18));

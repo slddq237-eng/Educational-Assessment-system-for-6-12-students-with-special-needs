@@ -292,7 +292,7 @@ function playText(){
 function renderPlay(){
   const c = current(), formal = c.formal, row = (t, body) => `<div class="playrow"><span class="tl">${ROW_ICONS[t] || ""}${t}</span><div>${body}</div></div>`;
   const wo = isWrOnline();   /* 線上書寫（寫字第 3 版練習版第 2 步）：只有一般、主題遊戲（闖關打怪獸），沒有注音、報讀列 */
-  $("#playHint").textContent = formal ? "正式評量的玩法照「評量設定」，從第一次正式評量起每次都一樣，這裡只顯示。" : wo ? "選「主題遊戲」是闖關打怪獸：一關寫完打倒一隻怪物，愛心越多打得越痛；每關幾個字在下面選。請學生在下面點一張遊戲卡片；選「一般」點一個主題。" : "練習可以自由選玩法。選「主題遊戲」時，請學生在下面點一張遊戲卡片；其他玩法點一個主題。";
+  $("#playHint").textContent = formal ? "正式評量的玩法照「評量設定」，從第一次正式評量起每次都一樣，這裡只顯示。" : wo ? "選「主題遊戲」是闖關打怪獸：寫完全部的字打倒一隻怪物，每寫完一個字打一下，愛心越多打得越痛。請學生在下面點一張遊戲卡片；選「一般」點一個主題。" : "練習可以自由選玩法。選「主題遊戲」時，請學生在下面點一張遊戲卡片；其他玩法點一個主題。";
   const rows = [];
   if(formal){
     const fid = willFight() ? "game" : "color";
@@ -304,9 +304,6 @@ function renderPlay(){
     /* 三張卡片：小圖示＋名稱＋一句話；不能用的卡片寫原因 */
     rows.push(row("玩法", `<div class="playcards">${PLAYS.map(x => `<button class="opt playcard ${cur === x.id ? "on" : ""}" data-play="${x.id}" aria-pressed="${cur === x.id}" ${why(x.id) ? "disabled" : ""}>
         <span class="playicon">${x.icon}</span><span><b>${x.name}</b><small>${why(x.id) || (wo && x.id === "game" ? WR_GAME_DESC : x.desc) + ((x.id === "game" || x.id === "bingo") && coopPossible() ? (x.id === "game" ? "（多位學生輪流作答、大家合作）" : "（多位學生輪流作答、共用一張卡）") : "")}</small></span></button>`).join("")}</div>`));
-    /* 線上書寫的闖關：每關幾個字（2026-12-22 維護者決定：預設 8 個字，可以選全課生字＝一課一關） */
-    if(wo && cur === "game") rows.push(row("每關", `<div class="group">${chipRow(WR_LEVELS.map(v => [String(v), wrLevelName(v)]), String(state.wr.lv), "wlv")}</div>
-      <p class="note">每位學生寫完這麼多字就打倒一隻怪物、換下一關（寫一個字約 30～45 秒）。剩不到半關的字併進前一關；全課生字照課次一課一關。</p>`));
     if(!wo) rows.push(row("注音", `<div class="group">${chipRow([["0", "選項不加"], ["1", "選項加注音"]], settings.practiceBpmf ? "1" : "0", "bpmf")}</div>
       <p class="note">語詞、句子提示一律有注音。</p>`));
     if(!wo) rows.push(row("報讀", state.goal === "R4" ? `<span class="note" style="margin:0">部件重組沒有報讀（會念出答案的讀音）。</span>`
@@ -317,7 +314,6 @@ function renderPlay(){
   bind("play", v => settings.practicePlay = v);
   bind("bpmf", v => settings.practiceBpmf = v === "1");
   bind("read", v => settings.practiceRead = v === "1");
-  bind("wlv", v => state.wr.lv = v === "lesson" ? v : +v);
 }
 const themeText = () => !state.themePick ? null : state.themePick === "none" ? "不用主題" : themeName(state.themePick);
 /* 摘要的提示：有學生個別設定時，分行列出 */

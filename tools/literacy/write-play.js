@@ -20,7 +20,7 @@
    闖關打怪獸（第 2 步，writing-v3.md 第 7 節）：選「主題遊戲」時，play.js 的 sceneStart 交給 WrPlay.gameStart、endItem 之後交給 WrPlay.beat（檔案最後一段）。
    用到 play.js、writing.js 的名稱：G、lapTime、drawBar、endItem、speak、promptOf、speakerSvg、speakerStyle、sfx、
    partTiles、tileHtml、wrZhuyinHtml、wrMaskZy、wrPickMi；闖關另用 showScene、showPartners、partnerKids、teamHtml、kidBy、kidShow、
-   nextItem、finish、interleaveLists、splitKey、lessonName、SCENE_MS、SCENE_MISS、TABLET，都是出題時才呼叫。
+   nextItem、finish、SCENE_MS、SCENE_MISS、TABLET，都是出題時才呼叫。
    ========================================================= */
 window.WrPlay = (() => {
   const NS = "http://www.w3.org/2000/svg";
@@ -469,10 +469,10 @@ window.WrPlay = (() => {
   }
 
   /* ---------- 闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節；2026-12-21） ----------
-     每位學生每幾個字一關（老師在第 4 步選，G.wr.lv：數字，預設 8；或 "lesson"＝全課生字，一課一關，題目照課次排在一起），
-     最後剩不到半關的字併進前一關；每關一隻怪物，血量＝這一關的字數 × 5 顆愛心（data.js 的 WR_LEVELS）；
-     大螢幕輪流有多位學生時大家合作打同一隻（每人各寫這一關的字）。每寫完一個字播一次場景（SCENE_MS），打掉這個字的愛心數（4-4 C）；
-     一關寫完一律打倒（外星人剩的血、蛋糕高度照實際打到的），接著下一關；最後一關打倒後到結果畫面抽貼紙（同識字）。 */
+     寫完這次全部的字是一關（2026-12-23 維護者決定；原本每幾個字一關，老師選 3～10 個字或全課生字，維護者覺得不直觀）：
+     一隻怪物，血量＝全部字數 × 5 顆愛心；大螢幕輪流有多位學生時大家合作打同一隻（每人各寫自己的字）。
+     每寫完一個字打一下、播一次場景（SCENE_MS），打掉這個字的愛心數（4-4 C）；最後一個字寫完一律打倒（外星人剩的血、蛋糕高度照實際打到的），
+     到結果畫面抽貼紙（同識字）。 */
   /* 這個字打掉幾顆愛心：自己寫取最好的一次（再寫一次寫得更好，打得更痛）；描寫、筆順練習是一次就寫對的筆畫比率換的愛心；
      程式不能判斷的字（沒有書寫軌跡）算 WR_NOTRACK_HEARTS 顆；什麼都沒寫 0 顆（播「再加油」） */
   function damage(gc){
@@ -483,67 +483,38 @@ window.WrPlay = (() => {
     return rs.some(r => !r) ? WR_NOTRACK_HEARTS : Math.max(...rs.map(r => r.hearts));
   }
   const HIT = {ocean: "把大魚拉近了", space: "打中外星人", dino: "敲在恐龍蛋上", dessert: "疊上了蛋糕"};
-  /* 全課生字：這一題是第幾課（照這次選的課次順序；只算有出題的課，從 0 算） */
-  const lessonIdx = g => { const ks = [...new Set(g.queue.map(it => it.k))], order = g.lessons || [];
-    ks.sort((a, b) => (order.indexOf(a) + 1 || 1e9) - (order.indexOf(b) + 1 || 1e9)); return it => ks.indexOf(it.k); };
-  /* 分關：G.lv[第幾題]＝第幾關（從 0 算）。照字數：看這位學生寫到第幾個字，每 size 個字一關，最後剩不到半關（例如 8 個字一關剩 1～3 個）
-     就併進前一關；全課生字：看這一題是第幾課。沿著題目順序不會變小，關卡一定連在一起 */
-  function levels(g){
-    const per = {}, seen = {}, size = g.wr && g.wr.lv, li = size === "lesson" ? lessonIdx(g) : null, n0 = +size || WR_LEVEL;
-    g.queue.forEach(it => { per[it.kid] = (per[it.kid] || 0) + 1; });
-    const count = n => { const full = Math.floor(n / n0), rem = n % n0; return Math.max(1, full + (rem && (!full || rem * 2 >= n0) ? 1 : 0)); };
-    let lo = 0;
-    g.lv = g.queue.map(it => { const j = seen[it.kid] = seen[it.kid] === undefined ? 0 : seen[it.kid] + 1;
-      return lo = Math.max(lo, li ? li(it) : Math.min(Math.floor(j / n0), count(per[it.kid]) - 1)); });
-    g.lvAll = g.lv[g.lv.length - 1] + 1;
-  }
-  /* 全課生字：每位學生的題目照課次排在一起（同一課裡的順序不變），多位學生再照原本的方式輪流 */
-  function byLesson(g){
-    const li = lessonIdx(g), lists = g.kids.map(c => g.queue.filter(it => it.kid === c).sort((a, b) => li(a) - li(b)));
-    g.queue = lists.length > 1 && g.answer !== "oneround" ? interleaveLists(lists) : lists.flat();
-  }
   const nameOf = code => { const k = kidBy(code); return k ? kidShow(k) : code; };
-  /* 一關開始：換一隻新的怪物，停 SCENE_MS；平板的第 1 關不停（「是我，開始！」那一頁就是開始畫面，同識字） */
-  function stage(g, l, then){
-    const box = $("#pScene"), t = Themes.THEMES[g.theme], at = g.lv.indexOf(l), n = g.lv.filter(v => v === l).length, first = g.queue[at].kid;
-    const mine = g.queue.filter((it, p) => g.lv[p] === l && it.kid === first).length;
-    g.lvNow = l; g.lvHits = 0; g.blockHits = 0;
+  /* 開始：出現怪物，停 SCENE_MS；平板不停（「是我，開始！」那一頁就是開始畫面，同識字） */
+  function gameStart(then){
+    const g = G, box = $("#pScene"), t = Themes.THEMES[g.theme], n = g.queue.length, first = g.queue[0].kid;
+    g.hits = 0; g.doneN = 0; g.allHits = 0; g.blockHits = 0;
     box.innerHTML = `<div class="scenecap" id="sceneCap"></div><div class="scenehold"></div>`;
-    g.scene = Scenes[g.theme](box.querySelector(".scenehold"), n * 5, g.prize, {write: true, left: n, stage: l < g.lvAll - 1});
+    g.scene = Scenes[g.theme](box.querySelector(".scenehold"), n * 5, g.prize, {write: true, left: n});
     g.scene.setPlayer(first);
-    $("#pProg").textContent = `第 ${l + 1} 關：寫完 ${mine} 個字就過關！`;
-    if(TABLET && !l) return then();
-    const ls = g.wr.lv === "lesson" ? splitKey(g.queue[at].k) : null;   /* 全課生字：寫出這一關是第幾課 */
-    showScene(true, `第 ${l + 1} 關（共 ${g.lvAll} 關）${ls ? `・${lessonName(ls[0], ls[1])}` : ""}${g.game === "coop" ? "，大家一起：" : "："}${t.line}`, "", teamHtml(g, first));
+    if(TABLET) return then();
+    showScene(true, `${g.game === "coop" ? "大家一起寫完全部的字：" : "寫完全部的字："}${t.line}`, "", teamHtml(g, first));
     showPartners(partnerKids(g, first), "stand");
     setTimeout(() => { if(G === g && !g.over){ showScene(false); then(); } }, SCENE_MS);
   }
-  function gameStart(then){
-    const g = G;
-    if(g.wr.lv === "lesson") byLesson(g);
-    levels(g); g.hits = 0; g.doneN = 0;
-    stage(g, 0, then);
-  }
-  /* 寫完一個字（play.js 的 endItem 已經把愛心加進 G.blockHits）：打怪物；這一關的最後一個字就打倒、到下一關或結束 */
+  /* 寫完一個字（play.js 的 endItem 已經把愛心加進 G.blockHits）：打怪物一下；最後一個字就打倒、到結果畫面 */
   function beat(code){
-    const g = G, l = g.lv[g.pos - 1], h = g.blockHits, cap = `${nameOf(code)}的 ${h} 顆愛心${HIT[g.theme]}！`;
-    const left = g.lv.slice(g.pos).filter(v => v === l).length;
-    g.blockHits = 0; g.lvHits += h;
+    const g = G, h = g.blockHits, cap = `${nameOf(code)}的 ${h} 顆愛心${HIT[g.theme]}！`, left = g.queue.length - g.pos;
+    g.blockHits = 0; g.allHits += h;
     g.scene.setPlayer(code);
-    if(!left) return win(g, code, l, h ? cap : "");
-    if(h){ showScene(true, cap, code, teamHtml(g, code)); g.scene.hit(g.lvHits, left); }
+    if(left <= 0) return win(g, code);
+    if(h){ showScene(true, cap, code, teamHtml(g, code)); g.scene.hit(g.allHits, left); }
     else { showScene(true, SCENE_MISS[g.theme], code, teamHtml(g, code)); g.scene.miss(left); }
     showPartners(partnerKids(g, code), h ? "hit" : "miss");
     setTimeout(() => { if(G === g && !g.over){ showScene(false); nextItem(); } }, SCENE_MS);
   }
-  function win(g, code, l, cap){
-    const last = l >= g.lvAll - 1, t = Themes.THEMES[g.theme];
-    if(last) g.winning = true;
-    showScene(true, last ? (g.game === "coop" ? t.coopWin : `${nameOf(code)} ${t.winBanner}`) : `${cap}第 ${l + 1} 關過關！`, g.game === "coop" ? "" : code, teamHtml(g, code));
+  function win(g, code){
+    const t = Themes.THEMES[g.theme];
+    g.winning = true;
+    showScene(true, g.game === "coop" ? t.coopWin : `${nameOf(code)} ${t.winBanner}`, g.game === "coop" ? "" : code, teamHtml(g, code));
     showPartners(partnerKids(g, code), "hit");
-    const r = g.scene.win(g.lvHits);
+    const r = g.scene.win(g.allHits);
     setTimeout(() => { if(G === g && !g.over) sfx.fanfare(); }, r.bannerAt);
-    setTimeout(() => { if(G !== g || g.over) return; if(last) finish(); else stage(g, l + 1, nextItem); }, r.delay);
+    setTimeout(() => { if(G === g && !g.over) finish(); }, r.delay);
   }
-  return {item, intro, rec, ink, damage, gameStart, beat, levels};   /* levels 給自動檢查（docs/scripts/write-online.js）看分關 */
+  return {item, intro, rec, ink, damage, gameStart, beat};
 })();

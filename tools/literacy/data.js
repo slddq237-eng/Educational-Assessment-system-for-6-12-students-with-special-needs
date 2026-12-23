@@ -160,13 +160,11 @@ const wrChecked = (goal = state.goal) => goal !== "W7" && !!state.wr.chk[wrChkKe
 const wrRetry = (goal = state.goal) => goal === "W7" ? Math.max(1, state.wr.retry) : state.wr.retry;
 const wrMode = (goal = state.goal) => !wrChecked(goal) ? "free" : goal === "W5" ? "trace" : "order";
 const WR_LOOKS = [2, 3, 5];   /* 遮擋書寫：範字給學生看幾秒（預設 3 秒，老師可以改） */
-/* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：每位學生每幾個字一關，每關一隻怪物，
-   血量＝這一關的字數 × 5 顆愛心，每寫完一個字打掉這個字的愛心數（4-4 C）；沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆。
-   每關幾個字老師在第 4 步選（state.wr.lv，2026-12-22 維護者決定預設 8 個字）：WR_LEVELS 的數字，或 "lesson"＝全課生字（一課一關） */
-const WR_LEVEL = 8, WR_NOTRACK_HEARTS = 3;
-const WR_LEVELS = [3, 5, 8, 10, "lesson"];
-const wrLevelName = v => v === "lesson" ? "全課生字（一課一關）" : `${v} 個字`;
-const WR_GAME_DESC = "闖關打怪獸：一關打倒一隻怪物，愛心越多打得越痛";
+/* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：寫完這次全部的字是一關、一隻怪物（2026-12-23 維護者決定，
+   原本「每幾個字一關」不直觀），血量＝全部字數 × 5 顆愛心，每寫完一個字打一下、打掉這個字的愛心數（4-4 C）；
+   沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆 */
+const WR_NOTRACK_HEARTS = 3;
+const WR_GAME_DESC = "闖關打怪獸：寫完全部的字打倒一隻怪物，每寫完一個字打一下，愛心越多打得越痛";
 const goalSkips = (c, goal = state.goal) => { const f = goalCaps(goal).skip; return f ? f(c) : false; };
 /* 部件提示對拆不開的字：黑圓圈遮住字的中心、只露出旁邊的樣子（2026-10-31，取代以前打亂旋轉的切塊；圓圈直徑約字寬的 0.5 倍，維護者 2026-10-31 看過 0.4、0.5、0.6 倍的截圖後選的）。
    蓋住中心後剩下的筆畫太少、認不出字形的字，不給這種提示，系統自動跳到下一個提示。
@@ -491,8 +489,8 @@ const state = {
   prepost:"",   /* 這次是前測還是後測（只有正式評量；""＝不標）。沒有前後測代號、不做補考（2026-10-25） */
   kids:new Set(),
   /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
-     一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、每關幾個字 lv、遮擋書寫看幾秒 look */
-  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), chk:{W5:true}, pre:false, tol:"mid", lv:WR_LEVEL, look:3}
+     一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、遮擋書寫看幾秒 look */
+  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
 };
 let dBook = "h2";
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。
