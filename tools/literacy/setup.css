@@ -1,0 +1,134 @@
+/* =========================================================
+   識字評量：設定畫面的樣子（2026-12-24「字寶」風格，見 docs/decisions/2026-12-24-setup-zibao.md）
+   全部寫在 #setup 底下，只管設定畫面；作答畫面、老師專區、視窗的樣式在 index.html，不受影響。
+   規則：
+   1. 選到的東西只有一種樣子：淺綠底＋綠框＋右上角的勾。
+   2. 紅色只給「下一步」「開始」。
+   3. 楷書只用在要學的字，介面文字用圓體。
+   ========================================================= */
+
+/* ---------- 底色：只有設定畫面打開時拿掉格線（舊瀏覽器看不懂 :has 時，照舊顯示格線） ---------- */
+body:has(> #setup:not([hidden])){background:#e6f3ec}
+html:has(#setup:not([hidden])){scroll-padding-bottom:110px}   /* 用鍵盤移動時，選到的按鈕不會被下面固定的那一條蓋住 */
+#setup{--soft:#f2f8f5; --sel:#d5eee2; --muted:#4d6a61; padding-top:18px; padding-bottom:0}
+
+/* ---------- 頂列：字寶和工具名稱 ---------- */
+#setup .top{margin-bottom:14px}
+#setup .brand{gap:10px}
+#setup .stamp{width:72px;height:83px;border:none;border-radius:0;transform:none}
+#setup .stamp svg{width:72px;height:83px;display:block}
+#setup .zk{font-family:var(--kai);font-weight:700}
+#setup .brand small{letter-spacing:0;font-size:16px}
+#setup .brand h1{font-family:var(--ui);font-size:clamp(28px,3.4vw,36px);letter-spacing:0}
+#setup .ghost,#setup .seg{border-color:transparent}
+#setup .top .ghost:hover,#setup .menu[open]>summary{background:var(--ink);color:#fff}
+#setup .seg button[aria-pressed="true"]{background:var(--green);color:#fff;border-radius:999px}
+#setup .menulist{border:none;box-shadow:0 10px 34px rgba(31,61,54,.25)}
+#setup .mock{margin:18px 0 28px;padding:0;border:none;background:none;color:var(--muted)}
+
+/* ---------- 四個步驟：一條連起來的路，做完的打勾 ---------- */
+#setup .wtabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin-bottom:18px}
+#setup .wtab{position:relative;text-wrap:balance;flex-direction:column;gap:6px;padding:4px 4px 0;border:none;border-radius:12px;background:none;color:var(--ink);opacity:1;line-height:1.3}
+#setup .wtab:disabled{color:var(--muted)}
+#setup .wtab .n{position:relative;z-index:1;width:42px;height:42px;border:none;background:var(--card);font-size:20px}
+#setup .wtab+.wtab::before{content:"";position:absolute;top:21px;right:50%;width:100%;height:8px;background:var(--card)}
+#setup .wtab.ok+.wtab::before{background:var(--green)}
+#setup .wtab.ok .n{background:var(--green);color:transparent}
+#setup .wtab.ok .n::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px}
+#setup .wtab[aria-current="step"]{font-weight:700}
+#setup .wtab[aria-current="step"] .n{background:var(--green);color:#fff;box-shadow:0 0 0 6px #bfe3d2}
+
+/* ---------- 白色大框 ---------- */
+#setup .panel{border:none;box-shadow:none;border-radius:26px;padding:clamp(16px,2vw,22px) clamp(16px,2.4vw,26px)}
+#setup .box{border:none;background:var(--soft)}
+#setup select{background:var(--card)}
+#setup .rtibox{border:none;border-radius:26px;padding:20px 26px;background:var(--card)}   /* 前測、後測 */
+#setup .wstep,#setup .steps{gap:18px}
+
+/* ---------- 可以選的東西：沒選是淺灰綠，選到是淺綠底＋綠框＋勾 ---------- */
+#setup :is(.goal,.preset,.hwcard,.opt,.chip,.lesson){position:relative;border:3px solid transparent;background:var(--soft);color:var(--ink)}
+#setup :is(.goal,.preset,.hwcard,.opt,.chip,.lesson):not(:disabled):hover{border-color:#b9dccb}
+#setup :is(.goal,.preset,.opt,.chip,.lesson).on,
+#setup :is(.goal,.preset,.opt,.chip,.lesson).on:not(:disabled):hover{background:var(--sel);border-color:var(--green);box-shadow:none}
+#setup :is(.box,.kidtabs) :is(.opt,.chip):not(.on){background:var(--card)}   /* 灰綠底上面的選項改白底，才看得出是按鈕 */
+#setup :is(.goal,.opt,.chip,.lesson):disabled{border:3px dashed #b9ccc4}
+#setup :is(.goal .what,.preset .d,.opt small){color:var(--muted)}
+#setup :is(.goal,.hwcard) .pill,#setup .preset .rec{background:var(--card);color:var(--green)}
+#setup .preset .rec.off,#setup .pill.prac{color:var(--practice)}
+#setup .goal .pill.warn{background:var(--amber-bg);color:var(--amber)}
+#setup :is(.goal,.preset,.playcard,.kidchip,.lesson,.theme,#eds .opt,#books .chip,#answers .opt).on::after{
+  content:"✓";content:"✓" / "";position:absolute;top:-14px;right:-10px;width:32px;height:32px;border:3px solid #fff;border-radius:50%;
+  background:var(--green);color:#fff;display:grid;place-items:center;font:700 17px/1 var(--ui);text-decoration:none}
+
+/* 第 1 步：評量目標（圖在上、字在下）、回家學習單、今天要做什麼 */
+#setup .goals{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+#setup .goal,#setup .preset{border-radius:20px}
+#setup .goal{padding:12px 12px 14px}
+#setup .goal b{font-size:21px}
+#setup .goal .what{font-size:16px;line-height:1.45}
+#setup .goal .shot{order:-1;margin:0 0 4px;border:none;border-radius:12px;aspect-ratio:16/9;object-fit:cover}
+#setup .hwcard{width:100%;margin-top:14px;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;border-radius:20px;padding:12px 18px}
+#setup .hwcard .what{font-size:16px}
+#setup .presets{gap:14px}
+@media (max-width:760px){#setup .hwcard{grid-template-columns:minmax(0,1fr)}}
+
+/* 第 2 步：學生（頭像在左、名字在右） */
+#setup #kids{gap:16px}
+#setup #kids .kidchip{flex-direction:row;border-radius:24px;padding:7px 24px 7px 9px}
+#setup :is(#eds,#books,.lessons){gap:14px}
+
+/* 第 3 步：作答方式（第 1 步進階設定的正式、練習也是） */
+#setup :is(#answers,#kinds) .opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-radius:20px;padding:14px 18px;font-size:19px;font-weight:700}
+#setup :is(#answers,#kinds) .opt small{font-size:15px;font-weight:400}
+
+/* 第 4 步：玩法、主題、摘要 */
+#setup .playcard{border-radius:20px}
+#setup .playcards{gap:12px}
+#setup .themes{grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:16px}
+#setup .theme{position:relative;border:none;border-radius:22px;padding:18px 8px 16px;font-size:21px;line-height:1.35;align-content:start}
+#setup .theme svg{width:104px;height:104px}
+#setup .theme small{margin-top:4px;font-size:16px;opacity:1}
+#setup .theme.none{background:var(--soft)}
+#setup #themes .theme.on{outline:5px solid var(--green);outline-offset:3px}
+#setup .theme.on::after{top:-16px;right:-14px;width:38px;height:38px}
+#setup .summary{background:var(--card);color:var(--ink);border-radius:26px}
+#setup .summary h2{display:flex;align-items:center;gap:10px;font-family:var(--ui);font-size:25px;letter-spacing:0}
+#setup .summary h2 svg{width:74px;height:85px;margin:-8px 0;flex:none}
+#setup .summary dl{gap:9px}
+#setup .summary dt{color:var(--muted);font-size:15px;letter-spacing:0}
+#setup .summary dd{margin:0;font-size:18px}
+@media (min-width:901px){#setup .summary .go{position:sticky;bottom:18px;box-shadow:0 5px 0 #8f2a1e,0 0 0 14px var(--card)}}   /* 摘要在右邊、比螢幕高時，「開始」還是看得到（窄螢幕摘要在最下面，不用固定） */
+#setup .summary .miss{color:#b8321f}
+#setup .summary .records{color:var(--muted)}
+
+/* ---------- 上一步、下一步：有「下一步」時（setup.js 的 renderWizard 標 data-nav="fix"）固定在畫面最下面，不用往下捲就看得到 ---------- */
+#setup .go{font-size:22px;padding:13px 40px;box-shadow:0 5px 0 #8f2a1e}
+#setup .wnav .ghost{background:var(--soft);font-size:19px;padding:11px 26px}
+#setup .wnav .ghost:hover{background:var(--ink)}
+#setup .wnav .note:empty{min-width:0}
+#setup #layout[data-nav="fix"] .steps{min-height:calc(100vh - 220px);min-height:calc(100dvh - 220px);grid-template-rows:1fr auto}
+#setup #layout[data-nav="fix"] .wstep{align-content:start}
+#setup #layout[data-nav="fix"] .wnav{position:sticky;bottom:0;z-index:9;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 14px);background:var(--card);
+  box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}   /* 白底往左右延伸到整個螢幕寬 */
+#setup #layout:not([data-nav="fix"]) .wnav .ghost:not(:hover){background:var(--card)}
+
+/* ---------- 手機 ---------- */
+@media (max-width:620px){
+  #setup .wtab{font-size:15px;padding-inline:2px}
+  #setup .wtab .n{width:36px;height:36px;font-size:18px}
+  #setup .wtab+.wtab::before{top:19px;height:6px}
+  #setup .goals{grid-template-columns:minmax(0,1fr)}
+  #setup .goal:has(.shot){grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:4px 12px}   /* 圖在左、字在右，不用捲太長 */
+  #setup .goal .shot{grid-row:1 / span 3;margin:0}
+  #setup .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #setup .wnav .go{padding:12px 30px}
+  #setup .wnav .note:not(:empty){order:-1;flex:1 0 100%}
+}
+/* 手機橫放：畫面很矮，下面那一條縮小，不擋住太多內容 */
+@media (max-height:500px){
+  #setup #layout[data-nav="fix"] .wnav{padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 9px)}
+  #setup .wnav .go{padding:8px 28px;font-size:19px}
+  #setup .wnav .ghost{padding:6px 22px;font-size:17px}
+}
+/* 進階設定「提示」的層級旁邊那兩個字（系統、老師按鈕）：不要套到作答畫面「輪到誰」的深色底 */
+#setup .lv .who{display:inline;padding:0;border-radius:0;background:none;color:var(--muted);font-size:14px}

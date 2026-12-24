@@ -57,7 +57,7 @@ if(!TABLET) addEventListener("load", () => {
 /* 首頁「寫字評量卷」卡片進來（?area=write，data.js 的 AREA；2026-12-24 維護者改名，原本叫「寫字評量（紙本出卷）」）：網頁標題、左上角改成寫字評量卷；
    「線上書寫評量」卡片進來（?area=wonline，WR_ONLINE_PAGE，2026-12-22 維護者決定分開，名稱維護者取）：改成線上書寫評量 */
 if(AREA === "寫字"){ const name = WR_ONLINE_PAGE ? "線上書寫評量" : "寫字評量卷";
-  document.title = name; $("#setup .brand h1").textContent = name; $("#setup .brand .stamp").textContent = WR_ONLINE_PAGE ? "線" : "寫";
+  document.title = name; $("#setup .brand h1").textContent = name; $("#setup .brand .stamp text").textContent = WR_ONLINE_PAGE ? "線" : "寫";
   $("#mockBar span").textContent = WR_ONLINE_PAGE
     ? "線上書寫評量（試用，目前只有練習）：「看注音寫國字」「聽音寫字」「看部件寫字」「看遮擋寫國字」，學生在電腦或平板上寫，程式判斷、看標準字和愛心，每一題都存作答紀錄，老師可以改判；可以選主題、闖關打怪獸、抽貼紙。要印考卷、寫在紙上，請用平台首頁的「寫字評量卷」。學生名單、課本、教學日期和識字評量共用。"
     : "紙本出卷：「看注音寫國字」「聽音寫字」「看部件寫字」「看遮擋寫國字」，大螢幕一題一題出，或印成考卷，學生寫在紙上、老師自己改，不留成績。要學生在電腦或平板上寫、程式判斷，請用平台首頁的「線上書寫評量」。學生名單、課本、教學日期和識字評量共用（識字評量在平台首頁另一張卡片）。"; }
