@@ -112,7 +112,8 @@ window.Practice = (() => {
     const k = cur.k;
     cur.acc.push({k, pts});
     cur.strokes.push(pts);
-    if(cur.mode === "trace"){ if(el) el.remove(); $("#fill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); }
+    /* 描寫：標準筆畫淡入、筆跡再淡出，不要一瞬間換掉（同 write-play.js 的 accept，2026-12-24） */
+    if(cur.mode === "trace"){ $("#fill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); if(el){ el.classList.add("out"); setTimeout(() => el.remove(), 450); } }
     else if(!el){ el = document.createElementNS(NS, "polyline"); el.setAttribute("points", ptsAttr(pts)); $("#ink").appendChild(el); }
     cur.k++; cur.lastBad = null;
     $("#oopsP").hidden = true; $("#fx").innerHTML = "";
@@ -132,6 +133,7 @@ window.Practice = (() => {
     cur.strokes.pop(); cur.k = last.k;
     const g = cur.mode === "trace" ? $("#fill") : $("#ink");
     if(g.lastChild) g.lastChild.remove();
+    if(cur.mode === "trace") $("#ink").innerHTML = "";   /* 還在淡出的筆跡一起擦掉 */
     $("#oopsP").hidden = true;
     showPre(); setStatus();
   }

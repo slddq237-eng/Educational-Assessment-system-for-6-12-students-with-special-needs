@@ -198,6 +198,8 @@ window.WrPlay = (() => {
     pad.addEventListener("pointerup", end);
     pad.addEventListener("pointercancel", end);
     pad.addEventListener("contextmenu", e => e.preventDefault());
+    /* 平板：不要把寫字當成「點一下、點兩下」——瀏覽器會反白、選到旁邊的文字，看起來像螢幕閃一下（2026-12-24；寫字用的 pointer 事件照常） */
+    for(const t of ["touchstart", "touchmove", "touchend"]) pad.addEventListener(t, e => { if(e.cancelable) e.preventDefault(); }, {passive: false});
   }
   function bindTools(){
     const on = (id, f) => { const b = $p("#" + id); if(b) b.onclick = f; };
@@ -221,6 +223,7 @@ window.WrPlay = (() => {
     cur.k = last.k;
     const g = cur.mode === "trace" ? $p("#wpFill") : $p("#wpInk");
     if(g.lastChild) g.lastChild.remove();
+    if(cur.mode === "trace") $p("#wpInk").innerHTML = "";   /* 還在淡出的筆跡一起擦掉 */
     showPre(); status();
   }
   /* 提示下一筆：自己寫照標準字，學生已經寫了幾筆就亮下一筆（橘色，開始寫就收起來）；描寫、筆順練習亮下一筆並走一次筆順 */
@@ -405,7 +408,8 @@ window.WrPlay = (() => {
   function accept(pts, el){
     const k = cur.k;
     cur.acc.push({k, pts});
-    if(cur.mode === "trace"){ el.remove(); $p("#wpFill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); }
+    /* 描寫：標準筆畫淡入、學生的筆跡再淡出（樣式 .fill path、polyline.out），不要一瞬間換掉，看起來像閃一下（2026-12-24 維護者反映） */
+    if(cur.mode === "trace"){ $p("#wpFill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); el.classList.add("out"); setTimeout(() => el.remove(), 450); }
     cur.k++; cur.lastBad = null;
     $p("#wpFx").innerHTML = "";
     if(cur.k >= tracks().length) return finishStrokes();
