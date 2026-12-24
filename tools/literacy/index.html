@@ -1185,6 +1185,11 @@ svg.wrmodel path{fill:#222}
 .wrpadbox .excell{position:absolute;inset:0;width:100%;height:100%;border:3px solid #c0392b;border-radius:6px}
 .wrpad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
 #play.wrlock{touch-action:none;overscroll-behavior:none}   /* 寫字時手指、手掌、筆碰到格子外也不會捲動頁面（write-play.js 的 fit） */
+/* 遮擋書寫看範字時，格子上的倒數（write-play.js 的 countHtml） */
+.wrcount{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wrcount rect{fill:#fff3d6;opacity:.96}
+/* 介面字型（粉圓體）沒有粗體，寫 font-weight:700 時 Safari 會把字錯開疊印兩次，字這麼大看得到重影（2026-12-24 維護者用 iPad 發現）；要粗一點就用同色的外框 */
+.wrcount text{text-anchor:middle;font-family:var(--ui);font-weight:400;stroke-linejoin:round}.wrcount .n{font-size:300px;fill:#c0392b;stroke:#c0392b;stroke-width:12;dominant-baseline:central}.wrcount .t{font-size:46px;fill:#3a2f12;stroke:#3a2f12;stroke-width:1.2}
+@media (prefers-reduced-motion:no-preference){.wrcount .n{transform-box:fill-box;transform-origin:center;animation:wrpop .25s ease-out}}
 .wrpad .ink polyline{fill:none;stroke:#222;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
 .wrpad .ink polyline.bad{stroke:#c0392b}
 .wrpad .ghost path{fill:#bbb;opacity:.55}
@@ -1209,7 +1214,7 @@ svg.wrmodel path{fill:#222}
 .wrstdch{display:grid;place-items:center;font-family:var(--kai);font-size:min(28vh,23vw,230px);line-height:1}
 .wrcmp .std path{fill:#333}.wrcmp .std path.bad{fill:#c0392b}.wrcmp .std path.miss{fill:#f39c12}.wrcmp .std path.hide{opacity:0}.wrcmp .std path.now{fill:#2d6cdf}
 .wrcmp .mine path{fill:#ddd}.wrcmp .mine polyline{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-.wrcmp .mine .ok{stroke:#2e8b3d}.wrcmp .mine .plain{stroke:#222}.wrcmp .mine .bad{stroke:#c0392b}.wrcmp .mine .extra{stroke:#8e44ad}
+.wrcmp .mine .ok{stroke:#2e8b3d}.wrcmp .mine .bad{stroke:#c0392b}.wrcmp .mine .extra{stroke:#8e44ad}
 /* 作答紀錄的看筆跡、改判（records.js 的 renderWrDetail） */
 .wrdet{margin-top:10px;border-top:2px solid var(--grid,#ddd);padding-top:8px}.wrdet h3{margin:0 0 6px;font-size:1.1rem}
 .wrdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:8px}
