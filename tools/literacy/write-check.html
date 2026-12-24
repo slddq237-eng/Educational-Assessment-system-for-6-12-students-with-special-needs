@@ -37,14 +37,12 @@ button:disabled{opacity:.45;cursor:default}
 .work{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .padwrap{flex:0 0 auto}
 #pad{display:block;width:min(92vw,62vh,520px);height:min(92vw,62vh,520px);background:#fff;border:3px solid #c0392b;border-radius:6px;
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;will-change:transform}
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 #pad .grid line{stroke:#e8a49c;stroke-width:2;stroke-dasharray:10 8}
 #pad .ink polyline{fill:none;stroke:#222;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
 #pad .ghost path{fill:#ccc;opacity:.55}
 #pad .hint path{fill:#f39c12;opacity:.8}#pad .hint path.pre{opacity:.35}
 #pad .fill path{fill:#222}
-@media (prefers-reduced-motion:no-preference){#pad .fill path{animation:padin .2s ease-out}}
-#pad .ink polyline.out{opacity:0;transition:opacity .25s ease-in .15s}@keyframes padin{from{opacity:0}}
 #pad .ink polyline.bad{stroke:#c0392b}
 #pad .fx line{stroke:#e53935;stroke-width:24;stroke-linecap:round}#pad .fx circle,#pad .hint circle{fill:#f39c12;stroke:#fff;stroke-width:5}
 #pad .fx g{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
@@ -170,17 +168,17 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-24c"></script>
-<script src="../../shared/parts.js?v=2026-12-24c"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-24c"></script>
-<script src="../../shared/parts-api.js?v=2026-12-24c"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-24c"></script>
-<script src="../../shared/handwriting.js?v=2026-12-24c"></script>
-<script src="../../shared/common.js?v=2026-12-24c"></script>
+<script src="../../shared/lessons.js?v=2026-12-24d"></script>
+<script src="../../shared/parts.js?v=2026-12-24d"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-24d"></script>
+<script src="../../shared/parts-api.js?v=2026-12-24d"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-24d"></script>
+<script src="../../shared/handwriting.js?v=2026-12-24d"></script>
+<script src="../../shared/common.js?v=2026-12-24d"></script>
 <!-- 描寫練習、筆順練習（write-practice.js 的 window.Practice）：用到下面頁面程式的名稱，按下去才呼叫 -->
-<script src="write-practice.js?v=2026-12-24c"></script>
+<script src="write-practice.js?v=2026-12-24d"></script>
 <!-- 計分怎麼算（write-explain.js 的 window.Explain） -->
-<script src="write-explain.js?v=2026-12-24c"></script>
+<script src="write-explain.js?v=2026-12-24d"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -296,8 +294,6 @@ function endStroke(e){
 pad.addEventListener("pointerup", endStroke);
 pad.addEventListener("pointercancel", endStroke);
 pad.addEventListener("contextmenu", e => e.preventDefault());
-/* 平板：不要把寫字當成點一下、點兩下（會反白、選到旁邊的文字；同 write-play.js） */
-for(const t of ["touchstart", "touchmove", "touchend"]) pad.addEventListener(t, e => { if(e.cancelable) e.preventDefault(); }, {passive: false});
 
 $("#undo").onclick = () => { if(cur && cur.mode !== "free"){ Practice.undo(); return; } if(!cur || !cur.strokes.length) return; cur.strokes.pop(); $("#ink").lastChild.remove(); setStatus(); };
 $("#clear").onclick = () => { if(cur && cur.mode !== "free"){ choose(at); return; } if(!cur) return; cur.strokes = []; $("#ink").innerHTML = $("#hint").innerHTML = ""; setStatus(); };

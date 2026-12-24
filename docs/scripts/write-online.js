@@ -143,22 +143,12 @@ module.exports = async function writeOnline(browser, base){
         for (let q = 0; q < 2; q++) {
           const t = Strokes.track(G.cur.it.c);
           if (q === 0 && mode === 'trace') { __write([t[t.length - 1]]); await __wait(60); var fx = !!document.querySelector("#wpFx line"); await __wait(900); }
-          /* 描寫寫對一筆：筆跡不能一瞬間消失（看起來像螢幕閃一下），標準筆畫先出現、筆跡淡出後才拿掉；擦掉一筆兩個都不留；
-             觸控不能變成「點一下」（反白、選字）。2026-12-24 維護者用平板發現 */
-          if (q === 1 && mode === 'trace') {
-            const n = s => document.querySelectorAll(s).length;
-            __write([t[0]]); var fade = {ink: n("#wpInk polyline.out"), fill: n("#wpFill path")};
-            await __wait(600); fade.ink2 = n("#wpInk polyline"); fade.fill2 = n("#wpFill path");
-            document.querySelector("#wpUndo").click(); __write([t[0]]); document.querySelector("#wpUndo").click(); fade.undo = n("#wpInk polyline") + n("#wpFill path");
-            const te = new Event("touchstart", {bubbles: true, cancelable: true}); document.querySelector("#wpPad").dispatchEvent(te); fade.touch = te.defaultPrevented;
-          }
           __write(t); await __wait(50); await __next();
         }
         await __wait(300);
-        return {fx, fade, recs: records.filter(r => r.session === G.session).map(r => ({wMode: r.wMode, firstCorrect: r.firstCorrect, wrongCount: r.wrongCount, wTol: r.wTol, rule: r.rule, wOk: r.wOk}))};
+        return {fx, recs: records.filter(r => r.session === G.session).map(r => ({wMode: r.wMode, firstCorrect: r.firstCorrect, wrongCount: r.wrongCount, wTol: r.wTol, rule: r.rule, wOk: r.wOk}))};
       }, mode);
       const r = s3.recs[0] || {};
-      if (mode === 'trace' && JSON.stringify(s3.fade) !== JSON.stringify({ink: 1, fill: 1, ink2: 0, fill2: 1, undo: 0, touch: true})) errs.push(`描寫寫對一筆：標準筆畫先出現、筆跡淡出後才拿掉，擦掉一筆都不留，觸控不當成點一下：${JSON.stringify(s3.fade)}`);
       if (s3.recs.length !== 2) errs.push(`${mode}：寫 2 題應該存 2 筆紀錄，現在 ${s3.recs.length} 筆`);
       else if (mode === 'trace' && (!s3.fx || r.wrongCount !== 1 || r.firstCorrect !== false || r.wTol !== 'strict' || r.wMode !== 'trace' || r.rule !== 'stroke')) errs.push(`描寫練習：第一筆寫錯應該跳 ✘、答錯 1 次、第一次就答對＝否、寬鬆度嚴一級：${JSON.stringify({fx: s3.fx, ...r})}`);
       else if (mode === 'order' && (r.firstCorrect !== true || r.wrongCount !== 0 || r.wMode !== 'order' || r.wOk !== '')) errs.push(`筆順練習：照順序寫完應該第一次就答對、程式判斷空白：${JSON.stringify(r)}`);
@@ -311,13 +301,14 @@ module.exports = async function writeOnline(browser, base){
       await page.setViewportSize(vp);
       const m = await page.evaluate(async goal => {
         __setup(goal === "W5" ? "trace" : "free", {goal, qCount: 1}); await __start(); await __wait(50);
-        const d = document.documentElement, ta = () => getComputedStyle(document.querySelector("#play")).touchAction, out = {over: d.scrollHeight - innerHeight, lock: ta(), pad: document.querySelector("#wpPad").getBoundingClientRect().width};
+        const d = document.documentElement, ta = () => getComputedStyle(document.querySelector("#play")).touchAction, out = {over: d.scrollHeight - innerHeight, lock: ta(), pad: document.querySelector("#wpPad").getBoundingClientRect().width, px: document.querySelector(".wrpadbox").style.width};
+        const te = new Event("touchstart", {bubbles: true, cancelable: true}); document.querySelector("#wpPad").dispatchEvent(te); out.touch = te.defaultPrevented;
         if (goal === "W7") await __wait(2200);
         __write(Strokes.track(G.cur.it.c)); if (goal !== "W5") document.querySelector("#wpDone").click(); await __wait(50);
         out.after = ta(); await __next(); await __wait(200);
         return out;
       }, goal);
-      if (m.over > 1 || m.lock !== 'none' || m.after === 'none' || m.pad < 300) errs.push(`${goal}（${vp.width}×${vp.height}）寫字時頁面要放得進螢幕、不能捲動：${JSON.stringify(m)}`);
+      if (m.over > 1 || m.lock !== 'none' || m.after === 'none' || m.pad < 300 || !/px$/.test(m.px) || !m.touch) errs.push(`${goal}（${vp.width}×${vp.height}）寫字時頁面要放得進螢幕、不能捲動，格子大小要寫死成 px（不然 iPad 每寫一筆版面會跳一下）：${JSON.stringify(m)}`);
     }
     await page.setViewportSize({width: 1280, height: 800});
     /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */

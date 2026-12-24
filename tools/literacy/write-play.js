@@ -80,17 +80,25 @@ window.WrPlay = (() => {
     if(G.goal === "W7") look();
     fit();
   }
-  /* 寫字的時候頁面固定，不會跟著筆或手掌上下滑（2026-12-24 維護者用平板抄寫時發現）：
-     fit 把格子縮小到整頁放得進螢幕（平板直拿時，抄寫、遮擋書寫、看遮擋的題目比較高，原本會超出螢幕、可以捲動），再用 lock 關掉觸控捲動；
-     看標準字、看語詞的畫面不關。格子縮到最小還放不下（很小的手機）就不關，不然按不到下面的按鈕 */
-  const lock = on => $("#play").classList.toggle("wrlock", on);
+  /* 寫字的格子和頁面高度（2026-12-24 維護者用 iPad 發現兩個問題，影片一格一格看）：
+     1. 每寫一筆整個版面往旁邊跳一下再跳回來：格子大小原本是樣式的 height:min(100%,…)＋aspect-ratio，旁邊的字（第幾筆）一變，
+        Safari 重新排版時會有一瞬間算不到格子的寬度。所以格子的寬、高一律由這裡算好寫成固定的 px。
+     2. 頁面跟著筆或手掌上下滑：畫面比螢幕高（平板直拿的抄寫、遮擋書寫、看遮擋；舊 Safari 的 100vh）就能捲動。
+        所以寫字時頁面高度照實際看得到的高度，格子縮小到放得下，再用 lock 關掉觸控捲動；看標準字、看語詞的畫面不關。
+        格子縮到最小還放不下（很小的手機）就不關，不然按不到下面的按鈕 */
+  function lock(on){ $("#play").classList.toggle("wrlock", on); if(!on){ const p = document.querySelector("#play .play"); p.style.height = p.style.minHeight = ""; } }
   function fit(){
-    const box = $p(".wrpadbox"), side = $p(".wrside"); if(!box || !side) return;
+    const box = $p(".wrpadbox"), side = $p(".wrside"), q = $p(".wrq"); if(!box || !side) return;
     lock(false); window.scrollTo(0, 0);
-    box.style.width = box.style.height = "";
-    const over = () => Math.max(box.getBoundingClientRect().bottom, side.getBoundingClientRect().bottom) + 18 - window.innerHeight;   /* 18：畫面下方留白（.play 的 padding） */
-    for(let i = 0, w = box.offsetWidth; i < 5 && over() > 0 && w > 220; i++){ w = Math.max(220, Math.floor(w - over())); box.style.width = box.style.height = w + "px"; }
-    lock(over() <= 18);
+    const vh = document.documentElement.clientHeight, vw = window.innerWidth, p = document.querySelector("#play .play");
+    p.style.height = vh + "px"; p.style.minHeight = "0";
+    const put = w => { box.style.width = box.style.height = Math.max(0, Math.floor(w)) + "px"; };
+    put(0);   /* 先縮成 0，量到的才是題目以外真正剩下的高度 */
+    let w = layoutIs("stack") ? Math.min(vw * .94, 640) : Math.min(q.clientHeight, vw * .52, 640);
+    w = Math.max(220, w); put(w);
+    const over = () => Math.max(box.getBoundingClientRect().bottom, side.getBoundingClientRect().bottom) + 18 - vh;   /* 18：畫面下方留白（.play 的 padding） */
+    for(let i = 0; i < 8 && over() > 0 && w > 220; i++){ w = Math.max(220, Math.floor(w - over())); put(w); }
+    if(over() <= 18) lock(true); else lock(false);
   }
   addEventListener("resize", () => { if(cur && !cur.res && !live && $p("#wpPad")) fit(); });
   /* 教學模式的刺激配對提示（10-2）：唸語詞（「考試的試」），出現語詞（這個字標顏色）和延伸造詞，學生按「開始寫」 */
@@ -237,7 +245,6 @@ window.WrPlay = (() => {
     cur.k = last.k;
     const g = cur.mode === "trace" ? $p("#wpFill") : $p("#wpInk");
     if(g.lastChild) g.lastChild.remove();
-    if(cur.mode === "trace") $p("#wpInk").innerHTML = "";   /* 還在淡出的筆跡一起擦掉 */
     showPre(); status();
   }
   /* 提示下一筆：自己寫照標準字，學生已經寫了幾筆就亮下一筆（橘色，開始寫就收起來）；描寫、筆順練習亮下一筆並走一次筆順 */
@@ -422,8 +429,7 @@ window.WrPlay = (() => {
   function accept(pts, el){
     const k = cur.k;
     cur.acc.push({k, pts});
-    /* 描寫：標準筆畫淡入、學生的筆跡再淡出（樣式 .fill path、polyline.out），不要一瞬間換掉，看起來像閃一下（2026-12-24 維護者反映） */
-    if(cur.mode === "trace"){ $p("#wpFill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); el.classList.add("out"); setTimeout(() => el.remove(), 450); }
+    if(cur.mode === "trace"){ el.remove(); $p("#wpFill").insertAdjacentHTML("beforeend", `<path d="${std()[k]}"/>`); }
     cur.k++; cur.lastBad = null;
     $p("#wpFx").innerHTML = "";
     if(cur.k >= tracks().length) return finishStrokes();
