@@ -148,9 +148,9 @@ const isWrPaper = () => isWriting() && !state.wOnline;
 const isWrOnline = (goal = state.goal) => isWriting(goal) && !!state.wOnline;
 const WRITE_SEC = 30;   /* 寫字每題預估的秒數（設定畫面估算時間用；實際由老師按「下一題」） */
 const WRITE_ONLINE_SEC = 45;   /* 線上書寫每題預估的秒數（寫、按「寫好了」、看答案） */
-/* 線上書寫的提示（7-3）：描寫範字、提示下一筆是學生按的按鈕；字形尺是格子的底色（老師開了就一直有）；
+/* 線上書寫的提示（7-3）：提示下一筆是學生按的按鈕；字形尺是格子的底色（老師開了就一直有）；描寫範字 2026-12-24 拿掉（要描就用描寫模式 W5）；
    亮下一筆是描寫、筆順練習每一筆寫之前淡淡亮出來（老師開了就一直有，同試寫頁） */
-const WR_HINTS = {trace: "描寫範字", next: "提示下一筆", ruler: "字形尺", pre: "亮下一筆", check: "一筆一筆檢查", look: "再看一次"};
+const WR_HINTS = {next: "提示下一筆", ruler: "字形尺", pre: "亮下一筆", check: "一筆一筆檢查", look: "再看一次"};
 /* 檢查方式（2026-12-23 維護者決定，writing-modes.md 10-4；原本 8-1 的「書寫練習方式」）：老師在第 4 步提示勾「一筆一筆檢查」才一筆一筆檢查（試寫頁的 write-practice.js），
    沒勾是寫完按「寫好了」再判斷。程式裡的 mode：free＝寫完再檢查；trace＝描寫（W5）一筆一筆檢查；order＝其他模式一筆一筆檢查（紀錄的 wMode 照存這三個值） */
 const WR_CHECK_NAME = {free: "寫完再檢查", trace: "一筆一筆檢查", order: "一筆一筆檢查"};
@@ -290,7 +290,7 @@ const LEVELS = [
 ];
 /* 已刪除的提示（2026-11-02 維護者決定刪除「聲音」再慢慢唸一次、「字形」淡淡的字形）：設定畫面不再出現、作答時不再給；
    舊的作答紀錄、老師存的設定裡還有這兩個代號，顯示名稱時用這裡的（設定裡的會被 HINT_ORDER 自動濾掉） */
-const RETIRED_HINTS = {sound:"聲音（已刪除）", shape:"字形（已刪除）"};
+const RETIRED_HINTS = {sound:"聲音（已刪除）", shape:"字形（已刪除）", trace:"描寫範字（已刪除）"};
 const TEACHER = "口語提示、示範、肢體提示、完全提示";
 const HINT_ORDER = LEVELS.flatMap(l => l.items.map(i => i[0]));
 const hintName = id => (LEVELS.flatMap(l => l.items).find(i => i[0] === id) || [id, WR_HINTS[id] || RETIRED_HINTS[id] || id])[1];
@@ -490,7 +490,7 @@ const state = {
   kids:new Set(),
   /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
      一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、遮擋書寫看幾秒 look */
-  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
+  wOnline:false, wr:{retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
 };
 let dBook = "h2";
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。
