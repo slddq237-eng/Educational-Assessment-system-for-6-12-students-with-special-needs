@@ -10,47 +10,90 @@
 <!-- Google 字型背景載入（2026-11-10 發布前測試）：學校網路不回應時，原本整頁要等 30 秒以上才出現；沒載到就先用電腦內建字型 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
 <!-- 標準楷書：全字庫正楷體（見 docs/scripts/make_kai.py）；不用霞鶩文楷，因為它的字形和教育部標準楷書不同 -->
-<link rel="stylesheet" href="shared/fonts/tw-kai.css?v=2026-12-24d">
+<link rel="stylesheet" href="shared/fonts/tw-kai.css?v=2026-12-24e">
 <style>
-/* 平台首頁：配色沿用原本生字賓果的方格紙風格 */
+/* 平台首頁（2026-12-24 改版「字寶」，見 docs/decisions/2026-12-24-home-zibao.md）
+   楷書（--kai）只用在「要學的字」，介面文字一律用圓體（--ui）；紅色不當卡片底色，留給重要按鈕 */
 :root{
-  --paper:#f5faf6; --line:#d5e8da; --ink:#1f3d36; --muted:#5b7a71;
-  --red:#d64534; --green:#2c7a69; --card:#ffffff;
+  --ground:#e6f3ec; --ink:#1f3d36; --muted:#4d6a61; --red:#d64534; --green:#2c7a69; --card:#ffffff;
   --ui:"Huninn","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
   --kai:"TWKai","BiauKai","DFKai-SB","標楷體",serif;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:var(--ui);font-size:18px;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
-  background-size:48px 48px}
-main{max-width:1000px;margin:0 auto;padding:32px 16px 48px}
-h1{font-family:var(--kai);font-size:clamp(32px,5vw,52px);margin:0 0 8px;letter-spacing:.06em}
-.lead{color:var(--muted);margin:0 0 32px}
-.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
-.tool{display:block;background:var(--card);border:2px solid var(--ink);border-radius:20px;padding:24px;
-  box-shadow:6px 6px 0 var(--ink);color:inherit;text-decoration:none;transition:transform .12s}
-a.tool:hover{transform:translateY(-3px)}
-.tool b{display:block;font-size:26px;margin-bottom:8px}
-.tool span{display:block;color:var(--muted);line-height:1.6}
-.tool .tag{width:fit-content;margin-top:14px;padding:4px 14px;border-radius:999px;background:var(--green);color:#fff;font-size:15px}
-.tool.soon{border-style:dashed;box-shadow:none;opacity:.7}
-.tool.soon .tag{background:var(--muted)}
-/* 最後更新：每次合併新功能就改日期和「這次更新了什麼」（見 CLAUDE.md） */
-.news{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:10px 18px;margin:0 0 24px;color:var(--muted);font-size:16px}
-.news summary{cursor:pointer;color:var(--ink)}
-.news summary b{color:var(--green)}
-.news ul{margin:8px 0 2px;padding-left:1.3em;line-height:1.7}
-footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:15px;display:flex;gap:8px 20px;flex-wrap:wrap}
+body{margin:0;background:var(--card);color:var(--ink);font-family:var(--ui);font-size:18px;line-height:1.5}
+svg{display:block}
+svg .k{font-family:var(--kai)}
+svg .u{font-family:var(--ui)}
+.in{max-width:1080px;margin:0 auto;padding-inline:max(24px,env(safe-area-inset-left,0px)) max(24px,env(safe-area-inset-right,0px))}
+
+/* 最上面：平台名稱、最後更新、字寶（日＋月＝明） */
+.hero{background:var(--ground)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;padding-top:32px}
+.name{padding-bottom:36px}
+h1{font-size:clamp(34px,4.6vw,52px);line-height:1.2;margin:0 0 10px}
+.lead{margin:0;font-size:19px;color:var(--muted);max-width:21em;text-wrap:balance}
+.zibao{display:flex;align-items:flex-end;gap:4px;font-size:40px;font-weight:700;margin-bottom:-9px}
+.zibao svg{height:min(196px,16.5vw)}
+.zibao i{font-style:normal;padding-bottom:min(62px,5.2vw);color:var(--green)}
+
+/* 最後更新：每次合併新功能就改日期和「這次更新了什麼」（見 docs/rules.md）；點開是一個可以捲動的小視窗，不把下面的卡片往下推 */
+.news{position:relative;margin-top:18px;font-size:16px}
+.news summary{width:fit-content;cursor:pointer;list-style:none;color:var(--green);background:var(--card);border-radius:999px;padding:9px 18px}
+.news summary::-webkit-details-marker{display:none}
+.news summary::after{content:" ▾"}
+.news[open] summary::after{content:" ▴"}
+.news ul{position:absolute;z-index:5;left:0;top:calc(100% + 8px);width:min(720px,calc(100vw - 48px));max-height:min(60vh,520px);overflow:auto;margin:0;
+  padding:16px 22px 16px 40px;background:var(--card);border-radius:18px;box-shadow:0 10px 34px rgba(31,61,54,.25);line-height:1.7}
+
+/* 工具卡片：一個工具一個顏色（--c 寫在每張卡片上） */
+h2{font-size:22px;margin:32px 0 14px}
+.tools{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tools.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tool{display:block;color:inherit;text-decoration:none;border-radius:22px;overflow:hidden;background:var(--c)}
+.tool .pic{height:134px;padding:10px 0;display:grid;place-items:center}
+.tool .pic svg{height:114px;max-width:100%}
+.tool .txt{display:block;padding:14px 22px 20px}
+.tool b{font-size:25px;line-height:1.3;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.tool .tag{font-weight:400;font-size:15px;background:var(--card);border-radius:999px;padding:2px 12px}
+.tool .what{display:block;margin-top:4px;font-size:17px}
+/* 學生作答：兩張大卡片，圖比較大 */
+.two .pic{height:190px;padding:14px 0}
+.two .pic svg{height:162px}
+.two .tool b{font-size:29px}
+.two .what{font-size:18px}
+a:focus-visible,summary:focus-visible{outline:4px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){.tool{transition:transform .15s}.tool:hover{transform:translateY(-3px)}}
+
+footer{margin-top:36px;padding:18px 0 30px;color:var(--muted);font-size:16px;display:flex;gap:8px 22px;flex-wrap:wrap}
 footer a{color:var(--green)}
+
+/* 平板直放、手機：卡片改成一排一張，圖在左、字在右 */
+@media (max-width:820px){
+  .hero .in{grid-template-columns:minmax(0,1fr)}
+  .name{padding-bottom:0}
+  .zibao{justify-content:space-between;width:100%;max-width:520px;margin-inline:auto}
+  .zibao svg{height:auto;width:25%}
+  .zibao i{padding-bottom:7vw;font-size:28px}
+  .tools,.tools.two{grid-template-columns:minmax(0,1fr)}
+  .tool{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center}
+  .tool .pic,.two .pic{height:120px;padding:8px}
+  .tool .pic svg,.two .pic svg{width:100%;height:auto;max-height:104px}
+  .tool .txt,.two .txt{padding:14px 16px}
+  .tool b,.two .tool b{font-size:22px}
+  .two .what{font-size:17px}
+}
 </style>
 </head>
 <body>
-<main>
-  <h1>學習評量平台</h1>
-  <p class="lead">選一個小工具開始使用。</p>
-  <details class="news" id="news">
-    <summary>最後更新：<b><time datetime="2026-12-24">2026-12-24</time></b>（點開看這次更新了什麼）</summary>
-    <ul>
+<header class="hero">
+  <div class="in">
+    <div class="name">
+      <h1>學習評量平台</h1>
+      <p class="lead">給 6～12 歲特殊需求學生的識字、寫字評量和練習。</p>
+      <details class="news" id="news">
+        <summary>最後更新 <time datetime="2026-12-24">2026-12-24</time>，更新內容</summary>
+        <ul>
+      <li>首頁換新樣子：每個工具都有自己的顏色和圖，分成「學生作答」「老師備課」兩區；上面的「字寶」抱著田字格，日＋月＝明。原本的「寫字評量（紙本出卷）」改名「寫字評量卷」，移到「老師備課」。工具的網址和功能都沒有變。</li>
       <li>線上書寫評量（試用）的遮擋書寫（CCC）：看範字時，寫字的格子上會用大字倒數（3、2、1），數完字遮住才能寫，按「再看一次」也一樣。寫好打開比較時，會標出哪一筆沒寫對、少寫或多寫；拿掉「訂正」，寫錯了直接蓋起來再寫一次，次數照老師選的。</li>
       <li>線上書寫評量（試用）的描寫、抄寫、遮擋書寫（CCC）：寫的時候格子左邊不再放語詞，只留喇叭（按了還是會唸），寫完看標準字時語詞才出現。遮擋書寫遮住範字後，語詞裡標紅色的字就是答案，所以拿掉；以後加圖片語詞、部件提示時再一起放。</li>
       <li>線上書寫評量（試用）的判斷改了：日、目、白、四這類橫折結尾往上收的小勾（毛筆的收筆，一般人很少寫）有沒有寫都算對；月、刀、小、可、寸這類真正的鉤要勾，沒勾算「筆形不對」。</li>
@@ -140,27 +183,42 @@ footer a{color:var(--green)}
       <li>識字評量老師專區：分析教學（附示範動畫）、「這張圖怎麼看？」、進階分析一鍵範例。</li>
       <li>新增「資料與隱私說明」；唸學生名字時只用電腦內建語音。</li>
     </ul>
-  </details>
+      </details>
+    </div>
+    <!-- 字寶：臉畫在田字格外面、不碰到字，字形維持標準楷書 -->
+    <div class="zibao" role="img" aria-label="日加月等於明">
+      <svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#f08a24"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#f08a24"/><rect x="55" y="-30" width="10" height="24" rx="5" fill="#f08a24" transform="rotate(-60 60 62)"/><rect x="55" y="-30" width="10" height="24" rx="5" fill="#f08a24" transform="rotate(-30 60 62)"/><rect x="55" y="-30" width="10" height="24" rx="5" fill="#f08a24" transform="rotate(0 60 62)"/><rect x="55" y="-30" width="10" height="24" rx="5" fill="#f08a24" transform="rotate(30 60 62)"/><rect x="55" y="-30" width="10" height="24" rx="5" fill="#f08a24" transform="rotate(60 60 62)"/><rect x="0" y="0" width="120" height="140" rx="30" fill="#ffc53d"/><g><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#f08a24" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#f08a24" opacity=".55"/></g><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="k" fill="#1f3d36">日</text></g></svg><i>＋</i>
+      <svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#4b86cf"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#4b86cf"/><path d="M72 -30a26 26 0 1 0 22 36a22 22 0 0 1 -22 -36z" fill="#ffe08a"/><rect x="0" y="0" width="120" height="140" rx="30" fill="#8fbdf0"/><g><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#4b86cf" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#4b86cf" opacity=".55"/></g><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="k" fill="#1f3d36">月</text></g></svg><i>＝</i>
+      <svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#2c7a69"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#2c7a69"/><path d="M60 2V-14" stroke="#1d6152" stroke-width="6" stroke-linecap="round"/><path d="M60 -12c-4-16-22-18-30-14c4 14 18 20 30 14zM60 -12c4-16 22-18 30-14c-4 14-18 20-30 14z" fill="#7ccf8f"/><rect x="0" y="0" width="120" height="140" rx="30" fill="#5dbb9c"/><g><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#2c7a69" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#2c7a69" opacity=".55"/></g><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="k" fill="#1f3d36">明</text></g></svg>
+    </div>
+  </div>
+</header>
+<main class="in">
+  <!-- 新增工具：複製一張卡片，換網址、顏色 --c、圖、名稱和一句說明（說明盡量 15 字以內） -->
+  <h2>學生作答</h2>
+  <div class="tools two">
+    <a class="tool" href="tools/literacy/" style="--c:#cfeadd">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 -6 260 136"><circle cx="58" cy="66" r="34" fill="#d64534"/><path d="M42 58h9l12-10v36l-12-10h-9z" fill="#fff"/><path d="M69 57q8 9 0 18" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><g transform="translate(122 10)"><rect width="52" height="52" rx="6.24" fill="#fff"/><path d="M26 3.64V48.36M3.64 26H48.36" stroke="#e6b9b1" stroke-width="0.83" stroke-dasharray="2.6 2.08"/><text x="26" y="42.64" font-size="43.68" text-anchor="middle" class="k" fill="#1f3d36">朋</text></g><g transform="translate(182 10)"><rect width="52" height="52" rx="6.24" fill="#fff"/><path d="M26 3.64V48.36M3.64 26H48.36" stroke="#e6b9b1" stroke-width="0.83" stroke-dasharray="2.6 2.08"/><text x="26" y="42.64" font-size="43.68" text-anchor="middle" class="k" fill="#1f3d36">明</text></g><g transform="translate(122 70)"><rect width="52" height="52" rx="6.24" fill="#fff"/><path d="M26 3.64V48.36M3.64 26H48.36" stroke="#e6b9b1" stroke-width="0.83" stroke-dasharray="2.6 2.08"/><text x="26" y="42.64" font-size="43.68" text-anchor="middle" class="k" fill="#1f3d36">亮</text></g><g transform="translate(182 70)"><rect width="52" height="52" rx="6.24" fill="#fff"/><path d="M26 3.64V48.36M3.64 26H48.36" stroke="#e6b9b1" stroke-width="0.83" stroke-dasharray="2.6 2.08"/><text x="26" y="42.64" font-size="43.68" text-anchor="middle" class="k" fill="#1f3d36">名</text></g><rect x="180" y="8" width="56" height="56" rx="9" fill="none" stroke="#2c7a69" stroke-width="5"/><g transform="translate(236 10)"><circle r="12" fill="#2c7a69" stroke="#fff" stroke-width="3"/><path d="M-5.04 0l3.6 4.08l6.6 -7.92" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span>
+      <span class="txt"><b>識字評量</b><span class="what">聽音選字、認部件、拼部件</span></span>
+    </a>
+    <a class="tool" href="tools/literacy/?area=wonline" style="--c:#cfe3f8">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 0 260 130"><rect x="54" y="10" width="152" height="112" rx="16" fill="#1f3d36"/><rect x="64" y="20" width="132" height="92" rx="8" fill="#eaf3fc"/><g transform="translate(74 28)"><rect width="76" height="76" rx="9.12" fill="#fff"/><path d="M38 5.32V70.68M5.32 38H70.68" stroke="#e6b9b1" stroke-width="1.22" stroke-dasharray="3.8 3.04"/><text x="38" y="62.32" font-size="63.84" text-anchor="middle" class="k" fill="#c9d6e4">明</text></g><clipPath id="lh"><rect x="74" y="28" width="33" height="76"/></clipPath><g clip-path="url(#lh)"><g transform="translate(74 28)"><rect width="76" height="76" rx="9.12" fill="#fff"/><path d="M38 5.32V70.68M5.32 38H70.68" stroke="#e6b9b1" stroke-width="1.22" stroke-dasharray="3.8 3.04"/><text x="38" y="62.32" font-size="63.84" text-anchor="middle" class="k" fill="#2f6fb5">明</text></g></g><path transform="translate(173 40)" d="M0 9C-14 0-9-10-3-8 0-7 0-4 0-4S0-7 3-8C9-10 14 0 0 9z" fill="#e0503f"/><path transform="translate(173 66)" d="M0 9C-14 0-9-10-3-8 0-7 0-4 0-4S0-7 3-8C9-10 14 0 0 9z" fill="#e0503f"/><path transform="translate(173 92)" d="M0 9C-14 0-9-10-3-8 0-7 0-4 0-4S0-7 3-8C9-10 14 0 0 9z" fill="#c9d6e4"/><g transform="translate(108 88) rotate(-52)"><path d="M0 0l12-6v12z" fill="#1f3d36"/><rect x="12" y="-6" width="60" height="12" rx="6" fill="#ffc53d"/></g></svg></span>
+      <span class="txt"><b>線上書寫評量<span class="tag">試用</span></b><span class="what">直接在平板或電腦上寫字</span></span>
+    </a>
+  </div>
+  <h2>老師備課</h2>
   <div class="tools">
-    <a class="tool" href="tools/literacy/">
-      <b>識字評量</b>
-      <span>依評量目標分階段檢測識字，逐字記錄作答，可匯出 Excel。</span>
+    <a class="tool" href="tools/literacy/?area=write" style="--c:#ffe6a6">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 0 260 130"><rect x="62" y="8" width="118" height="140" rx="8" fill="#fff"/><path d="M76 24h44M136 24h30" stroke="#c9d6d0" stroke-width="5" stroke-linecap="round"/><text x="92" y="62" font-size="17" class="u" fill="#1f3d36" text-anchor="middle">ㄇ</text><text x="92" y="80" font-size="17" class="u" fill="#1f3d36" text-anchor="middle">ㄧ</text><text x="92" y="98" font-size="17" class="u" fill="#1f3d36" text-anchor="middle">ㄥ</text><text x="106" y="76" font-size="16" class="u" fill="#1f3d36" text-anchor="middle">ˊ</text><g><g transform="translate(118 46)"><rect width="50" height="50" rx="6" fill="#fff"/><path d="M25 3.5V46.5M3.5 25H46.5" stroke="#e6b9b1" stroke-width="0.8" stroke-dasharray="2.5 2"/></g><rect x="118" y="46" width="50" height="50" rx="6" fill="none" stroke="#1f3d36" stroke-width="2.5"/></g><g transform="translate(158 82) rotate(-48)"><path d="M0 0l14-7v14z" fill="#f6dcb4"/><path d="M0 0l5-2.5v5z" fill="#1f3d36"/><rect x="14" y="-7" width="54" height="14" fill="#d64534"/><rect x="68" y="-7" width="10" height="14" rx="3" fill="#f3a89e"/></g></svg></span>
+      <span class="txt"><b>寫字評量卷</b><span class="what">大螢幕出題，或印成考卷</span></span>
     </a>
-    <a class="tool" href="tools/literacy/?area=write">
-      <b>寫字評量（紙本出卷）</b>
-      <span>看注音寫國字、聽音寫字、看部件寫字、看遮擋寫國字：大螢幕一題一題出，或印成考卷，學生寫在紙上、老師自己改（不留成績）。</span>
+    <a class="tool" href="tools/practice/" style="--c:#fbd9d3">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 0 260 130"><g transform="translate(26 38)"><rect width="48" height="48" rx="5.76" fill="#fff"/><path d="M24 3.36V44.64M3.36 24H44.64" stroke="#e6b9b1" stroke-width="0.77" stroke-dasharray="2.4 1.92"/><text x="24" y="39.36" font-size="40.32" text-anchor="middle" class="k" fill="#1f3d36">明</text></g><g transform="translate(80 38)"><rect width="48" height="48" rx="5.76" fill="#fff"/><path d="M24 3.36V44.64M3.36 24H44.64" stroke="#e6b9b1" stroke-width="0.77" stroke-dasharray="2.4 1.92"/><text x="24" y="39.36" font-size="40.32" text-anchor="middle" class="k" fill="#1f3d36" opacity="0.55">明</text></g><g transform="translate(134 38)"><rect width="48" height="48" rx="5.76" fill="#fff"/><path d="M24 3.36V44.64M3.36 24H44.64" stroke="#e6b9b1" stroke-width="0.77" stroke-dasharray="2.4 1.92"/><text x="24" y="39.36" font-size="40.32" text-anchor="middle" class="k" fill="#1f3d36" opacity="0.28">明</text></g><g transform="translate(188 38)"><rect width="48" height="48" rx="5.76" fill="#fff"/><path d="M24 3.36V44.64M3.36 24H44.64" stroke="#e6b9b1" stroke-width="0.77" stroke-dasharray="2.4 1.92"/></g><rect x="26" y="38" width="48" height="48" rx="6" fill="none" stroke="#1f3d36" stroke-width="2.5"/><rect x="80" y="38" width="48" height="48" rx="6" fill="none" stroke="#1f3d36" stroke-width="2.5"/><rect x="134" y="38" width="48" height="48" rx="6" fill="none" stroke="#1f3d36" stroke-width="2.5"/><rect x="188" y="38" width="48" height="48" rx="6" fill="none" stroke="#1f3d36" stroke-width="2.5"/><path d="M50 104H200" stroke="#1f3d36" stroke-width="4" stroke-linecap="round" opacity=".45"/><path d="M194 96l12 8l-12 8" fill="none" stroke="#1f3d36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/></svg></span>
+      <span class="txt"><b>生字練習簿</b><span class="what">印出直式練習簿，從描寫到自己寫</span></span>
     </a>
-    <a class="tool" href="tools/literacy/?area=wonline">
-      <b>線上書寫評量（試用）</b>
-      <span>同樣四種寫字題目，學生在電腦或平板上寫，程式判斷、看標準字和愛心，每一題存作答紀錄，老師可以改判（目前只有練習）。</span>
-    </a>
-    <a class="tool" href="tools/practice/">
-      <b>生字練習簿</b>
-      <span>選課次或自己貼字，印出直式練習簿：筆順示範、描寫、按部件褪除、獨立練習（不留成績）。</span>
-    </a>
-    <a class="tool" href="tools/prep/">
-      <b>備課分析</b>
-      <span>選課次或段考範圍，統計常見部件與學過的舊字，規劃集中識字教學重點。</span>
+    <a class="tool" href="tools/prep/" style="--c:#e4dcf6">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 0 260 130"><g transform="translate(36 8)"><rect width="34" height="34" rx="4.08" fill="#fff"/><path d="M17 2.38V31.62M2.38 17H31.62" stroke="#e6b9b1" stroke-width="0.54" stroke-dasharray="1.7 1.36"/><text x="17" y="27.88" font-size="28.56" text-anchor="middle" class="k" fill="#1f3d36">日</text></g><rect x="80" y="14" width="128" height="22" rx="11" fill="#ffc53d"/><g transform="translate(36 48)"><rect width="34" height="34" rx="4.08" fill="#fff"/><path d="M17 2.38V31.62M2.38 17H31.62" stroke="#e6b9b1" stroke-width="0.54" stroke-dasharray="1.7 1.36"/><text x="17" y="27.88" font-size="28.56" text-anchor="middle" class="k" fill="#1f3d36">木</text></g><rect x="80" y="54" width="92" height="22" rx="11" fill="#5dbb9c"/><g transform="translate(36 88)"><rect width="34" height="34" rx="4.08" fill="#fff"/><path d="M17 2.38V31.62M2.38 17H31.62" stroke="#e6b9b1" stroke-width="0.54" stroke-dasharray="1.7 1.36"/><text x="17" y="27.88" font-size="28.56" text-anchor="middle" class="k" fill="#1f3d36">氵</text></g><rect x="80" y="94" width="58" height="22" rx="11" fill="#8fbdf0"/></svg></span>
+      <span class="txt"><b>備課分析</b><span class="what">找出這幾課常見的部件和舊字</span></span>
     </a>
   </div>
   <footer>
