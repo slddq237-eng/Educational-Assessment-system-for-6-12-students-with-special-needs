@@ -239,9 +239,8 @@ function renderWriting(){
    首頁「線上書寫評量」卡片進來（?area=wonline，data.js 的 WR_ONLINE_PAGE）就是線上書寫（state.wOnline），不能和紙本切換（2026-12-22）；線上書寫和識字一樣 4 步（setup.js 的 WSTEPS_WO），第 4 步是書寫設定（state.wr），
    按「開始」學生在這台電腦或平板上寫（write-play.js）、存作答紀錄；平板掃 QR code 也可以（tablet.js）。 */
 const WR_TOL_NAME = {loose: "寬", mid: "中", strict: "嚴"};
-/* 這個模式、檢查方式能開的提示：描寫（W5）已經照著字描，沒有描寫範字、字形尺；抄寫、遮擋書寫旁邊有範字（或可以再看一次），不開描寫範字（格子裡出現字就不是抄寫、遮擋書寫了）；
-   一筆一筆檢查時描寫範字不開（同原本的筆順練習） */
-const wrHintsOf = (goal = state.goal, mode = wrMode(goal)) => goal === "W5" ? ["next"] : isTeach(goal) || mode !== "free" ? ["next", "ruler"] : ["trace", "next", "ruler"];
+/* 這個模式能開的提示：描寫（W5）已經照著字描，沒有字形尺。默寫的「描寫範字」2026-12-24 拿掉：格子裡出現字就不是默寫，要描就選描寫模式 */
+const wrHintsOf = (goal = state.goal) => goal === "W5" ? ["next"] : ["next", "ruler"];
 /* 這次的提示設定（紀錄的「提示設定」，2026-12-23 起含「一筆一筆檢查」）、答錯規則（「答錯規則」：再寫一次 retry、看答案就下一題 show、一筆一筆檢查是寫錯的那一筆重寫 stroke） */
 const wrHintSet = () => [...(wrChecked() ? ["check"] : []), ...wrHintsOf().filter(h => state.wr.hints.has(h)), ...(wrChecked() && state.wr.pre ? ["pre"] : [])];
 const wrRule = () => wrChecked() ? ["stroke"] : wrRetry() ? Array(wrRetry()).fill("retry") : ["show"];
@@ -269,7 +268,7 @@ function renderWrOnline(){
     <p class="sub">提示</p>
     <div class="group">${g === "W7" ? "" : chip("data-wchk", 1, chk, WR_HINTS.check)}${hs.map(h => chip("data-wh", h, w.hints.has(h), WR_HINTS[h])).join("")}${chk ? chip("data-wpre", 1, !!w.pre, WR_HINTS.pre) : ""}</div>
     <p class="note">${g === "W7" ? "" : `一筆一筆檢查：寫一筆就檢查，寫錯跳紅色 ✘、那一筆不算，正確的那一筆亮起來重寫；同一筆錯 3 次以後一直亮著讓學生照著寫${g === "W5" ? "（描寫預設勾）" : ""}。沒勾是寫完按「寫好了」再判斷。`}
-      ${hs.includes("trace") ? "描寫範字：勾了每一題的格子裡一開始就有淡淡的字（學生會看到答案，要考會不會寫就不要勾）；" : ""}提示下一筆是學生自己按的按鈕；${hs.includes("ruler") ? "字形尺是格子依字的結構分區上淡色（同考卷）；" : ""}${chk ? "亮下一筆是每一筆寫之前淡淡亮出來。" : ""}用了哪些記在作答紀錄的「用到的提示」。</p>
+      提示下一筆是學生自己按的按鈕；${hs.includes("ruler") ? "字形尺是格子依字的結構分區上淡色（同考卷）；" : ""}${chk ? "亮下一筆是每一筆寫之前淡淡亮出來。" : ""}用了哪些記在作答紀錄的「用到的提示」。</p>
     ${chk ? "" : `<p class="sub">寫錯了</p><div class="group">${(g === "W7" ? [1, 2, 3] : [0, 1, 2, 3]).map(n => chip("data-wre", n, wrRetry() === n, g === "W7" ? `看答案，蓋起來再寫一次（最多 ${n} 次）` : n ? `看答案，再寫一次（最多 ${n} 次）` : "看答案就下一題")).join("")}</div>`}
     <p class="sub">寬鬆度</p>
     <div class="group">${Object.entries(WR_TOL_NAME).map(([t, n]) => chip("data-wt", t, w.tol === t, n)).join("")}</div>

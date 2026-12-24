@@ -12,7 +12,7 @@
        寫完看標準字時再唸一次語詞、語詞出現在左邊。
    兩種檢查方式（G.wr.mode：第 4 步提示「一筆一筆檢查」有沒有勾，data.js 的 wrMode）：
      寫完再檢查（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
-       寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：描寫範字（老師勾了就一直顯示在格子裡，2026-12-24）、提示下一筆（7-3）。
+       寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：提示下一筆（7-3）；默寫沒有描寫範字（2026-12-24 拿掉，要描就用描寫模式）。
        沒有教育部書寫軌跡的字：程式不能判斷，寫完顯示「請老師看」，紀錄的程式判斷空白（records.md）。
      一筆一筆檢查（描寫是 trace，其他模式是 order）：寫一筆就檢查，規則同試寫頁的 write-practice.js（writing-v3.md 第 6 節）：
        寫錯跳紅色 ✘、那一筆不算、正確的那一筆亮起來；同一筆錯 3 次以後一直亮著；全部寫完看愛心（一次就寫對的筆數）。
@@ -55,7 +55,7 @@ window.WrPlay = (() => {
     if(G.goal === "W4" && it.mi === undefined) it.mi = wrPickMi(it.c);
     if(G.goal === "W3" && !it.tiles) it.tiles = shuffle(partTiles(it.c, G.useStrokes)).map(tileHtml).join("");
     const now = performance.now();
-    cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {trace: false, next: 0},
+    cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {next: 0},
       res: null, k: 0, acc: [], errs: [], alarms: [], busy: false, lastBad: null};
     if(cur.mode !== "free" && !tracks().length) cur.mode = "free";   /* 沒有書寫軌跡：這一題改成寫完再檢查 */
     cur.tol = cur.mode === "trace" || G.goal === "W5" ? TOL_UP[w.tol] : w.tol;   /* 描寫自動嚴一級 */
@@ -117,12 +117,9 @@ window.WrPlay = (() => {
   }
   /* 範字：教育部筆畫畫的標準字（沒有筆畫的字用楷書字型） */
   const modelHtml = () => { const s = std(); return s.length ? `<svg class="std wrmodel" viewBox="0 0 512 512" aria-label="範字">${s.map(d => `<path d="${d}"/>`).join("")}</svg>` : `<span class="wrstdch wrmodel">${esc(cur.c)}</span>`; };
-  /* 描寫（W5）、默寫老師勾了「描寫範字」：格子裡一直有淡淡的字（一筆一筆檢查時 startStrokes 會再畫一次）；沒有筆畫的字用楷書字型。
-     默寫看得到字就記進「用到的提示」（2026-12-24 維護者決定：老師勾了就直接顯示，學生沒有按鈕） */
+  /* 描寫（W5）：格子裡一直有淡淡的字（一筆一筆檢查時 startStrokes 會再畫一次）；沒有筆畫的字用楷書字型 */
   function paint(){
-    const trace = !teach() && cur.mode === "free" && G.wr.hints.includes("trace");
-    if(G.goal !== "W5" && !trace) return;
-    if(trace) cur.used.trace = true;
+    if(G.goal !== "W5") return;
     const s = std(), g = $p("#wpGhost");
     if(g) g.innerHTML = s.length ? s.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="256" class="ghostch">${esc(cur.c)}</text>`;
   }
@@ -444,7 +441,7 @@ window.WrPlay = (() => {
   }
   function rec(gc){
     const x = gc.wr, free = x.mode === "free", t = x.tries[0], r = t && t.res;
-    const used = [free ? "" : "check", x.used.trace ? "trace" : "", x.used.next ? "next" : "", x.used.look ? "look" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
+    const used = [free ? "" : "check", x.used.next ? "next" : "", x.used.look ? "look" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
     const strokes = free ? (t ? t.strokes : []) : x.acc.slice().sort((a, b) => a.k - b.k).map(a => a.pts);
     const startAt = free ? t && t.firstAt : x.firstAt, doneAt = free ? t && t.doneAt : x.res && x.res.doneAt;
     return {
