@@ -308,11 +308,13 @@ window.WrPlay = (() => {
         <figure><svg class="mine" viewBox="0 0 512 512">${mine}</svg><figcaption>你寫的</figcaption></figure></div>${legend}`,
       more ? (ccc ? "訂正" : "再寫一次") : "下一題", next);
   }
-  const stdFig = (s, cls) => `<figure>${s.length ? `<svg class="std" viewBox="0 0 512 512">${s.map((d, j) => `<path d="${d}" class="${cls(j)}"/>`).join("")}</svg>` : `<span class="wrstdch">${esc(cur.c)}</span>`}<figcaption>標準字${s.length ? ` <button class="linkbtn" id="wpAnim">看筆順</button>` : ""}</figcaption></figure>`;
+  const stdFig = (s, cls) => `<figure>${s.length ? `<svg class="std" viewBox="0 0 512 512">${s.map((d, j) => `<path d="${d}" class="${cls(j)}"/>`).join("")}</svg>` : `<span class="wrstdch">${esc(cur.c)}</span>`}<figcaption>標準字</figcaption></figure>`;
   function result(html, label, next){
     cancelAnimationFrame(anim); clearTimeout(cur.peekT);
     const main = $p(".wrmain");
-    main.innerHTML = `<div class="wrres">${html}<button class="go" id="wpGo">${label}</button></div>`;
+    main.innerHTML = `<div class="wrres">${html}<div class="wrgo">${
+      /* 看筆順：和「下一題」並排的大按鈕（2026-12-24 維護者要求，原本是標準字下面的小字）；沒有教育部筆畫的字不出現 */
+      std().length ? `<button class="wranim" id="wpAnim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>看筆順</button>` : ""}<button class="go" id="wpGo">${label}</button></div></div>`;
     if(teach()){   /* 教學模式：寫完再唸一次語詞（10-2），語詞出現在喇叭上面；再寫一次、訂正時又拿掉（promptHtml 沒有語詞） */
       speak(promptOf(cur.it));
       const spk = $p("#wpSpk"); if(spk && !$p(".wrprompt .wrstimw")) spk.insertAdjacentHTML("beforebegin", wordHtml(cur.it, G.goal === "W5" ? "" : "small"));

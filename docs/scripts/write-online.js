@@ -81,6 +81,11 @@ module.exports = async function writeOnline(browser, base){
         if (q === 2) { document.querySelector("#wpTrace").click(); document.querySelector("#wpNext").click(); }
         __write(t); document.querySelector("#wpDone").click(); await __wait(50);
         out.push({v: document.querySelector(".wrverdict").textContent, hearts: document.querySelectorAll(".wrhearts .on").length});
+        if (q === 0) {   /* 看筆順是大按鈕，和「下一題」並排，按了標準字一筆一筆出現（2026-12-24） */
+          const an = document.querySelector("#wpAnim"), A = an && an.getBoundingClientRect(), B = document.querySelector("#wpGo").getBoundingClientRect();
+          if (an) an.click();
+          out[0].anim = !!an && A.height >= 44 && A.width >= 120 && Math.abs(A.top + A.height / 2 - B.top - B.height / 2) < 4 && document.querySelectorAll(".wrcmp .std path.hide").length > 0;
+        }
         await __next();
       }
       await __wait(400);
@@ -89,6 +94,7 @@ module.exports = async function writeOnline(browser, base){
       return {out, over: !!G.over, recs: recs.map(r => ({...r})), xl: recs.map(r => Object.fromEntries(COLS.map(([h, f]) => [h, String(f(r))]))), ok: recs.map(r => okRec(r))};
     });
     const [a, b1, b2, c] = s2.out, [r1, r2, r3] = s2.recs;
+    if (!a.anim) errs.push('寫完看標準字時，「看筆順」應該是和「下一題」並排的大按鈕，按了一筆一筆出現');
     if (a.v !== '寫對了！' || a.hearts !== 5) errs.push(`自己寫：照標準寫應該「寫對了！」5 顆愛心，結果「${a.v}」${a.hearts} 顆`);
     if (!/再寫一次/.test(b1.v) || b1.btn !== '再寫一次' || b2.v !== '寫對了！') errs.push(`自己寫：少寫一筆應該出現「再寫一次」，再寫對算寫對：${JSON.stringify([b1, b2])}`);
     if (c.v !== '寫對了！') errs.push('自己寫：用了提示再照標準寫，應該寫對');
