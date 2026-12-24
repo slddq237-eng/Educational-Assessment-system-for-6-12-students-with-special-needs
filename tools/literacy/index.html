@@ -1228,6 +1228,10 @@ svg.wrmodel path{fill:#222}
 table.wtagree tr.wtfaint td{color:var(--muted)}table.wtagree tr.wtgrp th{background:var(--mint);text-align:left}
 .wrlegend{font-size:.95rem;margin:0}.wrlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
 .wrres .go{font-size:1.3rem;min-width:8em}
+/* 看筆順的按鈕（藍色，和播放時正在寫的那一筆同色）和「下一題」並排 */
+.wrgo{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;align-items:center}
+.wranim{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:8em;background:#2d6cdf;color:#fff;border:none;border-radius:999px;padding:14px 20px;font-size:1.3rem;box-shadow:0 4px 0 #1c4799}
+.wranim svg{width:1.1em;height:1.1em;fill:currentColor}
 :where([data-layout="stack"]) .wrq{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start}
 :where([data-layout="stack"]) .wrprompt{flex-direction:row}:where([data-layout="stack"]) .wrprompt .wword{font-size:clamp(36px,10vw,64px)}
 :where([data-layout="stack"]) .wrmain{flex-direction:column;height:auto;gap:8px}
