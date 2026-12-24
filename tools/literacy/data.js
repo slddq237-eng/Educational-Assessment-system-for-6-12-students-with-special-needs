@@ -164,7 +164,7 @@ const WR_LOOKS = [2, 3, 5];   /* 遮擋書寫：範字給學生看幾秒（預�
    原本「每幾個字一關」不直觀），血量＝全部字數 × 5 顆愛心，每寫完一個字打一下、打掉這個字的愛心數（4-4 C）；
    沒有書寫軌跡、程式不能判斷的字算 WR_NOTRACK_HEARTS 顆 */
 const WR_NOTRACK_HEARTS = 3;
-const WR_GAME_DESC = "闖關打怪獸：寫完全部的字打倒一隻怪物，每寫完一個字打一下，愛心越多打得越痛";
+const WR_GAME_DESC = "闖關打怪獸：寫完全部的字，打倒一隻";
 const goalSkips = (c, goal = state.goal) => { const f = goalCaps(goal).skip; return f ? f(c) : false; };
 /* 部件提示對拆不開的字：黑圓圈遮住字的中心、只露出旁邊的樣子（2026-10-31，取代以前打亂旋轉的切塊；圓圈直徑約字寬的 0.5 倍，維護者 2026-10-31 看過 0.4、0.5、0.6 倍的截圖後選的）。
    蓋住中心後剩下的筆畫太少、認不出字形的字，不給這種提示，系統自動跳到下一個提示。
@@ -223,11 +223,11 @@ const choiceText = c => c === "bingo" ? "生字賓果卡" : c === "parts" ? "部
    icon：第 4 步卡片上的小圖示（自己畫的 SVG，不用圖片檔）；desc：卡片上的一句話說明 */
 const ICON_LINE = `stroke="#1f3d36" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 const PLAYS = [
-  {id:"color",   name:"一般", desc:"沒有遊戲。作答畫面換成主題的顏色，做完拿貼紙",
+  {id:"color",   name:"一般", desc:"沒有遊戲，畫面換成主題的顏色",
    icon:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7C18 7 7 17 7 31c0 13 10 24 22 24 4 0 6-2 6-5 0-2-1-3-1-5 0-3 2-5 5-5h6c8 0 13-6 13-13C58 16 47 7 32 7z" fill="#f6dfb4" ${ICON_LINE}/><circle cx="20" cy="27" r="5" fill="#d64534"/><circle cx="31" cy="17" r="5" fill="#2a78d6"/><circle cx="44" cy="21" r="5" fill="#2c7a69"/><circle cx="21" cy="41" r="5" fill="#e0a21b"/></svg>`},
-  {id:"game",    name:"主題遊戲",  desc:"下面選一張遊戲卡片：打外星人、釣大魚、孵恐龍蛋、做蛋糕",
+  {id:"game",    name:"主題遊戲",  desc:"邊答題邊闖關",
    icon:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 22l-5-11M45 22l5-11" ${ICON_LINE}/><ellipse cx="32" cy="38" rx="23" ry="20" fill="#8fd16a" ${ICON_LINE}/><circle cx="32" cy="32" r="8" fill="#fff" ${ICON_LINE}/><circle cx="33" cy="33" r="3.5" fill="#1f3d36"/><path d="M21 45q11 9 22 0z" fill="#fff" ${ICON_LINE}/><path d="M27 47l2 4 2-4M33 47l2 4 2-4" fill="none" stroke="#1f3d36" stroke-width="2"/></svg>`},
-  {id:"bingo",   name:"生字賓果", desc:"生字排成賓果卡，聽到哪個字就點哪個，連成一線有慶祝",
+  {id:"bingo",   name:"生字賓果", desc:"聽到哪個字就點，連成一線",
    icon:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="7" width="50" height="50" rx="8" fill="#fff" ${ICON_LINE}/><path d="M23.7 7v50M40.3 7v50M7 23.7h50M7 40.3h50" stroke="#1f3d36" stroke-width="2"/><circle cx="15.3" cy="15.3" r="5.5" fill="#d64534"/><circle cx="32" cy="32" r="5.5" fill="#d64534"/><circle cx="48.7" cy="48.7" r="5.5" fill="#d64534"/><path d="M11 11l42 42" stroke="#e0a21b" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg>`}
 ];
 /* ---------- 玩法相容表（開發路線圖 B9，2026-10-24 維護者決定） ----------
