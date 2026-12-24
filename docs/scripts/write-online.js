@@ -11,7 +11,7 @@
      6. 平板：QR code 帶著書寫設定，平板打開後能寫、做完照字數分包送出（每包不超過約 1.6 萬字），老師電腦拆包後寫字欄位都在
      8. 四種模式（2026-12-23，docs/plans/writing-modes.md）：第 1 步先選模式（描寫、抄寫、遮擋書寫（CCC）、默寫），默寫才有原本四種題目；
         教學模式先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」才寫（寫的時候格子左邊不放語詞、只留喇叭），寫完再出現語詞；抄寫旁邊有範字；
-        遮擋書寫（CCC）範字看幾秒才遮住（看得到時不能寫）、可以「再看一次」，寫錯打開比較、擦掉某一筆訂正、蓋起來再寫（11-1～11-4）；
+        遮擋書寫（CCC）範字看幾秒才遮住（看得到時不能寫）、格子上倒數，可以「再看一次」（一樣倒數），寫錯打開比較、標出錯的筆，蓋起來再寫（沒有訂正，2026-12-24）；
         描寫預設一筆一筆檢查；紀錄記 W5～W7、檢查方式、用到的提示、看範字次數
      8b. 看遮擋寫國字的題目（連注音）在筆電（1280×800）、平板橫放（1180×820）不會跑出左邊的題目欄（2026-12-23 截圖發現左半邊被切掉）
      7. 闖關打怪獸（第 2 步；2026-12-23 改成寫完全部的字一關）：第 4 步沒有「每關」；一位學生寫 5 個字是一隻外星人（25 格血），
@@ -221,25 +221,24 @@ module.exports = async function writeOnline(browser, base){
       out.review = {word: !!document.querySelector(".wrprompt .wrstimw"), said: said.length};
       await __next(); await __wait(300);
       out.r6 = records.filter(r => r.session === G.session).map(r => ({goal: r.goal, wMode: r.wMode, hints: r.hints, ok: r.wOk, start: r.wStartSec}));
-      /* 遮擋書寫（CCC，看 2 秒）：看得到時寫不進去；遮住後「再看一次」；少寫一筆 → 打開比較（不標錯）→ 擦掉某一筆、訂正 → 蓋起來再寫 → 寫對 */
+      /* 遮擋書寫（CCC，看 2 秒）：看得到時寫不進去；遮住後「再看一次」；少寫一筆 → 打開比較（標出錯的筆）→ 蓋起來再寫 → 寫對 */
       __setup("free", {goal: "W7", qCount: 1}); state.wr.chk = {W7: true, dict: true}; render(); showStep(4);
       out.sum7 = document.querySelector("#sum").textContent; out.chk7 = !!document.querySelector("[data-wchk]"); out.mode7 = wrMode();
       startSession(); G.queue = G.queue.filter(it => Strokes.track(it.c)); document.querySelector("#introGo").click(); await __wait(200); await __go();
       const t7 = Strokes.track(G.cur.it.c), ink = () => document.querySelectorAll("#wpInk polyline").length;
+      const count = () => { const n = document.querySelector(".wrcount .n"); return n ? n.textContent : ""; };
+      out.cnt = [count()];
+      out.bold = [...document.querySelectorAll(".wrcount text")].some(t => +getComputedStyle(t).fontWeight > 400);
       out.peek = {model: !!document.querySelector("#wpModel .wrmodel"), cover: !!document.querySelector(".wrcover"), word: !!document.querySelector(".wrprompt .wrstimw")};
       __write([t7[0]]); out.peek.n = G.cur.wr.strokes.length;
-      await __wait(2200); out.covered = !!document.querySelector(".wrcover");
-      document.querySelector("#wpLook").click(); await __wait(50); out.again = !!document.querySelector("#wpModel .wrmodel");
-      await __wait(2200);
+      await __wait(1050); out.cnt.push(count());
+      await __wait(1150); out.covered = !!document.querySelector(".wrcover"); out.cnt.push(count());
+      document.querySelector("#wpLook").click(); await __wait(50); out.again = !!document.querySelector("#wpModel .wrmodel"); out.cnt.push(count());
+      await __wait(2200); out.cnt.push(count());
       __write(t7.slice(1)); document.querySelector("#wpDone").click(); await __wait(50);
       out.cmp = {v: document.querySelector(".wrverdict").textContent, btn: document.querySelector("#wpGo").textContent, open: !!document.querySelector("#wpModel .wrmodel"),
         marked: document.querySelectorAll(".wrcmp .bad, .wrcmp .miss, .wrcmp .extra, .wrlegend").length, word: !!document.querySelector(".wrprompt .wrstimw")};
       document.querySelector("#wpGo").click(); await __wait(50);
-      out.fix = {n0: ink(), open: !!document.querySelector("#wpModel .wrmodel"), btns: !!document.querySelector("#wpFixed") && !!document.querySelector("#wpErase"), word: !!document.querySelector(".wrprompt .wrstimw")};
-      document.querySelector("#wpErase").click(); __write([[t7[1][Math.floor(t7[1].length / 2)]]]);
-      out.fix.n1 = ink(); out.fix.erase = G.cur.wr.erase;
-      __write([t7[0]]); out.fix.n2 = ink();
-      document.querySelector("#wpFixed").click(); await __wait(50);
       out.again2 = {cover: !!document.querySelector(".wrcover"), n: ink(), st: document.querySelector("#wpStatus").textContent, word: !!document.querySelector(".wrprompt .wrstimw")};
       document.querySelector("#wpLook").click(); await __wait(2200);
       __write(t7); document.querySelector("#wpDone").click(); await __wait(50);
@@ -269,16 +268,17 @@ module.exports = async function writeOnline(browser, base){
       if (!x.copy.model || !x.copy.pad) errs.push('抄寫按「開始寫」以後，格子旁邊應該有範字');
       if (!x.review.word || x.review.said < 2) errs.push('教學模式寫完，語詞應該出現在畫面上、再唸一次');
       /* 教學模式寫的時候格子左邊不放語詞（2026-12-23 維護者決定：遮擋書寫遮住後語詞裡標顏色的字就是答案），只留喇叭；寫完才出現 */
-      if (x.copy.word || x.peek.word || x.fix.word || x.again2.word || x.word5 || !x.spk5) errs.push(`教學模式寫的時候格子左邊不應該有語詞（喇叭留著）：抄寫 ${x.copy.word}、遮擋看範字 ${x.peek.word}、訂正 ${x.fix.word}、蓋起來再寫 ${x.again2.word}、描寫 ${x.word5}／喇叭 ${x.spk5}`);
+      if (x.copy.word || x.peek.word || x.again2.word || x.word5 || !x.spk5) errs.push(`教學模式寫的時候格子左邊不應該有語詞（喇叭留著）：抄寫 ${x.copy.word}、遮擋看範字 ${x.peek.word}、蓋起來再寫 ${x.again2.word}、描寫 ${x.word5}／喇叭 ${x.spk5}`);
       if (!x.cmp.word) errs.push('遮擋書寫（CCC）寫好了打開比較時，語詞應該出現');
       if (x.copy.trace) errs.push('抄寫不應該有「描寫範字」（格子裡出現字就不是抄寫了）');
       const r6 = x.r6[0] || {};
       if (x.r6.length !== 1 || r6.goal !== 'W6' || r6.wMode !== 'free' || r6.ok !== true || r6.start === '') errs.push(`抄寫的紀錄不對：${JSON.stringify(x.r6)}`);
-      if (!/範字看幾秒2 秒/.test(x.sum7) || !/打開比較、訂正/.test(x.sum7) || x.chk7 || x.mode7 !== 'free') errs.push(`遮擋書寫（CCC）的第 4 步：有看幾秒、寫錯了是打開比較和訂正，沒有一筆一筆檢查：${x.sum7.slice(0, 160)}／${x.chk7}／${x.mode7}`);
+      if (!/範字看幾秒2 秒/.test(x.sum7) || !/打開比較，蓋起來再寫/.test(x.sum7) || /訂正/.test(x.sum7) || x.chk7 || x.mode7 !== 'free') errs.push(`遮擋書寫（CCC）的第 4 步：有看幾秒、寫錯了是打開比較、蓋起來再寫（沒有訂正），沒有一筆一筆檢查：${x.sum7.slice(0, 160)}／${x.chk7}／${x.mode7}`);
       if (!x.peek.model || x.peek.cover || x.peek.n !== 0 || !x.covered || !x.again) errs.push(`遮擋書寫（CCC）：範字看得到時不能寫，時間到遮住，按「再看一次」再出現：${JSON.stringify([x.peek, x.covered, x.again])}`);
-      if (!/比一比/.test(x.cmp.v) || x.cmp.btn !== '訂正' || !x.cmp.open || x.cmp.marked) errs.push(`遮擋書寫（CCC）寫錯：打開比較（範字打開、不標哪一筆錯），按鈕「訂正」：${JSON.stringify(x.cmp)}`);
-      if (!x.fix.btns || !x.fix.open || x.fix.n1 !== x.fix.n0 - 1 || x.fix.erase || x.fix.n2 !== x.fix.n0) errs.push(`遮擋書寫（CCC）訂正：範字打開、點「擦掉某一筆」再點那一筆就擦掉、可以重寫：${JSON.stringify(x.fix)}`);
-      if (!x.again2.cover || x.again2.n || !/再寫一次/.test(x.again2.st) || x.cmp2.v !== '寫對了！' || x.cmp2.btn !== '下一題') errs.push(`遮擋書寫（CCC）訂正好了要蓋起來、格子清空再寫一次，寫對就下一題：${JSON.stringify([x.again2, x.cmp2])}`);
+      if (x.bold) errs.push('倒數的字不能用粗體（字型沒有粗體，iPad 會疊印成重影）');
+      if (x.cnt.join() !== '2,1,,2,') errs.push(`遮擋書寫（CCC）看範字時格子上要倒數（看 2 秒是 2、1，遮住後消失，再看一次又從 2 開始）：${x.cnt.join()}`);
+      if (!/比一比/.test(x.cmp.v) || x.cmp.btn !== '再寫一次' || !x.cmp.open || !x.cmp.marked) errs.push(`遮擋書寫（CCC）寫錯：打開比較（範字打開、標出錯的筆），按鈕「再寫一次」：${JSON.stringify(x.cmp)}`);
+      if (!x.again2.cover || x.again2.n || !/再寫一次/.test(x.again2.st) || x.cmp2.v !== '寫對了！' || x.cmp2.btn !== '下一題') errs.push(`遮擋書寫（CCC）按「再寫一次」要蓋起來、格子清空，寫對就下一題：${JSON.stringify([x.again2, x.cmp2])}`);
       const r7 = x.r7[0] || {};
       if (x.r7.length !== 1 || r7.goal !== 'W7' || r7.wMode !== 'free' || r7.first !== false || r7.wrong !== 1 || r7.ok !== false || r7.look !== 2 || r7.xl !== '2' || !/再看一次/.test(r7.hints) || /一筆一筆檢查/.test(r7.hints))
         errs.push(`遮擋書寫（CCC）的紀錄不對（看範字次數 2、答錯 1 次）：${JSON.stringify(x.r7)}`);

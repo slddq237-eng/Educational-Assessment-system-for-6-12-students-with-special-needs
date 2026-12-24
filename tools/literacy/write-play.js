@@ -5,8 +5,8 @@
    中間是寫字的格子（字形尺：格子依字的結構分區上淡色，同考卷的 shared/ruler-cell.js；沒開或這個字沒有分區就畫十字格），旁邊是按鈕。
    四種模式（設定第 1 步，2026-12-23 維護者決定，docs/plans/writing-modes.md）：默寫（W1～W4，題目同上）和三種教學模式——
      描寫（W5，格子裡淡淡的字照著描，寬鬆度嚴一級）、抄寫（W6，範字放在格子旁邊）、
-     遮擋書寫（W7，CCC＝Cover-Copy-Compare，2026-12-23 維護者選 11-1～11-4）：看範字 G.wr.look 秒 → 遮住 → 憑記憶寫 → 按「寫好了」打開比較（不標哪一筆錯）→
-       寫錯了學生自己點要擦掉的筆、照著範字訂正（fix，不判斷）→ 蓋起來再寫一次（G.wr.retry 次，最少 1 次）；寫對就下一題。
+     遮擋書寫（W7，CCC＝Cover-Copy-Compare，2026-12-23 維護者選 11-1～11-4）：看範字 G.wr.look 秒 → 遮住 → 憑記憶寫 → 按「寫好了」打開比較（和其他模式一樣標出沒寫對、少寫、多寫的筆）→
+       寫錯了蓋起來再寫一次（G.wr.retry 次，最少 1 次）；寫對就下一題。看範字的時候格子上倒數 3、2、1（countHtml），不能寫。（2026-12-24 維護者決定拿掉「訂正」）
        遮住時可以按「再看一次」，次數記在紀錄的「看範字次數」（wLook）；遮擋書寫沒有一筆一筆檢查；
      教學模式每一題先播語詞、出現語詞（這個字標顏色）和延伸造詞（writing.js 的 wrMoreWords），按「開始寫」才出現格子；寫的時候格子左邊不放語詞，只留喇叭（2026-12-23 維護者決定：遮擋書寫遮住後語詞會洩漏答案）；
        寫完看標準字時再唸一次語詞、語詞出現在左邊。
@@ -56,7 +56,7 @@ window.WrPlay = (() => {
     if(G.goal === "W3" && !it.tiles) it.tiles = shuffle(partTiles(it.c, G.useStrokes)).map(tileHtml).join("");
     const now = performance.now();
     cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {trace: false, next: 0},
-      res: null, k: 0, acc: [], errs: [], alarms: [], busy: false, lastBad: null, fixing: false, erase: false};
+      res: null, k: 0, acc: [], errs: [], alarms: [], busy: false, lastBad: null};
     if(cur.mode !== "free" && !tracks().length) cur.mode = "free";   /* 沒有書寫軌跡：這一題改成寫完再檢查 */
     cur.tol = cur.mode === "trace" || G.goal === "W5" ? TOL_UP[w.tol] : w.tol;   /* 描寫自動嚴一級 */
     cur.pre = cur.mode !== "free" && !!w.pre;
@@ -128,14 +128,20 @@ window.WrPlay = (() => {
     const c = cur, box = $p("#wpModel"); if(!box) return;
     c.peek = true; clearTimeout(c.peekT);
     box.innerHTML = modelHtml() + `<button class="ghost" style="visibility:hidden" disabled>再看一次</button>`;   /* 先留按鈕的位置，遮住時格子不會跳動 */
-    status(`看清楚這個字，${G.wr.look} 秒後會遮住。`);
-    c.peekT = setTimeout(() => {
+    status("看清楚這個字，數完會遮住，遮住了再寫。");
+    let left = G.wr.look;
+    const tick = () => {
       if(cur !== c || !G || !G.cur || G.cur.wr !== c) return;
+      const old = $p(".wrcount"); if(old) old.remove();
+      if(left > 0){ $p(".wrpadbox").insertAdjacentHTML("beforeend", countHtml(left--)); c.peekT = setTimeout(tick, 1000); return; }
       c.peek = false; cover();
       if(!c.used.look){ c.shownAt = performance.now(); G.cur.tShown = c.shownAt; }
       status();
-    }, G.wr.look * 1000);
+    };
+    tick();
   }
+  /* 看範字時格子上的倒數（2026-12-24 維護者要求：顯目的 3、2、1，讓學生知道還不能寫）；第一次看、按「再看一次」都有 */
+  const countHtml = n => `<svg class="wrcount" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512"/><text class="n" x="256" y="240">${n}</text><text class="t" x="256" y="440">先看字，還不能寫</text></svg>`;
   function cover(){
     const box = $p("#wpModel"); if(!box) return;
     box.innerHTML = `<div class="wrcover" aria-label="範字遮住了">？</div><button class="ghost" id="wpLook">再看一次</button>`;
@@ -186,7 +192,6 @@ window.WrPlay = (() => {
       if(!cur || cur.res || live || cur.busy || G.cur.done) return;
       if(cur.peek) return status("等字遮住了再寫。");   /* 遮擋書寫：範字還看得到 */
       if(e.pointerType === "mouse" && e.button !== 0) return;
-      if(cur.erase){ e.preventDefault(); return eraseAt(pt(e)); }   /* 遮擋書寫訂正：點哪一筆就擦掉哪一筆 */
       if(e.pointerType === "touch" && cur.tools.has("pen")) return;
       e.preventDefault();
       try { pad.setPointerCapture(e.pointerId); } catch(err){}
@@ -259,6 +264,7 @@ window.WrPlay = (() => {
   /* ---------- 自己寫：按「寫好了」判斷 ---------- */
   function done(){
     if(cur.res || live || G.cur.done) return;
+    if(cur.peek) return status("等字遮住了再寫。");   /* 倒數的時候不能交 */
     if(!cur.strokes.length) return status("還沒有寫喔，寫好了再按「寫好了」。");
     const now = performance.now(), gc = G.cur;
     const r = tracks().length ? Handwriting.score(cur.c, cur.strokes, cur.tol) : null;
@@ -271,7 +277,6 @@ window.WrPlay = (() => {
     cur.res = t;
     if(r) (r.correct ? sfx.right : sfx.wrong)();
     showResult(t, more, () => {
-      if(more && G.goal === "W7") return fix();
       if(more){ cur.res = null; cur.strokes = []; cur.firstAt = null; reset(); return; }
       endItem(ok, ok ? sec(now - gc.tShown) : null, gc.wrong > 0);
     });
@@ -282,55 +287,22 @@ window.WrPlay = (() => {
     $("#pBody").innerHTML = `<div class="wrq">${promptHtml(it)}<div class="wrmain">${padHtml()}${toolsHtml()}</div></div>`;
     bindPad(); bindTools(); paint(); if(G.goal === "W7") cover(); status(); fit();
   }
-  /* 遮擋書寫的訂正（11-1）：範字打開，格子留著剛剛寫的；學生按「擦掉某一筆」再點那一筆擦掉，照著範字重寫（不判斷）；
-     按「訂正好了」就蓋起來再寫一次（reset） */
-  function fix(){
-    const last = cur.tries[cur.tries.length - 1];
-    Object.assign(cur, {res: null, fixing: true, erase: false, peek: false, strokes: last.strokes.map(st => st.slice())});
-    $("#pBody").innerHTML = `<div class="wrq">${promptHtml(cur.it)}<div class="wrmain">${padHtml()}<div class="wrside"><div class="wrtools">
-      <button class="go" id="wpFixed">訂正好了</button><button class="ghost" id="wpErase" aria-pressed="false">擦掉某一筆</button>
-      </div><p class="wrstatus" id="wpStatus" aria-live="polite"></p></div></div></div>`;
-    $p("#wpModel").innerHTML = modelHtml();
-    bindPad(); bindTools(); drawInk(); fit();
-    $p("#wpErase").onclick = () => setErase(!cur.erase);
-    $p("#wpFixed").onclick = () => {
-      if(live) return;
-      Object.assign(cur, {fixing: false, erase: false, strokes: [], firstAt: null});
-      reset(); status("蓋起來了，憑記憶再寫一次。寫好了按「寫好了」。");
-    };
-    status("和範字比一比。按「擦掉某一筆」，再點寫錯的那一筆，照著範字重寫；寫好了按「訂正好了」。");
-  }
-  const drawInk = () => { $p("#wpInk").innerHTML = cur.strokes.map(st => `<polyline points="${ptsAttr(st)}"/>`).join(""); };
-  function setErase(on){
-    cur.erase = on;
-    const b = $p("#wpErase"); if(b){ b.setAttribute("aria-pressed", on); b.classList.toggle("on", on); }
-    if(on) status("點寫錯的那一筆，把它擦掉。");
-  }
-  /* 點的地方離哪一筆最近（格子的 7% 以內）就擦掉那一筆 */
-  const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
-  function eraseAt(p){
-    let best = -1, bd = 36;
-    cur.strokes.forEach((st, i) => st.forEach((q, k) => { const d = segDist(p, st[Math.max(0, k - 1)], q); if(d < bd){ bd = d; best = i; } }));
-    if(best < 0) return status("點在要擦掉的那一筆上。");
-    cur.strokes.splice(best, 1); drawInk(); setErase(false);
-    status("照著範字，把這一筆重寫。寫好了按「訂正好了」。");
-  }
   /* 結果：學生看到對錯、愛心、標準字（沒寫對的筆紅色、少寫的筆橘色）和自己寫的（對齊到標準字，錯的筆紅色、多寫紫色）；
-     遮擋書寫是「打開比較」（11-1）：不標哪一筆錯，學生自己比 */
+     遮擋書寫一樣標（2026-12-24 維護者決定，原本 11-1 不標） */
   function showResult(t, more, next){
     const r = t.res, s = std(), c = cur.c, ccc = G.goal === "W7", ok = r && r.correct;
     const bad = new Set(r ? r.per.filter(p => p.j >= 0 && !p.ok).map(p => p.j) : []), miss = new Set(r ? r.missing : []);
     const T = r && r.T, tf = p => T ? [T.ax * p[0] + T.bx, T.ay * p[1] + T.by] : p;
     const mine = s.map(d => `<path d="${d}"/>`).join("") + t.strokes.map((st, i) => {
-      const p = r && r.per[i], cls = ccc ? "plain" : !r ? "ok" : p.j < 0 ? "extra" : p.ok ? "ok" : "bad";
+      const p = r && r.per[i], cls = !r ? "ok" : p.j < 0 ? "extra" : p.ok ? "ok" : "bad";
       return `<polyline class="${cls}" points="${ptsAttr(st.map(tf))}"/>`;
     }).join("");
-    const verdict = !r ? "寫好了！請老師看看" : ok ? "寫對了！" : ccc ? (more ? "打開來比一比，哪裡不一樣？等一下訂正" : "打開來比一比，記住它的樣子") : more ? "看看標準字，再寫一次" : "看看標準字，記住它的樣子";
-    const legend = !r || ok || ccc ? "" : `<p class="wrlegend"><i style="background:#c0392b"></i>沒寫對${miss.size ? '<i style="background:#f39c12"></i>少寫' : ""}${t.strokes.some((_, i) => r.per[i].j < 0) ? '<i style="background:#8e44ad"></i>多寫' : ""}</p>`;
+    const verdict = !r ? "寫好了！請老師看看" : ok ? "寫對了！" : ccc ? (more ? "打開來比一比，再寫一次" : "打開來比一比，記住它的樣子") : more ? "看看標準字，再寫一次" : "看看標準字，記住它的樣子";
+    const legend = !r || ok ? "" : `<p class="wrlegend"><i style="background:#c0392b"></i>沒寫對${miss.size ? '<i style="background:#f39c12"></i>少寫' : ""}${t.strokes.some((_, i) => r.per[i].j < 0) ? '<i style="background:#8e44ad"></i>多寫' : ""}</p>`;
     result(`<p class="wrverdict ${ok ? "ok" : r ? "no" : ""}">${verdict}</p>${r ? hearts(r.hearts) : ""}
-      <div class="wrcmp">${stdFig(s, j => ok || ccc ? "" : miss.has(j) ? "miss" : bad.has(j) ? "bad" : "")}
+      <div class="wrcmp">${stdFig(s, j => ok ? "" : miss.has(j) ? "miss" : bad.has(j) ? "bad" : "")}
         <figure><svg class="mine" viewBox="0 0 512 512">${mine}</svg><figcaption>你寫的</figcaption></figure></div>${legend}`,
-      more ? (ccc ? "訂正" : "再寫一次") : "下一題", next);
+      more ? "再寫一次" : "下一題", next);
   }
   const stdFig = (s, cls) => `<figure>${s.length ? `<svg class="std" viewBox="0 0 512 512">${s.map((d, j) => `<path d="${d}" class="${cls(j)}"/>`).join("")}</svg>` : `<span class="wrstdch">${esc(cur.c)}</span>`}<figcaption>標準字</figcaption></figure>`;
   function result(html, label, next){
@@ -339,7 +311,7 @@ window.WrPlay = (() => {
     main.innerHTML = `<div class="wrres">${html}<div class="wrgo">${
       /* 看筆順：和「下一題」並排的大按鈕（2026-12-24 維護者要求，原本是標準字下面的小字）；沒有教育部筆畫的字不出現 */
       std().length ? `<button class="wranim" id="wpAnim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>看筆順</button>` : ""}<button class="go" id="wpGo">${label}</button></div></div>`;
-    if(teach()){   /* 教學模式：寫完再唸一次語詞（10-2），語詞出現在喇叭上面；再寫一次、訂正時又拿掉（promptHtml 沒有語詞） */
+    if(teach()){   /* 教學模式：寫完再唸一次語詞（10-2），語詞出現在喇叭上面；再寫一次時又拿掉（promptHtml 沒有語詞） */
       speak(promptOf(cur.it));
       const spk = $p("#wpSpk"); if(spk && !$p(".wrprompt .wrstimw")) spk.insertAdjacentHTML("beforebegin", wordHtml(cur.it, G.goal === "W5" ? "" : "small"));
     }
@@ -494,7 +466,7 @@ window.WrPlay = (() => {
       wTol: x.tol, wTool: [...x.tools].join(","),
       wStartSec: startAt ? sec(startAt - x.shownAt) : "", wDoneSec: doneAt ? sec(doneAt - x.shownAt) : "",
       wInk: ink(strokes),
-      wLook: G.goal === "W7" ? x.used.look : ""   /* 遮擋書寫遮住以後學生按「再看一次」的次數（11-3；第一次看、打開比較、訂正不算） */
+      wLook: G.goal === "W7" ? x.used.look : ""   /* 遮擋書寫遮住以後學生按「再看一次」的次數（11-3；第一次看、打開比較不算） */
     };
   }
 
