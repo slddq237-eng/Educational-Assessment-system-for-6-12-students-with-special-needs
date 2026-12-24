@@ -222,6 +222,7 @@ module.exports = async function writeOnline(browser, base){
       const t7 = Strokes.track(G.cur.it.c), ink = () => document.querySelectorAll("#wpInk polyline").length;
       const count = () => { const n = document.querySelector(".wrcount .n"); return n ? n.textContent : ""; };
       out.cnt = [count()];
+      out.bold = [...document.querySelectorAll(".wrcount text")].some(t => +getComputedStyle(t).fontWeight > 400);
       out.peek = {model: !!document.querySelector("#wpModel .wrmodel"), cover: !!document.querySelector(".wrcover"), word: !!document.querySelector(".wrprompt .wrstimw")};
       __write([t7[0]]); out.peek.n = G.cur.wr.strokes.length;
       await __wait(1050); out.cnt.push(count());
@@ -268,6 +269,7 @@ module.exports = async function writeOnline(browser, base){
       if (x.r6.length !== 1 || r6.goal !== 'W6' || r6.wMode !== 'free' || r6.ok !== true || r6.start === '') errs.push(`抄寫的紀錄不對：${JSON.stringify(x.r6)}`);
       if (!/範字看幾秒2 秒/.test(x.sum7) || !/打開比較，蓋起來再寫/.test(x.sum7) || /訂正/.test(x.sum7) || x.chk7 || x.mode7 !== 'free') errs.push(`遮擋書寫（CCC）的第 4 步：有看幾秒、寫錯了是打開比較、蓋起來再寫（沒有訂正），沒有一筆一筆檢查：${x.sum7.slice(0, 160)}／${x.chk7}／${x.mode7}`);
       if (!x.peek.model || x.peek.cover || x.peek.n !== 0 || !x.covered || !x.again) errs.push(`遮擋書寫（CCC）：範字看得到時不能寫，時間到遮住，按「再看一次」再出現：${JSON.stringify([x.peek, x.covered, x.again])}`);
+      if (x.bold) errs.push('倒數的字不能用粗體（字型沒有粗體，iPad 會疊印成重影）');
       if (x.cnt.join() !== '2,1,,2,') errs.push(`遮擋書寫（CCC）看範字時格子上要倒數（看 2 秒是 2、1，遮住後消失，再看一次又從 2 開始）：${x.cnt.join()}`);
       if (!/比一比/.test(x.cmp.v) || x.cmp.btn !== '再寫一次' || !x.cmp.open || !x.cmp.marked) errs.push(`遮擋書寫（CCC）寫錯：打開比較（範字打開、標出錯的筆），按鈕「再寫一次」：${JSON.stringify(x.cmp)}`);
       if (!x.again2.cover || x.again2.n || !/再寫一次/.test(x.again2.st) || x.cmp2.v !== '寫對了！' || x.cmp2.btn !== '下一題') errs.push(`遮擋書寫（CCC）按「再寫一次」要蓋起來、格子清空，寫對就下一題：${JSON.stringify([x.again2, x.cmp2])}`);
