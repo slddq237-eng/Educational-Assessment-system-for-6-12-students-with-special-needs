@@ -296,6 +296,21 @@ module.exports = async function writeOnline(browser, base){
       if (!w4.fit) errs.push(`看遮擋寫國字的題目跑出左邊的題目欄（${vp.width}×${vp.height}）：${JSON.stringify(w4)}`);
     }
     await page.setViewportSize({width: 1280, height: 800});
+    /* 8c. 寫字時頁面固定（2026-12-24 維護者用平板抄寫，頁面跟著筆上下滑）：平板直拿、橫拿，寫字的畫面都放得進螢幕、觸控不能捲動；看標準字時可以捲動 */
+    for (const vp of [{width: 800, height: 1150}, {width: 1180, height: 740}]) for (const goal of ["W1", "W4", "W5", "W6", "W7"]) {
+      await page.setViewportSize(vp);
+      const m = await page.evaluate(async goal => {
+        __setup(goal === "W5" ? "trace" : "free", {goal, qCount: 1}); await __start(); await __wait(50);
+        const d = document.documentElement, ta = () => getComputedStyle(document.querySelector("#play")).touchAction, out = {over: d.scrollHeight - innerHeight, lock: ta(), pad: document.querySelector("#wpPad").getBoundingClientRect().width, px: document.querySelector(".wrpadbox").style.width};
+        const te = new Event("touchstart", {bubbles: true, cancelable: true}); document.querySelector("#wpPad").dispatchEvent(te); out.touch = te.defaultPrevented;
+        if (goal === "W7") await __wait(2200);
+        __write(Strokes.track(G.cur.it.c)); if (goal !== "W5") document.querySelector("#wpDone").click(); await __wait(50);
+        out.after = ta(); await __next(); await __wait(200);
+        return out;
+      }, goal);
+      if (m.over > 1 || m.lock !== 'none' || m.after === 'none' || m.pad < 300 || !/px$/.test(m.px) || !m.touch) errs.push(`${goal}（${vp.width}×${vp.height}）寫字時頁面要放得進螢幕、不能捲動，格子大小要寫死成 px（不然 iPad 每寫一筆版面會跳一下）：${JSON.stringify(m)}`);
+    }
+    await page.setViewportSize({width: 1280, height: 800});
     /* 6. 平板：QR code 帶書寫設定 → 平板寫 → 分包送出 → 老師電腦拆包 */
     const tab = await page.evaluate(() => {
       __setup("free", {answer: "qr", kids: new Set(["T1"]), qCount: 12, goal: "W2"});

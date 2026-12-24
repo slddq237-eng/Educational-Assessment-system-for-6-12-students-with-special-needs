@@ -64,7 +64,7 @@ window.WrPlay = (() => {
     Object.assign(cur.used, {look: 0});
     cur.peek = G.goal === "W7";   /* 遮擋書寫：範字還沒遮住（這時候不能寫） */
     G.cur = {it, b, opts: [], wrong: 0, firstPick: null, firstSec: null, shown: [], hintPos: 0, teacher: 0, reads: new Set(), t0: now, tShown: now, done: false, wr: cur};
-    drawBar(it);
+    drawBar(it); lock(false);
     if(teach()) return stim(it);
     begin();
   }
@@ -78,7 +78,29 @@ window.WrPlay = (() => {
     status();
     if(G.goal === "W2") speak(promptOf(it));   /* 聽音寫字一出題就唸 */
     if(G.goal === "W7") look();
+    fit();
   }
+  /* 寫字的格子和頁面高度（2026-12-24 維護者用 iPad 發現兩個問題，影片一格一格看）：
+     1. 每寫一筆整個版面往旁邊跳一下再跳回來：格子大小原本是樣式的 height:min(100%,…)＋aspect-ratio，旁邊的字（第幾筆）一變，
+        Safari 重新排版時會有一瞬間算不到格子的寬度。所以格子的寬、高一律由這裡算好寫成固定的 px。
+     2. 頁面跟著筆或手掌上下滑：畫面比螢幕高（平板直拿的抄寫、遮擋書寫、看遮擋；舊 Safari 的 100vh）就能捲動。
+        所以寫字時頁面高度照實際看得到的高度，格子縮小到放得下，再用 lock 關掉觸控捲動；看標準字、看語詞的畫面不關。
+        格子縮到最小還放不下（很小的手機）就不關，不然按不到下面的按鈕 */
+  function lock(on){ $("#play").classList.toggle("wrlock", on); if(!on){ const p = document.querySelector("#play .play"); p.style.height = p.style.minHeight = ""; } }
+  function fit(){
+    const box = $p(".wrpadbox"), side = $p(".wrside"), q = $p(".wrq"); if(!box || !side) return;
+    lock(false); window.scrollTo(0, 0);
+    const vh = document.documentElement.clientHeight, vw = window.innerWidth, p = document.querySelector("#play .play");
+    p.style.height = vh + "px"; p.style.minHeight = "0";
+    const put = w => { box.style.width = box.style.height = Math.max(0, Math.floor(w)) + "px"; };
+    put(0);   /* 先縮成 0，量到的才是題目以外真正剩下的高度 */
+    let w = layoutIs("stack") ? Math.min(vw * .94, 640) : Math.min(q.clientHeight, vw * .52, 640);
+    w = Math.max(220, w); put(w);
+    const over = () => Math.max(box.getBoundingClientRect().bottom, side.getBoundingClientRect().bottom) + 18 - vh;   /* 18：畫面下方留白（.play 的 padding） */
+    for(let i = 0; i < 8 && over() > 0 && w > 220; i++){ w = Math.max(220, Math.floor(w - over())); put(w); }
+    if(over() <= 18) lock(true); else lock(false);
+  }
+  addEventListener("resize", () => { if(cur && !cur.res && !live && $p("#wpPad")) fit(); });
   /* 教學模式的刺激配對提示（10-2）：唸語詞（「考試的試」），出現語詞（這個字標顏色）和延伸造詞，學生按「開始寫」 */
   const wordHtml = (it, cls = "") => `<p class="wrstimw ${cls}" lang="zh-Hant">${it.w ? [...it.w].map(ch => ch === it.c ? `<b>${esc(ch)}</b>` : esc(ch)).join("") : `<b>${esc(it.c)}</b>`}</p>`;
   function stim(it){
@@ -105,7 +127,7 @@ window.WrPlay = (() => {
   function look(){
     const c = cur, box = $p("#wpModel"); if(!box) return;
     c.peek = true; clearTimeout(c.peekT);
-    box.innerHTML = modelHtml();
+    box.innerHTML = modelHtml() + `<button class="ghost" style="visibility:hidden" disabled>再看一次</button>`;   /* 先留按鈕的位置，遮住時格子不會跳動 */
     status(`看清楚這個字，${G.wr.look} 秒後會遮住。`);
     c.peekT = setTimeout(() => {
       if(cur !== c || !G || !G.cur || G.cur.wr !== c) return;
@@ -198,6 +220,8 @@ window.WrPlay = (() => {
     pad.addEventListener("pointerup", end);
     pad.addEventListener("pointercancel", end);
     pad.addEventListener("contextmenu", e => e.preventDefault());
+    /* 平板：不要把寫字當成「點一下、點兩下」——瀏覽器會反白、選到旁邊的文字，看起來像螢幕閃一下（2026-12-24；寫字用的 pointer 事件照常） */
+    for(const t of ["touchstart", "touchmove", "touchend"]) pad.addEventListener(t, e => { if(e.cancelable) e.preventDefault(); }, {passive: false});
   }
   function bindTools(){
     const on = (id, f) => { const b = $p("#" + id); if(b) b.onclick = f; };
@@ -256,7 +280,7 @@ window.WrPlay = (() => {
   function reset(){
     const it = cur.it;
     $("#pBody").innerHTML = `<div class="wrq">${promptHtml(it)}<div class="wrmain">${padHtml()}${toolsHtml()}</div></div>`;
-    bindPad(); bindTools(); paint(); if(G.goal === "W7") cover(); status();
+    bindPad(); bindTools(); paint(); if(G.goal === "W7") cover(); status(); fit();
   }
   /* 遮擋書寫的訂正（11-1）：範字打開，格子留著剛剛寫的；學生按「擦掉某一筆」再點那一筆擦掉，照著範字重寫（不判斷）；
      按「訂正好了」就蓋起來再寫一次（reset） */
@@ -267,7 +291,7 @@ window.WrPlay = (() => {
       <button class="go" id="wpFixed">訂正好了</button><button class="ghost" id="wpErase" aria-pressed="false">擦掉某一筆</button>
       </div><p class="wrstatus" id="wpStatus" aria-live="polite"></p></div></div></div>`;
     $p("#wpModel").innerHTML = modelHtml();
-    bindPad(); bindTools(); drawInk();
+    bindPad(); bindTools(); drawInk(); fit();
     $p("#wpErase").onclick = () => setErase(!cur.erase);
     $p("#wpFixed").onclick = () => {
       if(live) return;
@@ -310,7 +334,7 @@ window.WrPlay = (() => {
   }
   const stdFig = (s, cls) => `<figure>${s.length ? `<svg class="std" viewBox="0 0 512 512">${s.map((d, j) => `<path d="${d}" class="${cls(j)}"/>`).join("")}</svg>` : `<span class="wrstdch">${esc(cur.c)}</span>`}<figcaption>標準字${s.length ? ` <button class="linkbtn" id="wpAnim">看筆順</button>` : ""}</figcaption></figure>`;
   function result(html, label, next){
-    cancelAnimationFrame(anim); clearTimeout(cur.peekT);
+    cancelAnimationFrame(anim); clearTimeout(cur.peekT); lock(false);
     const main = $p(".wrmain");
     main.innerHTML = `<div class="wrres">${html}<button class="go" id="wpGo">${label}</button></div>`;
     if(teach()){   /* 教學模式：寫完再唸一次語詞（10-2），語詞出現在喇叭上面；再寫一次、訂正時又拿掉（promptHtml 沒有語詞） */
