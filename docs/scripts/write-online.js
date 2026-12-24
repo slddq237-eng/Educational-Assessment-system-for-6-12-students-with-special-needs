@@ -2,7 +2,8 @@
    識字評量「線上書寫」測試（docs/scripts/write-online.js，2026-12-21 寫字第 3 版練習版第 1 步加；smoke.js 會呼叫）
    做什麼：打開首頁「線上書寫評量」卡片的網址（?area=wonline，2026-12-22 和紙本的寫字評量分開），照教育部書寫軌跡用程式「寫字」，確認：
      1. 設定：一打開就是線上書寫、標題「線上書寫評量」、沒有紙本／線上切換；線上書寫是 4 步、不能選分區輪流（7-1）、摘要和「開始」按鈕正常
-     2. 自己寫：照標準寫判斷寫對（5 顆愛心）；少寫一筆判斷沒寫對、出現「再寫一次」，再寫對算最後答對；描寫範字、提示下一筆記進「用到的提示」
+     2. 自己寫：照標準寫判斷寫對（5 顆愛心）；少寫一筆判斷沒寫對、出現「再寫一次」，再寫對算最後答對；描寫範字、提示下一筆記進「用到的提示」；
+        描寫範字預設不勾、沒勾時格子裡沒有字，勾了每一題（含再寫一次）一開始就有淡淡的字、學生沒有按鈕（2026-12-24）
      3. 描寫練習：第一筆故意寫成最後一筆，跳 ✘、答錯次數 1、第一次就答對＝否、寬鬆度自動嚴一級；筆順練習照順序寫完＝第一次就答對
      4. 紀錄：寫字欄位（程式判斷、錯誤類型、四個百分率、筆跡每筆 12 點、書寫練習方式）、Excel「評量目標」有「寫字・」、老師專區排除寫字紀錄
      5. 作答紀錄的「看筆跡、改判」：按「寫對」記進寫對（老師判斷），Excel 跟著變
@@ -60,25 +61,28 @@ module.exports = async function writeOnline(browser, base){
     await page.evaluate(HELP);
     /* 1. 設定 */
     const s1 = await page.evaluate(() => {
-      const out = {wo0: state.wOnline, title: document.title, sw: document.querySelectorAll('[data-wo]').length};
+      const out = {wo0: state.wOnline, trace0: state.wr.hints.has("trace"), title: document.title, sw: document.querySelectorAll('[data-wo]').length};
       __setup("free"); Object.assign(out, {steps: wsteps().length, list: answerList().map(a => a.id)});
       state.kids = new Set(["T1", "T2"]); state.answer = "splitturn"; out.split = step3Miss(); state.answer = "turn"; state.kids = new Set(["T1"]);
       render(); showStep(4); out.go = document.querySelector("#go").disabled; out.sum = document.querySelector("#sum").textContent;
       return out;
     });
     if (!s1.wo0 || s1.title !== '線上書寫評量' || s1.sw) errs.push(`「線上書寫評量」網址一打開應該就是線上書寫、標題對、沒有紙本切換：線上=${s1.wo0}、標題=${s1.title}、切換鈕 ${s1.sw} 個`);
+    if (s1.trace0) errs.push('默寫的「描寫範字」應該預設不勾');
     if (s1.steps !== 4) errs.push(`線上書寫的設定應該是 4 步，現在 ${s1.steps} 步`);
     if (s1.list.includes('splitturn') || !s1.split) errs.push('線上書寫不能選「分區輪流」（7-1），卻可以選');
     if (s1.go || !/寫字・看注音寫國字/.test(s1.sum) || !/線上書寫/.test(s1.sum)) errs.push(`線上書寫第 4 步的摘要或「開始」按鈕不對：${s1.sum.slice(0, 80)}`);
-    /* 2. 自己寫：第 1 題照標準寫；第 2 題少寫一筆 → 再寫一次 → 寫對；第 3 題用了描寫範字、提示下一筆再寫 */
+    /* 2. 自己寫：第 1 題照標準寫；第 2 題少寫一筆 → 再寫一次 → 寫對；三題都勾了描寫範字，第 3 題按提示下一筆再寫 */
     const s2 = await page.evaluate(async () => {
       await __start();
       const out = [];
+      const gh = () => document.querySelectorAll("#wpGhost > *").length, ghost = [], btn = !!document.querySelector("#wpTrace");
       for (let q = 0; q < 3; q++) {
         const t = Strokes.track(G.cur.it.c);
+        ghost.push(gh());
         if (q === 1) { __write(t.slice(1)); document.querySelector("#wpDone").click(); await __wait(50);
-          out.push({v: document.querySelector(".wrverdict").textContent, btn: document.querySelector("#wpGo").textContent}); await __next(); }
-        if (q === 2) { document.querySelector("#wpTrace").click(); document.querySelector("#wpNext").click(); }
+          out.push({v: document.querySelector(".wrverdict").textContent, btn: document.querySelector("#wpGo").textContent}); await __next(); ghost.push(gh()); }
+        if (q === 2) document.querySelector("#wpNext").click();
         __write(t); document.querySelector("#wpDone").click(); await __wait(50);
         out.push({v: document.querySelector(".wrverdict").textContent, hearts: document.querySelectorAll(".wrhearts .on").length});
         if (q === 0) {   /* 看筆順是大按鈕，和「下一題」並排，按了標準字一筆一筆出現（2026-12-24） */
@@ -91,19 +95,20 @@ module.exports = async function writeOnline(browser, base){
       await __wait(400);
       await loadTeacher();   /* 老師專區的 okRec 在 teacher.js（按了才下載） */
       const recs = records.filter(r => r.session === G.session);
-      return {out, over: !!G.over, recs: recs.map(r => ({...r})), xl: recs.map(r => Object.fromEntries(COLS.map(([h, f]) => [h, String(f(r))]))), ok: recs.map(r => okRec(r))};
+      return {out, ghost, btn, over: !!G.over, recs: recs.map(r => ({...r})), xl: recs.map(r => Object.fromEntries(COLS.map(([h, f]) => [h, String(f(r))]))), ok: recs.map(r => okRec(r))};
     });
     const [a, b1, b2, c] = s2.out, [r1, r2, r3] = s2.recs;
     if (!a.anim) errs.push('寫完看標準字時，「看筆順」應該是和「下一題」並排的大按鈕，按了一筆一筆出現');
     if (a.v !== '寫對了！' || a.hearts !== 5) errs.push(`自己寫：照標準寫應該「寫對了！」5 顆愛心，結果「${a.v}」${a.hearts} 顆`);
     if (!/再寫一次/.test(b1.v) || b1.btn !== '再寫一次' || b2.v !== '寫對了！') errs.push(`自己寫：少寫一筆應該出現「再寫一次」，再寫對算寫對：${JSON.stringify([b1, b2])}`);
+    if (s2.btn || s2.ghost.length !== 4 || s2.ghost.some(n => !n)) errs.push(`勾了描寫範字，每一題（含再寫一次）一開始格子裡就要有淡淡的字、學生沒有按鈕：${JSON.stringify([s2.ghost, s2.btn])}`);
     if (c.v !== '寫對了！') errs.push('自己寫：用了提示再照標準寫，應該寫對');
     if (!s2.over || s2.recs.length !== 3) errs.push(`自己寫 3 題，應該做完、存 3 筆紀錄，現在 ${s2.recs.length} 筆`);
     else {
       if (r1.layout !== 'pad' || r1.wOk !== true || r1.firstCorrect !== true || r1.wTotal !== 100 || r1.wMode !== 'free' || r1.rule !== 'retry') errs.push(`第 1 題的紀錄不對：${JSON.stringify({layout: r1.layout, wOk: r1.wOk, firstCorrect: r1.firstCorrect, wTotal: r1.wTotal, wMode: r1.wMode, rule: r1.rule})}`);
       if (!r1.wInk || r1.wInk.split(';').some(s => s.split(' ').length !== 24)) errs.push('筆跡每一筆要有 12 個點（x y 共 24 個數字）');
       if (r2.wOk !== false || r2.firstCorrect !== false || r2.passed !== true || r2.wrongCount !== 1 || !/少寫一筆/.test(r2.wErr)) errs.push(`第 2 題（少寫一筆、再寫對）的紀錄不對：${JSON.stringify({wOk: r2.wOk, firstCorrect: r2.firstCorrect, passed: r2.passed, wrongCount: r2.wrongCount, wErr: r2.wErr})}`);
-      if (!/描寫範字/.test(r3.hints) || !/提示下一筆/.test(r3.hints)) errs.push(`第 3 題用了描寫範字、提示下一筆，「用到的提示」卻是「${r3.hints}」`);
+      if (!/描寫範字/.test(r3.hints) || !/提示下一筆/.test(r3.hints)) errs.push(`第 3 題有描寫範字、提示下一筆，「用到的提示」卻是「${r3.hints}」`);
       const x = s2.xl[1];
       if (!/^寫字・/.test(x['評量目標']) || x['寫對（程式判斷）'] !== '否' || x['檢查方式'] !== '寫完再檢查' || x['版面'] !== '書寫格子' || x['答錯規則'] !== '再寫一次') errs.push(`Excel 的寫字欄位不對：${JSON.stringify({目標: x['評量目標'], 程式: x['寫對（程式判斷）'], 方式: x['書寫練習方式'], 版面: x['版面'], 規則: x['答錯規則']})}`);
       if (s2.ok.some(v => v === true)) errs.push('老師專區應該先排除寫字紀錄（okRec），卻算進去了');
@@ -141,6 +146,16 @@ module.exports = async function writeOnline(browser, base){
     if (!/^全部3(67%|66%)/.test(s9.all.replace(/\s|（僅供參考）/g, ''))) errs.push(`一致率：3 題裡第 2 題程式沒寫對、老師寫對，應該是 3 題 67%，現在「${s9.all}」`);
     if (!/最接近/.test(s9.text)) errs.push('用存下的筆跡重算寬、中、嚴的一致率沒有出現');
     if (!s9.noWrong) errs.push('3 題老師都判寫對，「常寫錯的字」應該是「還沒有寫錯的字」');
+    /* 2b. 沒勾描寫範字：格子裡沒有淡淡的字，紀錄的提示設定也沒有 */
+    const s2b = await page.evaluate(async () => {
+      document.querySelector("#recSheet [data-close]") && document.querySelector("#recSheet [data-close]").click();
+      __setup("free", {qCount: 1}); state.wr.hints.delete("trace"); await __start();
+      const n = document.querySelectorAll("#wpGhost > *").length;
+      __write(Strokes.track(G.cur.it.c)); document.querySelector("#wpDone").click(); await __wait(50); await __next(); await __wait(300);
+      const r = records.find(r => r.session === G.session) || {};
+      return {n, hints: r.hints, set: r.hintSet};
+    });
+    if (s2b.n || s2b.hints === undefined || /描寫範字/.test(s2b.hints) || /trace/.test(s2b.set)) errs.push(`沒勾描寫範字，格子裡和紀錄都不應該有：${JSON.stringify(s2b)}`);
     /* 3. 描寫練習（第 1 題第一筆寫成最後一筆）、筆順練習（照順序寫完） */
     for (const mode of ['trace', 'order']) {
       const s3 = await page.evaluate(async mode => {

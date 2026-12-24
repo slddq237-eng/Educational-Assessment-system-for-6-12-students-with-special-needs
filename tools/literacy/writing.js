@@ -269,7 +269,7 @@ function renderWrOnline(){
     <p class="sub">提示</p>
     <div class="group">${g === "W7" ? "" : chip("data-wchk", 1, chk, WR_HINTS.check)}${hs.map(h => chip("data-wh", h, w.hints.has(h), WR_HINTS[h])).join("")}${chk ? chip("data-wpre", 1, !!w.pre, WR_HINTS.pre) : ""}</div>
     <p class="note">${g === "W7" ? "" : `一筆一筆檢查：寫一筆就檢查，寫錯跳紅色 ✘、那一筆不算，正確的那一筆亮起來重寫；同一筆錯 3 次以後一直亮著讓學生照著寫${g === "W5" ? "（描寫預設勾）" : ""}。沒勾是寫完按「寫好了」再判斷。`}
-      ${hs.includes("trace") ? "描寫範字、" : ""}提示下一筆是學生自己按的按鈕；${hs.includes("ruler") ? "字形尺是格子依字的結構分區上淡色（同考卷）；" : ""}${chk ? "亮下一筆是每一筆寫之前淡淡亮出來。" : ""}用了哪些記在作答紀錄的「用到的提示」。</p>
+      ${hs.includes("trace") ? "描寫範字：勾了每一題的格子裡一開始就有淡淡的字（學生會看到答案，要考會不會寫就不要勾）；" : ""}提示下一筆是學生自己按的按鈕；${hs.includes("ruler") ? "字形尺是格子依字的結構分區上淡色（同考卷）；" : ""}${chk ? "亮下一筆是每一筆寫之前淡淡亮出來。" : ""}用了哪些記在作答紀錄的「用到的提示」。</p>
     ${chk ? "" : `<p class="sub">寫錯了</p><div class="group">${(g === "W7" ? [1, 2, 3] : [0, 1, 2, 3]).map(n => chip("data-wre", n, wrRetry() === n, g === "W7" ? `看答案，蓋起來再寫一次（最多 ${n} 次）` : n ? `看答案，再寫一次（最多 ${n} 次）` : "看答案就下一題")).join("")}</div>`}
     <p class="sub">寬鬆度</p>
     <div class="group">${Object.entries(WR_TOL_NAME).map(([t, n]) => chip("data-wt", t, w.tol === t, n)).join("")}</div>

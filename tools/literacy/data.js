@@ -148,7 +148,7 @@ const isWrPaper = () => isWriting() && !state.wOnline;
 const isWrOnline = (goal = state.goal) => isWriting(goal) && !!state.wOnline;
 const WRITE_SEC = 30;   /* 寫字每題預估的秒數（設定畫面估算時間用；實際由老師按「下一題」） */
 const WRITE_ONLINE_SEC = 45;   /* 線上書寫每題預估的秒數（寫、按「寫好了」、看答案） */
-/* 線上書寫的提示（7-3）：描寫範字、提示下一筆是學生按的按鈕；字形尺是格子的底色（老師開了就一直有）；
+/* 線上書寫的提示（7-3）：提示下一筆是學生按的按鈕；描寫範字（只有默寫，2026-12-24 起學生沒有按鈕，預設不勾）、字形尺是老師開了就一直顯示在格子裡；
    亮下一筆是描寫、筆順練習每一筆寫之前淡淡亮出來（老師開了就一直有，同試寫頁） */
 const WR_HINTS = {trace: "描寫範字", next: "提示下一筆", ruler: "字形尺", pre: "亮下一筆", check: "一筆一筆檢查", look: "再看一次"};
 /* 檢查方式（2026-12-23 維護者決定，writing-modes.md 10-4；原本 8-1 的「書寫練習方式」）：老師在第 4 步提示勾「一筆一筆檢查」才一筆一筆檢查（試寫頁的 write-practice.js），
@@ -490,7 +490,7 @@ const state = {
   kids:new Set(),
   /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
      一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、遮擋書寫看幾秒 look */
-  wOnline:false, wr:{retry:1, hints:new Set(["trace", "next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
+  wOnline:false, wr:{retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
 };
 let dBook = "h2";
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。
