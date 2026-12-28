@@ -177,7 +177,9 @@ const WRITING_PAGE = async goal => {
       const rs = [...v.querySelectorAll(".excol .exrow:not(.exlabels)")];
       if(rs.length !== EX.items.length || rs.some((r, i) => +r.querySelector(".exn").textContent !== i + 1)) bad.push("兩欄題目：題目少了，或題號沒有先排左欄再排右欄");
       if(v.querySelector(".exfix, .exfold, .exhowfix, .exteach")) bad.push("兩欄題目：不應該有摺線、訂正區、老師格");
-      if([...v.querySelectorAll(".excols")].some(p => !p.children[1].querySelector(".exrow")) && EX.items.length > 1) bad.push("兩欄題目：右欄是空的");
+      /* 右欄只有在這一頁只剩 1 題時才可以是空的（1 題沒辦法分兩欄） */
+      const colN = c => c.querySelectorAll(".exrow:not(.exlabels)").length;
+      if([...v.querySelectorAll(".excols")].some(p => !colN(p.children[1]) && colN(p.children[0]) > 1)) bad.push("兩欄題目：左欄有好幾題，右欄卻是空的");
       if(rs.some(r => [...r.querySelectorAll(".excell, .ptile, .wmask, .zyonly")].some(e => e.getBoundingClientRect().right > r.closest(".excol").getBoundingClientRect().right + 1))) bad.push("兩欄題目：內容超出自己那一欄");
       if(rs.some(r => [...r.querySelectorAll(".excell")].some(c => c.getBoundingClientRect().width < parseFloat(cellOf(r)) * 10 * kOf(r.closest(".exsheet")) * .97))) bad.push("兩欄題目：格子被縮小了");
       if([...v.querySelectorAll(".exsheet")].some(sh => sh.getBoundingClientRect().height > (sh.classList.contains("land") ? 210 : 297) * kOf(sh) + 1)) bad.push("兩欄題目：一頁超出 A4");
