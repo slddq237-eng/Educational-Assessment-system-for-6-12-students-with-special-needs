@@ -165,6 +165,31 @@ const WRITING_PAGE = async goal => {
     if([...document.querySelectorAll("#exPages .exkey")].some(sh => sh.getBoundingClientRect().height > 297 * kOf(sh) + 1)) bad.push("答案頁超過一張 A4（題目多時要分頁）");
     if(records.length !== n0) bad.push("考卷不留紀錄，卻多了作答紀錄");
     document.querySelector("#exBack").click();
+    /* 兩欄題目（沒有訂正區，2026-12-28）：每題都在、題號先左欄再右欄、沒有訂正區和老師格、格子不縮小也不超出自己那一欄、一頁不超出 A4 */
+    const chip = document.querySelector('#wrExam [data-exl="two"]');
+    if(!chip) return {bad: [...bad, "第 3 步沒有「兩欄題目」版型可以選"], total};
+    examOpt.teach = true; chip.click();
+    if(document.querySelector("#exTimes, #exTeach")) bad.push("兩欄題目：不應該出現「訂正寫幾遍」「老師寫正確答案」的設定");
+    document.querySelector("#exGo").click(); await wait(1500);
+    const vers = [...document.querySelectorAll("#exPages .exver")];
+    if(vers.length !== examOpt.vers.length) bad.push("兩欄題目：版本數不對");
+    for(const v of vers){
+      const rs = [...v.querySelectorAll(".excol .exrow:not(.exlabels)")];
+      if(rs.length !== EX.items.length || rs.some((r, i) => +r.querySelector(".exn").textContent !== i + 1)) bad.push("兩欄題目：題目少了，或題號沒有先排左欄再排右欄");
+      if(v.querySelector(".exfix, .exfold, .exhowfix, .exteach")) bad.push("兩欄題目：不應該有摺線、訂正區、老師格");
+      if([...v.querySelectorAll(".excols")].some(p => !p.children[1].querySelector(".exrow")) && EX.items.length > 1) bad.push("兩欄題目：右欄是空的");
+      if(rs.some(r => [...r.querySelectorAll(".excell, .ptile, .wmask, .zyonly")].some(e => e.getBoundingClientRect().right > r.closest(".excol").getBoundingClientRect().right + 1))) bad.push("兩欄題目：內容超出自己那一欄");
+      if(rs.some(r => [...r.querySelectorAll(".excell")].some(c => c.getBoundingClientRect().width < parseFloat(cellOf(r)) * 10 * kOf(r.closest(".exsheet")) * .97))) bad.push("兩欄題目：格子被縮小了");
+      if([...v.querySelectorAll(".exsheet")].some(sh => sh.getBoundingClientRect().height > (sh.classList.contains("land") ? 210 : 297) * kOf(sh) + 1)) bad.push("兩欄題目：一頁超出 A4");
+    }
+    if(records.length !== n0) bad.push("兩欄題目的考卷不留紀錄，卻多了作答紀錄");
+    /* 版型跟著這份題目存起來；以前存的題目沒有版型，打開要照「有訂正區」 */
+    const saved = wrSets()[0];
+    if(!saved.exam || saved.exam.layout !== "two") bad.push("試卷版型沒有跟著這份題目存起來");
+    document.querySelector("#exBack").click();
+    store(KEYS.writingSets, wrSets().map(s => { const e = {...s.exam}; delete e.layout; return {...s, exam: e}; }));
+    wrOpen(saved.id);
+    if(examOpt.layout !== "fix") bad.push("以前存的題目（沒有版型）打開後應該是「有訂正區」");
   }
   return {bad, total};
 };
