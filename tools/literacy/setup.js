@@ -141,6 +141,7 @@ function renderWizard(){
   $("#wTabs").querySelectorAll("button:not(:disabled)").forEach(b => b.onclick = () => showStep(+b.dataset.w));
   $("#wPrev").hidden = wstep === 1;
   $("#wNext").hidden = wstep === wsteps().length;
+  $("#layout").dataset.nav = $("#wNext").hidden ? "" : "fix";   /* 有「下一步」時固定在畫面下面（setup.css） */
   $("#wNext").disabled = !can(wstep + 1);
   $("#wNote").textContent = isWrPaper() && wstep === 3 ? "確認後，按「開始出題」或「產生考卷」。" : wstep === 4 ? "確認摘要後，按「開始」。" : miss[wstep - 1];
 }
@@ -185,7 +186,7 @@ function renderGoals(){
   };
   const offN = GOALS.filter(g => g.off && g.group === AREA).length;   /* 只看這張卡片（識字或寫字，data.js 的 AREA）的目標 */
   /* 回家學習單（homesheet.js）：識字評量最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗 */
-  const hwBox = AREA === "識字" ? `<div class="goals" style="margin-top:12px"><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">選好評量目標、版本課別、出題方式，一鍵輸出 A4 的 QR code 學習單，印給學生回家掃描練習</span><span class="pill">練習・紀錄標成回家</span></button></div>` : "";
+  const hwBox = AREA === "識字" ? `<div><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">印一張 A4 學習單，學生回家用平板或手機掃描練習</span><span class="pill">練習・紀錄標成回家</span></button></div>` : "";
   $("#h1").textContent = WR_ONLINE_PAGE ? "今天要用哪一種模式？" : "今天要評量哪一個目標？";
   $("#goals").innerHTML = `<div class="goalcols one">${WR_ONLINE_PAGE ? wrGoalsHtml(btn) : col(AREA)}</div>${hwBox}
     ${offN ? `<button class="linkbtn" id="goalOff" aria-expanded="${showOffGoals}">${showOffGoals ? "收起準備中的功能" : `顯示準備中的功能（${offN} 個）`}</button>` : ""}`;
@@ -303,7 +304,7 @@ function renderPlay(){
     const why = playWhy, cur = playNow();
     /* 三張卡片：小圖示＋名稱＋一句話；不能用的卡片寫原因 */
     rows.push(row("玩法", `<div class="playcards">${PLAYS.map(x => `<button class="opt playcard ${cur === x.id ? "on" : ""}" data-play="${x.id}" aria-pressed="${cur === x.id}" ${why(x.id) ? "disabled" : ""}>
-        <span class="playicon">${x.icon}</span><span><b>${x.name}</b><small>${why(x.id) || (wo && x.id === "game" ? WR_GAME_DESC : x.desc) + ((x.id === "game" || x.id === "bingo") && coopPossible() ? (x.id === "game" ? "（多位學生輪流作答、大家合作）" : "（多位學生輪流作答、共用一張卡）") : "")}</small></span></button>`).join("")}</div>`));
+        <span class="playicon">${x.icon}</span><span><b>${x.name}</b><small>${why(x.id) || (wo && x.id === "game" ? WR_GAME_DESC : x.desc) + ((x.id === "game" || x.id === "bingo") && coopPossible() ? (x.id === "game" ? "（大家合作）" : "（大家共用一張卡）") : "")}</small></span></button>`).join("")}</div>`));
     if(!wo) rows.push(row("注音", `<div class="group">${chipRow([["0", "選項不加"], ["1", "選項加注音"]], settings.practiceBpmf ? "1" : "0", "bpmf")}</div>
       <p class="note">語詞、句子提示一律有注音。</p>`));
     if(!wo) rows.push(row("報讀", state.goal === "R4" ? `<span class="note" style="margin:0">部件重組沒有報讀（會念出答案的讀音）。</span>`
@@ -332,11 +333,11 @@ function renderThemePick(){
   if(fight && !gameCard(state.themePick)){ if(state.themePick) flowNote("這次玩遊戲，原本選的主題沒有遊戲，請重新選一個遊戲。"); state.themePick = ""; }
   $("#h8").textContent = fight ? "選一個喜歡的遊戲！" : "選一個喜歡的主題！";
   const ids = fight ? GAME_CARDS.map(c => c.theme) : Themes.ids;
-  const NAME = id => fight ? `${Themes.THEMES[id].name}・${gameCard(id).act}` : Themes.THEMES[id].name;
+  const NAME = id => fight ? `${esc(Themes.THEMES[id].name)}<br>${esc(gameCard(id).act)}` : esc(Themes.THEMES[id].name);   /* 主題一行、動作一行 */
   const LINE = id => fight ? Themes.THEMES[id].line : `可以得到${Themes.THEMES[id].name}的貼紙`;
   $("#pickWho").innerHTML = list.map(k => `<span class="pk">${Rewards.avatarHtml(k.code)}${esc(kidShow(k))}</span>`).join("");
   $("#themes").innerHTML = ids.map(id => { const t = Themes.THEMES[id];
-    return `<button class="theme ${state.themePick === id ? "on" : ""}" data-skin="${id}" data-t="${id}" aria-pressed="${state.themePick === id}">${Themes.icon(id, t.stickers[0][0])}${esc(NAME(id))}<small>${esc(LINE(id))}</small></button>`; }).join("")
+    return `<button class="theme ${state.themePick === id ? "on" : ""}" data-skin="${id}" data-t="${id}" aria-pressed="${state.themePick === id}">${Themes.icon(id, t.stickers[0][0])}${NAME(id)}<small>${esc(LINE(id))}</small></button>`; }).join("")
     + (fight ? "" : `<button class="theme none ${state.themePick === "none" ? "on" : ""}" data-t="none" aria-pressed="${state.themePick === "none"}"><span style="font-size:72px;line-height:110px">☆</span>不用主題<small>一樣可以得到貼紙</small></button>`);
   $("#themes").querySelectorAll("button").forEach(b => b.onclick = () => { state.themePick = b.dataset.t; render(); });
 }
