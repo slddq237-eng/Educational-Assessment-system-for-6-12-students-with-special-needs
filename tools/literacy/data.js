@@ -493,6 +493,7 @@ const state = {
   wOnline:false, wr:{retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
 };
 let dBook = "h2";
+/* 名稱（2026-12-28 維護者改）：?area=wonline 現在叫「寫字評量」（原本「線上書寫評量」），?area=write 叫「寫字評量卷」；下面和其他檔案的註解有些還是舊名稱。 */
 /* 首頁兩張卡片（2026-11-10 維護者決定，見 docs/decisions/2026-11-07-writing-plan.md）：「識字評量」tools/literacy/、「寫字評量」tools/literacy/?area=write。
    同一個網頁，學生名單、課本、教學日期、作答紀錄、備份共用；只差第 1 步看到哪一組評量目標、網頁標題。兩邊不能互相切換，要換就回首頁（維護者決定）。平板作答一律是識字 */
 /* 2026-12-22 維護者決定再分出第三張卡片「線上書寫評量」tools/literacy/?area=wonline（docs/decisions/2026-12-22-writing-online-entry.md）：

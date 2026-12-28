@@ -17,7 +17,7 @@ html:has(#setup:not([hidden])){scroll-padding-bottom:110px}   /* 用鍵盤移動
 #setup .brand{gap:10px}
 #setup .stamp{width:72px;height:83px;border:none;border-radius:0;transform:none}
 #setup .stamp svg{width:72px;height:83px;display:block;overflow:visible}   /* 旁邊的筆、手指會超出一點 */
-/* 字寶三種造型（2026-12-28 維護者要求要分得出來），顏色和首頁卡片一樣：read 識字評量（綠、葉子）、online 線上書寫（藍、平板和手指，像學生用手指寫）、paper 評量卷（黃、紙張和鉛筆） */
+/* 字寶三種造型（2026-12-28 維護者要求要分得出來），顏色和首頁卡片一樣：read 識字評量（綠、葉子）、online 寫字評量（線上書寫；藍、平板和手指，像學生用手指寫）、paper 評量卷（黃、紙張和鉛筆） */
 #setup .stamp{--zc:#5dbb9c;--zd:#2c7a69}
 #setup .stamp[data-buddy="online"]{--zc:#8fbdf0;--zd:#3f78bd}
 #setup .stamp[data-buddy="paper"]{--zc:#ffd25e;--zd:#f08a24}
