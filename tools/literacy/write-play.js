@@ -12,7 +12,7 @@
        寫完看標準字時再唸一次語詞、語詞出現在左邊。
    兩種檢查方式（G.wr.mode：第 4 步提示「一筆一筆檢查」有沒有勾，data.js 的 wrMode）：
      寫完再檢查（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
-       寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：描寫範字、提示下一筆（7-3）。
+       寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：提示下一筆（7-3）；默寫沒有描寫範字（2026-12-24 拿掉，要描就用描寫模式）。
        沒有教育部書寫軌跡的字：程式不能判斷，寫完顯示「請老師看」，紀錄的程式判斷空白（records.md）。
      一筆一筆檢查（描寫是 trace，其他模式是 order）：寫一筆就檢查，規則同試寫頁的 write-practice.js（writing-v3.md 第 6 節）：
        寫錯跳紅色 ✘、那一筆不算、正確的那一筆亮起來；同一筆錯 3 次以後一直亮著；全部寫完看愛心（一次就寫對的筆數）。
@@ -55,7 +55,7 @@ window.WrPlay = (() => {
     if(G.goal === "W4" && it.mi === undefined) it.mi = wrPickMi(it.c);
     if(G.goal === "W3" && !it.tiles) it.tiles = shuffle(partTiles(it.c, G.useStrokes)).map(tileHtml).join("");
     const now = performance.now();
-    cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {trace: false, next: 0},
+    cur = {c: it.c, it, mode: w.mode, strokes: [], tools: new Set(), shownAt: now, firstAt: null, tries: [], used: {next: 0},
       res: null, k: 0, acc: [], errs: [], alarms: [], busy: false, lastBad: null};
     if(cur.mode !== "free" && !tracks().length) cur.mode = "free";   /* 沒有書寫軌跡：這一題改成寫完再檢查 */
     cur.tol = cur.mode === "trace" || G.goal === "W5" ? TOL_UP[w.tol] : w.tol;   /* 描寫自動嚴一級 */
@@ -171,7 +171,6 @@ window.WrPlay = (() => {
       ${free ? `<button class="go" id="wpDone">寫好了</button>` : ""}
       <button class="ghost" id="wpUndo">擦掉一筆</button>
       ${free ? `<button class="ghost" id="wpClear">全部擦掉</button>` : ""}
-      ${free && h.includes("trace") && !teach() && std().length ? `<button class="ghost" id="wpTrace" aria-pressed="false">描寫範字</button>` : ""}
       ${h.includes("next") && (free ? std().length : tracks().length) ? `<button class="ghost" id="wpNext">提示下一筆</button>` : ""}
     </div><p class="wrstatus" id="wpStatus" aria-live="polite"></p></div>`;
   }
@@ -234,12 +233,6 @@ window.WrPlay = (() => {
     on("wpDone", done);
     on("wpUndo", undo);
     on("wpClear", () => { if(cur.res || live) return; cur.strokes = []; $p("#wpInk").innerHTML = $p("#wpHint").innerHTML = ""; });
-    on("wpTrace", () => {   /* 描寫範字：淡淡的標準字（再按一次收起來） */
-      const b = $p("#wpTrace"), show = b.getAttribute("aria-pressed") !== "true";
-      b.setAttribute("aria-pressed", show); b.classList.toggle("on", show);
-      if(show) cur.used.trace = true;
-      $p("#wpGhost").innerHTML = show ? std().map(d => `<path d="${d}"/>`).join("") : "";
-    });
     on("wpNext", hintNext);
   }
   function undo(){
@@ -448,7 +441,7 @@ window.WrPlay = (() => {
   }
   function rec(gc){
     const x = gc.wr, free = x.mode === "free", t = x.tries[0], r = t && t.res;
-    const used = [free ? "" : "check", x.used.trace ? "trace" : "", x.used.next ? "next" : "", x.used.look ? "look" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
+    const used = [free ? "" : "check", x.used.next ? "next" : "", x.used.look ? "look" : "", x.ruler ? "ruler" : "", x.pre ? "pre" : ""].filter(Boolean).map(hintName);
     const strokes = free ? (t ? t.strokes : []) : x.acc.slice().sort((a, b) => a.k - b.k).map(a => a.pts);
     const startAt = free ? t && t.firstAt : x.firstAt, doneAt = free ? t && t.doneAt : x.res && x.res.doneAt;
     return {
