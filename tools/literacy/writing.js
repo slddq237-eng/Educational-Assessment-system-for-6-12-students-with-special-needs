@@ -264,15 +264,15 @@ function renderWrOnline(){
   const chip = (attr, v, on, t) => `<button class="chip ${on ? "on" : ""}" ${attr}="${v}" aria-pressed="${on}">${t}</button>`;
   box.innerHTML = `
     ${g === "W7" ? `<p class="sub">範字看幾秒</p><div class="group">${WR_LOOKS.map(n => chip("data-wlook", n, w.look === n, `${n} 秒`)).join("")}</div>
-      <p class="note">遮擋書寫（CCC）：看範字（格子上倒數，還不能寫）→ 數完遮住 → 憑記憶寫 → 按「寫好了」打開比較，標出沒寫對、少寫、多寫的筆；寫錯了蓋起來再寫一次。忘記了可以按「再看一次」，看了幾次記在作答紀錄的「看範字次數」。遮擋書寫是寫完再檢查，沒有一筆一筆檢查。</p>` : ""}
+      <p class="note">做法：看範字（倒數）→ 遮起來 → 靠記憶寫 → 按「寫好了」和範字比一比。忘記了可以按「再看一次」。</p>` : ""}
     <p class="sub">提示</p>
     <div class="group">${g === "W7" ? "" : chip("data-wchk", 1, chk, WR_HINTS.check)}${hs.map(h => chip("data-wh", h, w.hints.has(h), WR_HINTS[h])).join("")}${chk ? chip("data-wpre", 1, !!w.pre, WR_HINTS.pre) : ""}</div>
-    <p class="note">${g === "W7" ? "" : `一筆一筆檢查：寫一筆就檢查，寫錯跳紅色 ✘、那一筆不算，正確的那一筆亮起來重寫；同一筆錯 3 次以後一直亮著讓學生照著寫${g === "W5" ? "（描寫預設勾）" : ""}。沒勾是寫完按「寫好了」再判斷。`}
-      提示下一筆是學生自己按的按鈕；${hs.includes("ruler") ? "字形尺是格子依字的結構分區上淡色（同考卷）；" : ""}${chk ? "亮下一筆是每一筆寫之前淡淡亮出來。" : ""}用了哪些記在作答紀錄的「用到的提示」。</p>
+    <p class="note">${g === "W7" ? "" : `<b>一筆一筆檢查</b>：每寫一筆就告訴學生對不對，寫錯那一筆要重寫，適合剛開始學的學生。沒選的話，整個字寫完按「寫好了」才判斷。<br>`}
+      <b>提示下一筆</b>：學生按了，告訴他下一筆寫哪裡。${hs.includes("ruler") ? "<br><b>字形尺</b>：格子裡用淡淡的顏色分區，看得出每個部件要寫多大、放哪裡。" : ""}${chk ? "<br><b>亮下一筆</b>：不用按，每一筆寫之前都會先亮給學生看。" : ""}</p>
     ${chk ? "" : `<p class="sub">寫錯了</p><div class="group">${(g === "W7" ? [1, 2, 3] : [0, 1, 2, 3]).map(n => chip("data-wre", n, wrRetry() === n, g === "W7" ? `看答案，蓋起來再寫一次（最多 ${n} 次）` : n ? `看答案，再寫一次（最多 ${n} 次）` : "看答案就下一題")).join("")}</div>`}
-    <p class="sub">寬鬆度</p>
+    <p class="sub">寬鬆度：程式判斷要多嚴格（寬＝差不多就算對，嚴＝要寫得很準）</p>
     <div class="group">${Object.entries(WR_TOL_NAME).map(([t, n]) => chip("data-wt", t, w.tol === t, n)).join("")}</div>
-    <p class="note">預設「中」。${g === "W5" ? `描寫自動嚴一級（現在用「${WR_TOL_NAME[{loose: "mid", mid: "strict", strict: "strict"}[w.tol]]}」）。` : ""}老師覺得判斷太嚴或太鬆，可以先到「線上書寫試寫頁」試寫比較。</p>`;
+    <p class="note">不確定就用「中」。${g === "W5" ? `描寫是照著字寫，比較容易，所以會自動嚴一級（現在用「${WR_TOL_NAME[{loose: "mid", mid: "strict", strict: "strict"}[w.tol]]}」）。` : ""}想先比較看看，可以到「⚙ 細部設定 → 畫面與聲音」打開「線上書寫試寫頁」。</p>`;
   box.querySelectorAll("[data-wchk]").forEach(b => b.onclick = () => { w.chk[wrChkKey()] = !chk; render(); });
   box.querySelectorAll("[data-wlook]").forEach(b => b.onclick = () => { w.look = +b.dataset.wlook; render(); });
   box.querySelectorAll("[data-wh]").forEach(b => b.onclick = () => { w.hints.has(b.dataset.wh) ? w.hints.delete(b.dataset.wh) : w.hints.add(b.dataset.wh); render(); });
@@ -283,9 +283,9 @@ function renderWrOnline(){
 /* 線上書寫的摘要（setup.js 的 renderSummary 呼叫） */
 function renderWrSummary(){
   const g = GOALS.find(x => x.id === state.goal), a = ANSWERS.find(x => x.id === state.answer), q = quizPlan(), n = selKids().length, w = state.wr;
-  $("#kindBadge").innerHTML = `<span class="badge prac">練習・另外統計</span>`;
+  $("#kindBadge").innerHTML = `<span class="badge prac">練習</span>`;
   const rows = [
-    ["評量目標", `寫字・${esc(g.name)}${isTeach() ? "（教學模式：先聽語詞、看延伸造詞再寫）" : "（默寫）"}`],
+    ["題目種類", `寫字・${esc(g.name)}${isTeach() ? "（教學模式：先聽語詞、看造詞再寫）" : "（默寫）"}`],
     ["書寫方式", "線上書寫"],
     ...(state.goal === "W7" ? [["範字看幾秒", `${w.look} 秒`]] : []),
     ["檢查方式", WR_CHECK_NAME[wrMode()]],
@@ -296,7 +296,7 @@ function renderWrSummary(){
     ...(useRewards() ? [["主題", themeText(), "請學生點一個主題"]] : []),
     ["課次", state.lessons.length ? esc(lessonsText()) : null],
     ["題目", state.lessons.length && q.count ? `${q.count} 題・${methodName(q.method)}・${minutes(q.sec)}` : null],
-    ["作答模式", a.name],
+    ["作答方式", a.name],
     ...(qrOn() ? [["回傳表單", settings.tabletForm ? "你自己的 Google 表單" : null, "按「產生 QR code」後會一步步教你設定"]] : []),
     ["學生", n && n >= a.min && n <= a.max ? `${selKids().map(c => esc(kidLabel(kidBy(c)))).join("、")}（${n} 位）` : null, n ? `「${a.name}」需要 ${a.min}～${a.max} 位，目前 ${n} 位` : "還沒選"]
   ];

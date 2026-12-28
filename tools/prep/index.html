@@ -10,7 +10,7 @@
 <!-- Google 字型背景載入（2026-11-10 發布前測試）：學校網路不回應時，原本整頁要等 30 秒以上才出現；沒載到就先用電腦內建字型 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
 <!-- 標準楷書：全字庫正楷體（見 docs/scripts/make_kai.py）；不用霞鶩文楷，因為它的字形和教育部標準楷書不同 -->
-<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-24f">
+<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-28c">
 <style>
 /* 版面：沿用識字評量的生字簿方格紙。
    上面選範圍與分析方式，下面是三個重點數字和結果表（部件排行／生字一覽／字頻）。 */
@@ -97,13 +97,13 @@ tr.auto td{background:var(--amber-bg)}
       <div class="stamp">備</div>
       <div><small>集中識字</small><h1>備課分析</h1></div>
     </div>
-    <a class="ghost" href="../../">← 回首頁</a>
+    <a class="ghost" href="../../">← 回平台首頁</a>
   </header>
 
   <div class="steps">
     <section class="panel">
       <h2><span class="num">1</span>分析範圍</h2>
-      <p class="hint">選一本或多本課本（例如同一個年級），再勾要分析的課次。段考範圍可以存起來，下次直接點。</p>
+      <p class="hint">選課本，再選課次。課本可以選好幾本；段考範圍可以取名字存起來，下次直接點。</p>
       <div class="sub">課本</div>
       <div class="row" id="books"></div>
       <div id="lessons"></div>
@@ -119,7 +119,7 @@ tr.auto td{background:var(--amber-bg)}
 
     <section class="panel">
       <h2><span class="num">2</span>分析方式</h2>
-      <p class="hint">「第一層」是按結構拆成 2～3 塊（清＝氵＋青）；「第二層」是可教學角度拆到部首（清＝氵＋龶＋月）；「拆到最細」會把部件一路往下拆、連中間層也算，找出更多共同部件。</p>
+      <p class="hint">「部件」是組成一個字的小零件，例如「清」是「氵」＋「青」。這裡選要把字拆得多細；不確定就用「第一層」。</p>
       <div class="row" id="depth"></div>
       <div class="row" style="margin-top:12px">
         <label class="check"><input type="checkbox" id="hideStroke" checked>隱藏單一筆畫（一、丨、丿、丶…）</label>
@@ -144,13 +144,13 @@ tr.auto td{background:var(--amber-bg)}
 </div>
 
 <!-- ?v=日期 是版本號：改了任何 .js 檔，就把這頁所有的 ?v= 一起改成當天日期（同一天改第二次加 b、c），老師的瀏覽器才會下載新檔案 -->
-<script src="../../shared/lessons.js?v=2026-12-24f"></script>
-<script src="../../shared/parts.js?v=2026-12-24f"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-24f"></script>
-<script src="../../shared/parts-api.js?v=2026-12-24f"></script>
-<script src="../../shared/freq.js?v=2026-12-24f"></script>
+<script src="../../shared/lessons.js?v=2026-12-28c"></script>
+<script src="../../shared/parts.js?v=2026-12-28c"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-28c"></script>
+<script src="../../shared/parts-api.js?v=2026-12-28c"></script>
+<script src="../../shared/freq.js?v=2026-12-28c"></script>
 <!-- 共用小工具（課本排序與名稱、語詞、部件查詢、按匯出時才載入 Excel 元件），識字評量與備課分析共用 -->
-<script src="../../shared/common.js?v=2026-12-24f"></script>
-<script src="prep.js?v=2026-12-24f"></script>
+<script src="../../shared/common.js?v=2026-12-28c"></script>
+<script src="prep.js?v=2026-12-28c"></script>
 </body>
 </html>

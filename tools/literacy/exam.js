@@ -6,7 +6,7 @@
    - 每一題由左到右：題目 → 答案格 → 一條直的虛線（摺線，可以摺起來蓋住答案） → 訂正格 4 格（2026-11-10 維護者從 3 格改成 4 格）。
    - 考試方法下面有一段訂正方法：1. 看一看 2. 摺起來 3. 訂正（看過正確的字以後摺起來蓋住，自己寫出來，主動書寫才記得住）。
    - 格子三種大小：小 1.5、中 1.8（預設）、大 2.2 公分；格線預設十字格。
-   - 「字型尺提示」可勾選：照這個字的結構（shared/parts-api.js 的 Parts.struct：左右、上下、包圍…）畫虛線分區，
+   - 「字形尺提示」可勾選：照這個字的結構（shared/parts-api.js 的 Parts.struct：左右、上下、包圍…）畫虛線分區，
      左右、上下、左中右、上中下的分線照字的比例（shared/ruler.js，2026-11-10 維護者要求；表裡沒有的字從正中間分），
      每一塊一種淡色底（第一塊淡藍、第二塊淡黃、第三塊淡綠，2026-10-21 E9 定的樣式）；訂正格的提示跟著答案格。
      沒有分區的字（獨體字、交疊）照樣用十字格。黑白印表機印不出底色，虛線還在。
@@ -27,7 +27,7 @@ const EXAM_METHOD = {
   W3: "把部件組合起來，在格子裡寫出國字。",
   W4: "看被遮住一部分的字，在格子裡寫出完整的國字。"
 };
-const examOpt = {size: "m", ruler: false, vers: [{size: "m", ruler: false}], w2: "char", key: null, times: "", teach: false};   /* vers：要印的版本（格子大小＋有沒有字型尺），可以好幾個；size、ruler 是排版時「這一個版本」用的 */   /* 這次打開網頁時記得（不存起來）；key：null＝照預設（聽音寫字預設要印答案頁） */
+const examOpt = {size: "m", ruler: false, vers: [{size: "m", ruler: false}], w2: "char", key: null, times: "", teach: false};   /* vers：要印的版本（格子大小＋有沒有字形尺），可以好幾個；size、ruler 是排版時「這一個版本」用的 */   /* 這次打開網頁時記得（不存起來）；key：null＝照預設（聽音寫字預設要印答案頁） */
 const examKey = (g = state.goal) => examOpt.key ?? g === "W2";
 /* 老師寫正確答案的格子只給「一題一個字」的功能：聽音寫字考國字、看部件寫字（2026-11-11 維護者決定）；考語詞、看注音寫國字沒有，老師寫在空白處 */
 const examTeachOk = (g = state.goal) => g === "W3" || g === "W4" || (g === "W2" && examOpt.w2 === "char");
@@ -40,15 +40,15 @@ function renderExamOpts(){
   const g = state.goal, ready = state.lessons.length && quizPlan().count > 0 && !step2Miss();
   box.innerHTML = `
     <p class="sub">或者印成考卷</p>
-    <p class="note" style="margin:0 0 4px">格子大小和字型尺可以勾好幾種，一次印出好幾個版本（題目和順序都一樣），給不同程度的學生（2026-11-10 維護者要求）。</p>
-    <table class="exvers"><tr><th>格子</th><th>十字格</th><th>字型尺提示</th></tr>
-      ${EXAM_SIZES.map(([id, name, cm]) => `<tr><td>${name}（${cm} 公分）</td>${[false, true].map(r => `<td><input type="checkbox" data-exv="${id}|${r ? 1 : 0}" aria-label="${name}格${r ? "字型尺提示" : "十字格"}" ${examOpt.vers.some(v => v.size === id && v.ruler === r) ? "checked" : ""}></td>`).join("")}</tr>`).join("")}
+    <p class="note" style="margin:0 0 4px">可以勾好幾種，一次印出好幾個版本給不同程度的學生（題目和順序都一樣）。</p>
+    <table class="exvers"><tr><th>格子</th><th>一般（十字格）</th><th>有提示（字形尺）</th></tr>
+      ${EXAM_SIZES.map(([id, name, cm]) => `<tr><td>${name}（${cm} 公分）</td>${[false, true].map(r => `<td><input type="checkbox" data-exv="${id}|${r ? 1 : 0}" aria-label="${name}格${r ? "字形尺提示" : "十字格"}" ${examOpt.vers.some(v => v.size === id && v.ruler === r) ? "checked" : ""}></td>`).join("")}</tr>`).join("")}
     </table>
-    <p class="note" style="margin:2px 0 8px">字型尺提示：照字的結構畫虛線分區、加淡色底。</p>
+    <p class="note" style="margin:2px 0 8px">字形尺：格子裡用虛線和淡淡的顏色分區，學生看得出字的每一部分要寫多大、放哪裡。</p>
     ${g === "W2" ? `<div class="group" role="group" aria-label="學生寫什麼"><span>考</span>${[["char", "國字（1 格）"], ["word", "語詞（格子照語詞的字數）"]].map(([id, t]) => `<button class="chip ${examOpt.w2 === id ? "on" : ""}" data-exw="${id}" aria-pressed="${examOpt.w2 === id}">${t}</button>`).join("")}</div>
       <p class="note" style="margin:0 0 6px">聽音寫字的考卷只印題號，由老師唸題（考語詞時唸語詞，考國字時唸「蜜蜂的蜂」）。同一個語詞只考一次。</p>` : ""}
-    <label class="wrchk">訂正寫 <input type="number" id="exTimes" min="1" max="20" inputmode="numeric" value="${esc(examOpt.times)}" placeholder="空白" style="width:5em"> 遍（不填就印「寫 ___ 遍」，老師在紙上自己寫）</label>
-    ${examTeachOk(g) ? `<label class="wrchk"><input type="checkbox" id="exTeach" ${examOpt.teach ? "checked" : ""}> 每題後面加 1 格「正確答案（老師寫）」（老師改完幫學生寫正確答案、訂正時示範）。不勾就留空白，老師可以直接寫在空白處；摺線和訂正區都靠右。</label>` : `<p class="note" style="margin:0 0 6px">${g === "W2" ? "考語詞" : "看注音寫國字"}沒有「老師寫正確答案」的格子（一題不只一個字，放不下）；摺線和訂正區靠右，中間的空白老師可以直接寫答案。</p>`}
+    <label class="wrchk">訂正寫 <input type="number" id="exTimes" min="1" max="20" inputmode="numeric" value="${esc(examOpt.times)}" placeholder="空白" style="width:5em"> 遍（可以不填，印出來再用筆寫）</label>
+    ${examTeachOk(g) ? `<label class="wrchk"><input type="checkbox" id="exTeach" ${examOpt.teach ? "checked" : ""}> 每題後面多 1 格，讓老師寫正確答案給學生看</label>` : `<p class="note" style="margin:0 0 6px">這種考卷沒有「老師寫正確答案」的格子，老師可以寫在中間空白的地方。</p>`}
     <label class="wrchk"><input type="checkbox" id="exKey" ${examKey(g) ? "checked" : ""}> 另印一張答案頁（給老師${g === "W2" ? "唸題、" : ""}對答案）</label>
     <button class="go" id="exGo" ${ready && examOpt.vers.length ? "" : "disabled"}>產生考卷</button>`;
   box.querySelectorAll("[data-exv]").forEach(c => c.onchange = () => {
@@ -177,7 +177,7 @@ function examAdjRender(){
   box.querySelectorAll("button[data-ch]").forEach(bt => bt.onclick = () => { const it = EX.raw[+bt.dataset.i]; it.vs[bt.dataset.ch] = +bt.dataset.n; examBuild(); examRender(); examAdjRender(); });
 }
 
-/* 一個格子：十字格，或字型尺（結構虛線＋淡色底）。畫法搬到 shared/ruler-cell.js（2026-11-12），這裡只決定這一份考卷要不要用字型尺 */
+/* 一個格子：十字格，或字形尺（結構虛線＋淡色底）。畫法搬到 shared/ruler-cell.js（2026-11-12），這裡只決定這一份考卷要不要用字形尺 */
 function cellHtml(c){ return RulerCell.html(c, {ruler: examOpt.ruler}); }
 
 /* 同一個語詞的字合併成一題（2026-11-10 維護者決定）：
@@ -201,7 +201,7 @@ function examGroup(items, goal){
   return out;
 }
 
-/* W1：題目裡的空格就是答案格（2026-11-10 維護者決定）：格子照選的大小、有十字格或字型尺，右邊是直排注音；其他字照常加注音 */
+/* W1：題目裡的空格就是答案格（2026-11-10 維護者決定）：格子照選的大小、有十字格或字形尺，右邊是直排注音；其他字照常加注音 */
 function examAskW1(it){
   const hole = ch => `<span class="exhole">${cellHtml(ch[0])}<span class="zyonly">${esc(ch)}</span></span>`;
   if(!it.w) return hole(wrTarget(it));
@@ -402,7 +402,7 @@ function examRenderOne(land = false){   /* land：這一版橫排（只有大格
   ["--cell", "--aw", "--qw", "--fixn"].forEach(k => P.style.removeProperty(k));
   return {html, vars, land, over, pageN: EX.pageN, fixN, shrunk: EX.items.some(it => (it.hint || 1) < 1 || (it.hole || 1) < 1 || it.wrapc), pcShrunk: EX.items.some(it => (it.pc || 1) < 1)};
 }
-const examVerName = (v, land) => `${EXAM_SIZES.find(s => s[0] === v.size)[1]}格（${EXAM_SIZES.find(s => s[0] === v.size)[2]} 公分${land ? "，橫排" : ""}）・${v.ruler ? "字型尺提示" : "十字格"}`;
+const examVerName = (v, land) => `${EXAM_SIZES.find(s => s[0] === v.size)[1]}格（${EXAM_SIZES.find(s => s[0] === v.size)[2]} 公分${land ? "，橫排" : ""}）・${v.ruler ? "字形尺提示" : "十字格"}`;
 /* 每一個版本各排一次（格子大小不同，訂正格數、縮小的題目也不同），依序接在一起，最後放一張答案頁 */
 function examRender(){
   const g = EX.goal, P = $("#exPages"), done = [];

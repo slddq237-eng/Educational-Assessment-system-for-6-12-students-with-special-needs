@@ -179,33 +179,33 @@ for(const [bk, b] of Object.entries(BOOKS)) for(const L of Object.values(b.lesso
 const GOALS = [
   /* 選目標的畫面只顯示名稱、一句話描述、遊戲畫面截圖（img，在 img/ 資料夾；還沒開放的目標沒有）。
      代號（2026-10-26 A1）：識字 R、寫字 W，一律「字母＋數字」，只是永久識別、不代表難度順序（排列順序用這個陣列的順序）；group 決定畫面左右欄；off 有字＝還沒開放（預設收起來）。舊代號 3、4-1 的紀錄不轉換 */
-  {id:"R1", group:"識字", name:"聽音選圖",  what:"聽語詞，點出正確的圖片（音 ↔ 義）", off:"準備中"},
-  {id:"R2", group:"識字", name:"看字選圖",  what:"看字或語詞，點出正確的圖片（形 ↔ 義）", off:"準備中"},
-  {id:"R3", group:"識字", name:"聽音選字",  what:"聽「努力的努」，從形近字、同音字、同詞字中選出目標字（形 ↔ 音）", img:"img/goal-R3.jpg"},
-  {id:"R4", group:"識字", name:"部件重組",  what:"看拆開的部件，選出組成的字", img:"img/goal-R4.jpg"},
-  {id:"R5", group:"識字", name:"聽音補部件", what:"聽音，畫面上的字被遮住一塊部件，選出被遮的部件（4 選 1）", img:"img/goal-R5.jpg"},
-  {id:"R6", group:"識字", name:"聽音選部件", what:"聽音，從一堆部件中選出這個字的全部部件，再按「送出」（複選）", img:"img/goal-R6.jpg"},
-  {id:"R8", group:"識字", name:"部件拼圖", what:"聽音，把對的部件拖進字格裡對的位置（點部件再點格子也可以）", img:"img/goal-R8.jpg"},
-  {id:"R7", group:"識字", name:"看句子選字", what:"看句子，選出適合的字；「念句子」放在提示", off:"準備中"},
+  {id:"R1", group:"識字", name:"聽音選圖",  what:"聽語詞，點出正確的圖片", off:"準備中"},
+  {id:"R2", group:"識字", name:"看字選圖",  what:"看字或語詞，點出正確的圖片", off:"準備中"},
+  {id:"R3", group:"識字", name:"聽音選字",  what:"聽題目唸「努力的努」，從長得像、唸起來像的字裡，點出「努」", img:"img/goal-R3.jpg"},
+  {id:"R4", group:"識字", name:"部件重組",  what:"看拆開的部件（例如 氵＋青），點出組成的字（清）", img:"img/goal-R4.jpg"},
+  {id:"R5", group:"識字", name:"聽音補部件", what:"聽題目，看少了一塊的字，從 4 個部件裡點出少的那一塊", img:"img/goal-R5.jpg"},
+  {id:"R6", group:"識字", name:"聽音選部件", what:"聽題目，把組成這個字的部件全部點出來，再按「送出」", img:"img/goal-R6.jpg"},
+  {id:"R8", group:"識字", name:"部件拼圖", what:"聽題目，把部件拖到對的位置，拼成一個字（用點的也可以）", img:"img/goal-R8.jpg"},
+  {id:"R7", group:"識字", name:"看句子選字", what:"看句子，選出適合的字", off:"準備中"},
   /* 寫字組第 1 版（E3，2026-11-10）：大螢幕出題、學生寫在紙上，老師自己改；不留成績、不記紀錄（writing.js；規則見 docs/plans/writing-discussion.md） */
   {id:"W1", group:"寫字", name:"看注音寫國字", what:"看語詞裡的注音，寫出國字", img:"img/goal-W1.jpg"},
   {id:"W2", group:"寫字", name:"聽音寫字",  what:"聽「蜜蜂的蜂」，寫出國字", img:"img/goal-W2.jpg"},
   {id:"W3", group:"寫字", name:"看部件寫字", what:"看拆開的部件，寫出組成的字", img:"img/goal-W3.jpg"},
   {id:"W4", group:"寫字", name:"看遮擋寫國字", what:"看被遮住一部分的字，寫出完整的字", img:"img/goal-W4.jpg"},
   /* 線上書寫評量的教學模式（2026-12-23，writing-modes.md）：teach＝只在線上書寫評量第 1 步的「模式」出現，紙本出卷看不到 */
-  {id:"W5", group:"寫字", teach:true, name:"描寫", what:"先聽語詞、看延伸造詞，再照著格子裡淡淡的字描"},
-  {id:"W6", group:"寫字", teach:true, name:"抄寫", what:"先聽語詞、看延伸造詞，再看著旁邊的範字，在空格子裡寫"},
-  {id:"W7", group:"寫字", teach:true, name:"遮擋書寫（CCC）", what:"先聽語詞、看延伸造詞；看範字 3 秒（老師可以改）就遮住，憑記憶寫出來，寫完和標準字比一比（看、遮、寫、比）"}
+  {id:"W5", group:"寫字", teach:true, name:"描寫", what:"先聽語詞、看造詞，再照著格子裡淡淡的字描"},
+  {id:"W6", group:"寫字", teach:true, name:"抄寫", what:"先聽語詞、看造詞，再看著旁邊的字，在空格子裡寫"},
+  {id:"W7", group:"寫字", teach:true, name:"遮擋書寫（CCC）", what:"先聽語詞、看造詞；看一下字就遮住，靠記憶寫出來，再和標準字比一比。看幾秒，老師可以改"}
 ];
 /* 紀錄裡的 goal 值換成畫面和 Excel 上的目標名稱（2026-10-25 起不寫「目標 3」）；沒有這個目標就照寫原值 */
 const goalName = id => { const g = GOALS.find(x => x.id === id); return g ? g.name : `目標 ${id}`; };
 const KINDS = [
-  {id:"formal",   name:"正式評量", desc:"條件固定（在「評量設定」調整），結果納入學習分析"},
-  {id:"practice", name:"練習",     desc:"選項、提示、玩法都能自由調整，結果另外統計"}
+  {id:"formal",   name:"正式評量", desc:"每次條件都一樣、沒有提示，看學生真正會多少"},
+  {id:"practice", name:"練習",     desc:"可以給提示、玩遊戲，選項和題數都能調整"}
 ];
 const MODES = [
-  {id:"acc", name:"正確率模式", desc:"題目答完為止，看正確率與反應時間"},
-  {id:"flu", name:"流暢性模式", desc:"時間到為止，看每分鐘正確幾個"}
+  {id:"acc", name:"正確率模式", desc:"不限時，把題目做完，看答對多少、答得多快"},
+  {id:"flu", name:"流暢性模式", desc:"限時，時間到就停，看每分鐘答對幾個字"}
 ];
 /* 畫面與聲音：作答畫面字的大小、設定畫面的大小（數字是放大倍數） */
 const FONT_SIZES = [["0.8","小"],["1","標準"],["1.2","大"],["1.4","特大"]];
@@ -291,22 +291,22 @@ const LEVELS = [
 /* 已刪除的提示（2026-11-02 維護者決定刪除「聲音」再慢慢唸一次、「字形」淡淡的字形）：設定畫面不再出現、作答時不再給；
    舊的作答紀錄、老師存的設定裡還有這兩個代號，顯示名稱時用這裡的（設定裡的會被 HINT_ORDER 自動濾掉） */
 const RETIRED_HINTS = {sound:"聲音（已刪除）", shape:"字形（已刪除）", trace:"描寫範字（已刪除）"};
-const TEACHER = "口語提示、示範、肢體提示、完全提示";
+const TEACHER = "口語提示（用說的提醒）、示範（做一次給學生看）、肢體提示（牽著手做）、完全提示（直接告訴答案）";
 const HINT_ORDER = LEVELS.flatMap(l => l.items.map(i => i[0]));
 const hintName = id => (LEVELS.flatMap(l => l.items).find(i => i[0] === id) || [id, WR_HINTS[id] || RETIRED_HINTS[id] || id])[1];
-const REACT = {remove:"選錯的選項打叉", next:"出現下一個提示", free:"沒有提示，也不顯示答案，讓學生自己點", reveal:"顯示答案並唸一次，進入下一題"};   /* 選錯的選項每次都會停用，remove 只是舊紀錄的說法 */
+const REACT = {remove:"選錯的選項打叉", next:"出現下一個提示", free:"不幫忙，讓學生自己再試", reveal:"告訴學生答案、唸一次，再做下一題"};   /* 選錯的選項每次都會停用，remove 只是舊紀錄的說法 */
 const ANSWERS = [
-  {id:"turn",    name:"大螢幕・輪流",   desc:"1～4 人輪流在同一個螢幕作答，每題換人", min:1, max:4},
+  {id:"turn",    name:"大螢幕・輪流",   desc:"大家看同一個螢幕。1 位學生自己做；2～4 位就輪流，每題換人", min:1, max:4},
   /* 接力＝一人一輪（E19，2026-11-06 維護者決定；名稱同日從「一人一輪」改成「接力」）：一位學生做完自己全部的題目才換下一位；先只開放練習、正確率，遊戲和賓果先停用（playWhy）；
      作答模式記在紀錄的 answer 欄（oneround），不加新欄位 */
-  {id:"oneround", name:"大螢幕・接力", desc:"一人一輪：2～4 人在同一個螢幕，一位學生把題目全部做完，再換下一位；每人做的字一樣、順序各自打亂（目前只能練習）", min:2, max:4},
+  {id:"oneround", name:"大螢幕・接力", desc:"2～4 位學生。一位全部做完，再換下一位；每人的字一樣、順序不同（只能用在練習）", min:2, max:4},
   /* 分區輪流（E14，2026-10-25 維護者決定）：版面同時顯示所有人，輪到的人那一區亮起；一次仍只有一人作答。
      最多 3 位；先只開放練習、正確率模式（setup.js 的 step3Miss 寫原因）；作答模式記在紀錄的 answer 欄，不加新欄位 */
-  {id:"splitturn", name:"大螢幕・分區輪流", desc:"2～3 人輪流，每人一區同時顯示在畫面上，輪到的人那一區亮起（目前只能練習）", min:2, max:3},
-  {id:"split",   name:"大螢幕・同時",   desc:"螢幕分成 2～4 區，各自作答（需支援多點觸控）", min:2, max:4, off:"準備中"},
-  {id:"present", name:"大螢幕・紙筆作答", desc:"螢幕只出題，學生寫在紙上，老師改完再登錄", min:1, max:99, off:"準備中"},
+  {id:"splitturn", name:"大螢幕・分區輪流", desc:"2～3 位學生。每人在螢幕上有自己的一區，輪到誰，那一區就亮起來（只能用在練習）", min:2, max:3},
+  {id:"split",   name:"大螢幕・同時",   desc:"2～4 位學生在同一個螢幕上，各做各的", min:2, max:4, off:"準備中"},
+  {id:"present", name:"大螢幕・紙筆作答", desc:"螢幕出題，學生寫在紙上，老師改完再輸入結果", min:1, max:99, off:"準備中"},
   /* 平板作答（tablet.js）：一個 QR code 可以給幾位學生，每位在自己的平板點自己的代號；練習和正式評量都能用（2026-10-25 起，A3-18） */
-  {id:"qr",      name:"平板掃 QR code", desc:"學生用自己的平板掃描作答，做完傳回老師的 Google 表單", min:1, max:12}
+  {id:"qr",      name:"平板掃 QR code", desc:"學生各自用平板掃描作答，做完紀錄會傳給老師（第一次使用要先設定 Google 表單）", min:1, max:12}
 ];
 /* 「不設定日期」：2026-10-25 A8 起不再依年級自動判斷時期（原本寫「依學生年級自動判斷」，2026-11-06 改名） */
 const TAUGHT = [["","不設定日期"],["dates","輸入教學日期"],["notYet","還沒教"]];
