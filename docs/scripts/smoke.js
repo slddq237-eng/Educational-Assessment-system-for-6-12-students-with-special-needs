@@ -101,9 +101,9 @@ async function visit(browser, base, url, after){
   report('老師專區 分析對答案（9 位假學生的標準答案）', await require('./analysis-check.js')(browser, base));
   report('識字評量 線上書寫（自己寫、再寫一次、描寫、筆順、紀錄、改判、闖關打怪獸、四種模式、平板分包）', await require('./write-online.js')(browser, base));
 
-  /* 首頁卡片（2026-11-10 識字、寫字兩張；2026-12-22 再分出線上書寫評量）：識字評量只看得到識字的目標，寫字評量、線上書寫評量只看得到寫字的目標，
-     標題跟著換；寫字評量固定紙本、線上書寫評量固定線上書寫（state.wOnline） */
-  for (const [url, want, title, wo] of [['tools/literacy/index.html', 'R', '識字評量', false], ['tools/literacy/index.html?area=write', 'W', '寫字評量卷', false], ['tools/literacy/index.html?area=wonline', 'W', '線上書寫評量', true]])
+  /* 首頁卡片（2026-11-10 識字、寫字兩張；2026-12-22 再分出線上書寫評量，2026-12-28 改名寫字評量；紙本那張叫寫字評量卷）：識字評量只看得到識字的目標，寫字評量、寫字評量卷只看得到寫字的目標，
+     標題跟著換；寫字評量卷固定紙本、寫字評量固定線上書寫（state.wOnline） */
+  for (const [url, want, title, wo] of [['tools/literacy/index.html', 'R', '識字評量', false], ['tools/literacy/index.html?area=write', 'W', '寫字評量卷', false], ['tools/literacy/index.html?area=wonline', 'W', '寫字評量', true]])
     report(`${url} 只顯示${title}的目標`, await visit(browser, base, url, async (page, errs) => {
       const r = await page.evaluate(() => ({ ids: [...document.querySelectorAll('#goals button.goal')].map(b => b.dataset.g), t: document.title, goal: state.goal, wo: !!state.wOnline }));
       if (r.wo !== wo) errs.push(wo ? '應該一打開就是線上書寫，卻不是' : '應該是紙本出卷，卻變成線上書寫');

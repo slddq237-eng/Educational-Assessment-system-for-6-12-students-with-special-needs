@@ -55,12 +55,12 @@ if(!TABLET) addEventListener("load", () => {
   if(window.requestIdleCallback) requestIdleCallback(pre, {timeout: 5000}); else setTimeout(pre, 2000);
 });
 /* 首頁「寫字評量卷」卡片進來（?area=write，data.js 的 AREA；2026-12-24 維護者改名，原本叫「寫字評量（紙本出卷）」）：網頁標題、左上角改成寫字評量卷；
-   「線上書寫評量」卡片進來（?area=wonline，WR_ONLINE_PAGE，2026-12-22 維護者決定分開，名稱維護者取）：改成線上書寫評量 */
-if(AREA === "寫字"){ const name = WR_ONLINE_PAGE ? "線上書寫評量" : "寫字評量卷";
-  document.title = name; $("#setup .brand h1").textContent = name; $("#setup .brand .stamp").textContent = WR_ONLINE_PAGE ? "線" : "寫";
+   「寫字評量」卡片進來（?area=wonline，WR_ONLINE_PAGE，2026-12-22 維護者決定分開，名稱維護者取）：改成寫字評量（2026-12-28 維護者改名，原本叫「線上書寫評量」） */
+if(AREA === "寫字"){ const name = WR_ONLINE_PAGE ? "寫字評量" : "寫字評量卷";
+  document.title = name; $("#setup .brand h1").textContent = name; $("#setup .stamp text").textContent = "寫"; $("#setup .stamp").dataset.buddy = WR_ONLINE_PAGE ? "online" : "paper";   /* 字寶的造型和顏色見 setup.css */
   $("#mockBar span").textContent = WR_ONLINE_PAGE
     ? "目前只能練習，還不能用在正式評量。程式判斷可能會看錯，老師可以到「作答紀錄」改。要讓學生寫在紙上，請用平台首頁的「寫字評量卷」。學生名單和識字評量共用，不用重新輸入。"
-    : "學生寫在紙上，由老師批改，系統不留成績。要讓學生在平板或電腦上寫，請用平台首頁的「線上書寫評量」。"; }
+    : "學生寫在紙上，由老師批改，系統不留成績。要讓學生在平板或電腦上寫，請用平台首頁的「寫字評量」。"; }
 /* 收藏與頭像讀完後再畫一次，學生按鈕上才有頭像 */
 Rewards.ready.then(TABLET ? tabletKids : render);
 
