@@ -130,7 +130,7 @@ function wtRe(rs){
 function renderWriteTab(){
   const box = $("#tSimple"), side = $("#tSide"), all = wtAll(), have = new Set(all.map(r => r.kid)), withData = kids.filter(k => have.has(k.code));
   box.hidden = false;
-  if(!withData.length){ side.innerHTML = ""; box.innerHTML = `<section class="card tpanel"><p class="hint" style="margin:0">還沒有線上書寫的作答紀錄。學生在「線上書寫評量」寫過字後，這裡就會出現。</p></section>`; return; }
+  if(!withData.length){ side.innerHTML = ""; box.innerHTML = `<section class="card tpanel"><p class="hint" style="margin:0">還沒有寫字的作答紀錄。學生在「寫字評量」寫過字後，這裡就會出現。</p></section>`; return; }
   if(!have.has(T.wkid)) T.wkid = withData[0].code;
   const rs = all.filter(r => r.kid === T.wkid), kid = kidBy(T.wkid);
   if(T.wchar && !rs.some(r => r.char === T.wchar)) T.wchar = "";
