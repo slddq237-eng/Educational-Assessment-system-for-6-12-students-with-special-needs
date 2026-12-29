@@ -3,36 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>生字練習簿（雛形）</title>
+<title>生字練習簿</title>
 <!--
   直式生字練習簿雛形（2026-11-12，docs/plans/roadmap-plans.md「寫字學習單」2026-11-12 討論結論）
   一個字一欄，欄由右到左（和國語習作一樣），每一欄由上到下是學習順序：
     看（正常字）→ 筆順示範（教育部《國字標準字體筆順學習網》的筆順圖，原樣放，不改作）→ 描（淡灰字）2 格 → 褪除 2 格（蓋住部件，學生補寫）→ 獨立練習（空的字形尺）
   格子畫法用 shared/ruler-cell.js（字形尺）；部件分區和字形尺同一份，所以示範、褪除、字形尺三者的分塊一致。
-  這是雛形：只有這一頁，沒有接課本資料、沒有存任何東西；不放進首頁。示範區只留「筆順示範」；部件示範 2026-11-12 維護者決定刪掉。筆順圖放在 shared/stroke/（檔名是國字.png），沒有圖的字顯示「沒有筆順圖」。
+  只有這一頁；字從課本課次選（shared/lessons.js），不存任何東西，首頁有入口。示範區只留「筆順示範」；部件示範 2026-11-12 維護者決定刪掉。筆順圖放在 shared/stroke/（檔名是國字.png），沒有圖的字顯示「沒有筆順圖」。
 -->
-<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-28e">
-<link rel="stylesheet" href="../../shared/ruler-cell.css?v=2026-12-28e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 介面字型（圓體）背景載入：學校網路不回應時先用電腦內建字型；紙本不用這個字型 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-29b">
+<link rel="stylesheet" href="../../shared/ruler-cell.css?v=2026-12-29b">
 <style>
 @font-face{font-family:"BpmfOnly";font-display:swap;src:url(../../shared/fonts/bpmf-only-fix.woff2) format("woff2")}   /* 修正版：原字型的「左邊留白」資料是 0，各系統解讀不同（有的把注音畫在左半邊、有的畫在右半邊），位置會跑掉；修正版把留白改成字形真正的位置 */
 :root{--cell:1.8cm;--zw:8mm;--g:1.2mm;--sg:2.5mm;--k:6;--kai:"TWKai","BiauKai","DFKai-SB","標楷體",serif;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:#e6e6e6;font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#222}
-.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ccc;padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;font-size:15px}
-.bar label{display:flex;gap:6px;align-items:center}
-.bar input[type=text]{font-size:18px;width:9em;padding:4px 8px;font-family:var(--kai)}
-.bar select{font-size:15px;padding:3px}
-.bar button{font-size:15px;padding:6px 14px;cursor:pointer}
-.bar textarea{font-size:18px;font-family:var(--kai);vertical-align:middle}
-.lessons{display:flex;flex-wrap:wrap;gap:4px 10px;max-width:520px}
-.lessons label{font-size:14px}
-.picks{display:flex;flex-wrap:wrap;gap:2px 6px;max-width:620px;align-items:center;font-size:13px}
-.picks label{font-size:20px;font-family:var(--kai);gap:2px;border:1px solid #bbb;border-radius:4px;padding:0 4px;cursor:pointer}
-.picks button{font-size:13px;padding:2px 8px}
-.bar .warn{color:#b3261e;font-weight:700}
-.bar .ok{color:#2e7d32}
-.note{max-width:210mm;margin:10px auto 0;padding:0 16px;font-size:13px;color:#555;line-height:1.6}
-.page{position:relative;width:210mm;height:297mm;margin:10px auto 30px;padding:10mm 10mm 8mm;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* ---------- 畫面（2026-12-29「字寶」風格，和首頁、識字評量的設定畫面一樣，見 docs/decisions/2026-12-29-paper-tools-zibao.md） ----------
+   選到的一律淺綠底＋綠框；紅色只給「列印」；楷書只用在要學的字。紙本（下面的 .page）的樣子不受這一段影響 */
+:root{--ui:"Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;--mint:#e6f3ec;--soft:#f2f8f5;--sel:#d5eee2;--ink:#1f3d36;--muted:#4d6a61;--green:#2c7a69;--red:#d64534}
+body{margin:0;background:var(--mint);font-family:var(--ui);color:var(--ink);line-height:1.5}
+button,select,textarea,input{font:inherit;color:inherit}
+:is(button,select,textarea,a,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1440px;margin:0 auto;padding:18px clamp(14px,2.4vw,28px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:72px;height:83px;overflow:visible}
+.brand small{display:block;color:var(--muted);font-size:16px}
+.brand h1{margin:0;font-size:clamp(28px,3.4vw,36px);line-height:1.2}
+.zk{font-family:var(--kai);font-weight:700}
+.ghost{display:inline-block;border:none;border-radius:999px;background:#fff;color:var(--ink);padding:9px 20px;font-size:16px;text-decoration:none;cursor:pointer}
+.ghost:hover{background:var(--ink);color:#fff}
+.cols{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.set{display:grid;gap:18px;align-content:start}
+.panel{background:#fff;border-radius:26px;padding:20px clamp(16px,2vw,24px)}
+.panel h2,.view h2{margin:0 0 10px;font-size:23px;line-height:1.3}
+.fl0{margin:16px 0 6px;font-size:16px;color:var(--muted);font-weight:400}
+.panel h2+.fl0{margin-top:0}
+.panel select,.panel textarea{width:100%;border:3px solid transparent;border-radius:14px;background:var(--soft);padding:9px 14px;font-size:18px}
+.panel select:hover,.panel textarea:hover{border-color:#b9dccb}
+.panel textarea{font-family:var(--kai);font-size:26px;line-height:1.35;resize:vertical;display:block}
+/* 可以選的東西：.pick 是一顆按鈕（打勾的是 label，選一個的是 button） */
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.picks.grid .pick{padding-inline:10px;gap:6px;font-size:16px}
+.picks.list{display:grid}
+.pick{display:flex;align-items:center;gap:8px;min-height:44px;border:3px solid transparent;border-radius:14px;background:var(--soft);padding:6px 14px;font-size:17px;line-height:1.35;text-align:left;cursor:pointer}
+.pick:hover{border-color:#b9dccb}
+.pick.on,.pick:has(input:checked){background:var(--sel);border-color:var(--green)}
+.pick input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--green)}
+.pick.on::after{content:"✓";content:"✓" / "";margin-left:auto;color:var(--green);font-weight:700}
+/* 要練哪些字：一個字一格，沒選的變淡；看不懂 :has 的舊瀏覽器照舊顯示小方框 */
+.pick.ch{font-family:var(--kai);font-size:28px;line-height:1.2;padding:4px 10px;border-radius:12px}
+@supports selector(:has(*)){.pick.ch input{position:absolute;opacity:0;pointer-events:none}.pick.ch{position:relative}.pick.ch:not(:has(input:checked)){color:#8aa198;text-decoration:line-through;text-decoration-thickness:2px}}
+.all{display:flex;gap:16px;margin-top:8px}
+.link{border:none;background:none;padding:4px 0;color:var(--green);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:16px}
+.panel details summary{cursor:pointer;color:var(--green);font-size:17px}
+.panel details ul{margin:10px 0 0;padding-left:1.2em;font-size:16px;color:var(--muted)}
+.panel details li+li{margin-top:6px}
+/* 紙本預覽：照畫面寬度縮小（fitView），印出來還是原本大小 */
+.view{min-width:0}
+/* 最下面固定的一條：幾個字、幾頁，和「列印」 */
+.foot{position:sticky;bottom:0;z-index:5;background:#fff;margin-top:8px}
+.foot>div{max-width:1440px;margin:0 auto;padding:12px clamp(14px,2.4vw,28px) calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;align-items:center;justify-content:space-between;gap:8px 20px}
+#msg{font-size:17px;color:var(--muted)}
+#msg.warn{color:#b3261e;font-weight:700}
+.go{flex:none;border:none;border-radius:999px;background:var(--red);color:#fff;font-size:22px;padding:12px 44px;box-shadow:0 5px 0 #8f2a1e;cursor:pointer}
+.go:hover{filter:brightness(1.06)}
+/* 寬螢幕：左邊設定、右邊紙本，設定太長時在自己的欄裡捲 */
+@media (min-width:1000px){
+  .cols{grid-template-columns:minmax(360px,430px) minmax(0,1fr);gap:24px;align-items:start}
+  .set{position:sticky;top:0;max-height:calc(100vh - 88px);overflow:auto;padding:4px 6px 20px 4px;margin:-4px -6px 0 -4px}
+}
+@media (max-width:620px){.go{padding:11px 30px;font-size:20px}#msg{font-size:15px}.picks.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{padding-inline:10px;font-size:16px}}
+@media (max-height:500px){.foot>div{padding-block:6px 10px}.go{padding:8px 28px;font-size:19px}}
+/* ---------- 紙本（印出來的樣子） ---------- */
+.page{position:relative;width:210mm;height:297mm;margin:0 auto 22px;font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:normal;color:#222;padding:10mm 10mm 8mm;background:#fff;box-shadow:0 2px 12px rgba(31,61,54,.16);overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .src{position:absolute;left:10mm;right:10mm;bottom:4mm;font-size:6.5pt;color:#777}
 .ttl{height:8mm;font-size:12pt;letter-spacing:.15em;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #999;margin-bottom:3mm}
 .ttl small{font-size:9pt;letter-spacing:.05em;color:#444;margin-left:1em}
@@ -77,42 +125,79 @@ body{margin:0;background:#e6e6e6;font-family:system-ui,"Noto Sans TC","Microsoft
 @page{size:A4 portrait;margin:0}
 @media print{
   body{background:#fff}
-  .bar,.note{display:none}
+  .top,.set,.foot,.view h2{display:none}
+  .wrap,.cols,.view{display:block;max-width:none;margin:0;padding:0}
+  #pages{zoom:1!important}
   .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
   .page:last-child{break-after:auto;page-break-after:auto}
 }
 </style>
 </head>
 <body>
-<div class="bar">
-  <label>課本 <select id="book"></select></label>
-  <span id="lessons" class="lessons"></span>
-  <span id="picks" class="picks"></span>
-  <label>生字（選了課次會自動填入，也可以自己改）<textarea id="chars" rows="2" cols="36">晴案山</textarea></label>
-  <label>版型 <select id="mode"><option value="std" selected>標準：描 2、褪除 2、獨立練習</option><option value="word">精簡：描 2、褪除 1、獨立練習（多一格）</option></select></label>
-  <label>格子大小 <select id="size"><option value="s">小格（1.5 公分）</option><option value="m" selected>中格（1.8 公分）</option><option value="l">大格（2.2 公分）</option></select></label>
-  <label>獨立練習格數 <select id="solo"><option value="auto" selected>自動（放滿一頁）</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
-  <label>注音 <select id="zyfmt"><option value="look" selected>只有「看」旁邊有注音，其他沒有格子</option><option value="lookw">全部有格子：只有「看」有注音，其他都是空格</option><option value="trace">全部有格子：「看」和「描」有注音（描寫注音），其他都是空格</option><option value="none">不印注音</option></select></label>
-  <label><input type="checkbox" id="info" checked> 印筆劃、部首（教育部資料）</label>
-  <label><input type="checkbox" id="res" checked> 筆順示範（教育部筆順圖）</label>
-  <label><input type="checkbox" id="nm" checked> 印班級、座號、姓名欄（學生自己寫）</label>
-  <button id="print">列印</button>
-  <span id="msg"></span>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#d9705f"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#d9705f"/><rect x="8" y="-2" width="120" height="136" rx="12" fill="#d9705f"/><rect width="120" height="140" rx="14" fill="#f7b3a6"/><g><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#d9705f" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#d9705f" opacity=".55"/></g><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="zk" fill="#1f3d36">練</text></g><path d="M-8 32H8M-8 58H8M-8 84H8M-8 110H8" stroke="#1f3d36" stroke-width="6" stroke-linecap="round"/></svg><div><small>學習評量平台</small><h1>生字練習簿</h1></div></div>
+    <a class="ghost" href="../../index.html">回平台首頁</a>
+  </header>
+  <main class="cols">
+    <div class="set">
+      <section class="panel" aria-labelledby="h1a">
+        <h2 id="h1a">要練哪些字？</h2>
+        <p class="fl0"><label for="book">課本</label></p>
+        <select id="book"></select>
+        <p class="fl0">課次（可以選好幾課）</p>
+        <div id="lessons" class="picks grid"></div>
+        <div id="picks"></div>
+        <p class="fl0"><label for="chars">要練習的字（選課次會自動填入，也可以自己打）</label></p>
+        <textarea id="chars" rows="2">晴案山</textarea>
+      </section>
+      <!-- 選一個的項目：按鈕由 chipSelects 照下面的 select 畫出來，選了什麼還是存在 select（「｜」後面是小字說明） -->
+      <section class="panel" aria-labelledby="h1b">
+        <h2 id="h1b">紙上要印什麼？</h2>
+        <p class="fl0">格子大小</p>
+        <select id="size" class="aschips"><option value="s">小（1.5 公分）</option><option value="m" selected>中（1.8 公分）</option><option value="l">大（2.2 公分）</option></select>
+        <p class="fl0">每個字怎麼練</p>
+        <select id="mode" class="aschips list"><option value="std" selected>標準：描寫 2 格、褪除 2 格、獨立練習</option><option value="word">精簡：描寫 2 格、褪除 1 格、獨立練習（多 1 格）</option></select>
+        <p class="fl0">注音</p>
+        <select id="zyfmt" class="aschips list"><option value="look" selected>只印在最上面的範字旁邊</option><option value="lookw">範字印注音，下面留空格讓學生寫注音</option><option value="trace">範字和描寫格印注音，下面留空格讓學生寫注音</option><option value="none">不印注音</option></select>
+        <p class="fl0"><label for="solo">獨立練習格數</label></p>
+        <select id="solo"><option value="auto" selected>自動（放滿一頁）</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+        <p class="fl0">其他</p>
+        <div class="picks list">
+          <label class="pick"><input type="checkbox" id="res" checked> 印筆順示範</label>
+          <label class="pick"><input type="checkbox" id="info" checked> 印筆劃和部首</label>
+          <label class="pick"><input type="checkbox" id="nm" checked> 印班級、座號、姓名欄</label>
+        </div>
+      </section>
+      <section class="panel">
+        <details><summary>怎麼用這張練習簿</summary><ul>
+          <li><b>每一欄是一個字</b>，從右邊開始，由上往下寫：看範字 → 看筆順 → 描寫 → 褪除 → 獨立練習。</li>
+          <li><b>褪除</b>：只印出字的一部分，學生把缺的部分寫上去。有些字的筆畫連在一起、分不開，就改印顏色很淡的整個字。</li>
+          <li><b>獨立練習</b>：空白的格子，學生不看範字、自己寫。寫之前先沿著<b>摺線</b>（虛線）往上摺，蓋住上面的字。</li>
+          <li><b>注音</b>：破音字的注音可能不對，印之前請看一下。</li>
+          <li>筆順圖、筆劃和部首來自教育部的資料。</li>
+        </ul></details>
+      </section>
+    </div>
+    <section class="view" id="view" aria-labelledby="h1c">
+      <h2 id="h1c">印出來的樣子</h2>
+      <div id="pages"></div>
+    </section>
+  </main>
 </div>
-<p class="note">雛形：字從課本課次選（選了會自動填入生字，可以再改），格子大小可以選小、中、大（和寫字考卷一樣），一頁放幾個字、獨立練習放幾格都會自動算，多的字自動分頁。欄由右到左（國語習作的寫法）。「褪除」是蓋住一塊部件讓學生補寫（部件的筆畫互相連在一起、切不開的字改成字變淡）；筆順圖取自教育部筆順學習網，原樣縮放。注音用字型預設讀音，破音字可能不對；注音預設獨立一格放在「看」旁邊，不放進練習的格子，也不用學生寫；「注音」選單可改成每格旁都有格子（只有「看」有注音，其他空格讓學生寫），或「看」和「描」有注音（描寫注音）、其他空格，也可以不印。一頁最多 6 個字。</p>
-<div id="pages"></div>
+<div class="foot"><div><span id="msg" role="status"></span><button id="print" class="go">列印</button></div></div>
 
 <!-- 課本資料（shared/lessons.js 會自己載入各本）和注音讀音表、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-28e"></script>
-<script src="../../shared/char-info.js?v=2026-12-28e"></script>
-<script src="../../shared/bpmf.js?v=2026-12-28e"></script>
-<script src="../../shared/parts.js?v=2026-12-28e"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-28e"></script>
-<script src="../../shared/parts-api.js?v=2026-12-28e"></script>
-<script src="../../shared/ruler.js?v=2026-12-28e"></script>
-<script src="../../shared/ruler-cell.js?v=2026-12-28e"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-28e"></script>
-<script src="../../shared/common.js?v=2026-12-28e"></script>
+<script src="../../shared/lessons.js?v=2026-12-29b"></script>
+<script src="../../shared/char-info.js?v=2026-12-29b"></script>
+<script src="../../shared/bpmf.js?v=2026-12-29b"></script>
+<script src="../../shared/parts.js?v=2026-12-29b"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-29b"></script>
+<script src="../../shared/parts-api.js?v=2026-12-29b"></script>
+<script src="../../shared/ruler.js?v=2026-12-29b"></script>
+<script src="../../shared/ruler-cell.js?v=2026-12-29b"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-29b"></script>
+<script src="../../shared/common.js?v=2026-12-29b"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -296,7 +381,7 @@ function fillBooks(){
 function fillLessons(){
   const b = $("#book").value;
   $("#lessons").innerHTML = lessonKeys(b).filter(n => (BOOKS[b].lessons[n].write || "").length).map(n =>
-    `<label><input type="checkbox" value="${n}"> ${esc(lessonName(b, n))}（${[...BOOKS[b].lessons[n].write].length}）</label>`).join("");
+    `<label class="pick"><input type="checkbox" value="${n}"> ${esc(lessonName(b, n))}（${[...BOOKS[b].lessons[n].write].length}）</label>`).join("");
 }
 /* 把選的課次換成生字：同一個字只留一個，照課次順序 */
 function applyLessons(){
@@ -305,7 +390,7 @@ function applyLessons(){
   SRC.book = {};
   for(const n of ns) for(const c of BOOKS[b].lessons[n].write || "") if(!seen.has(c)){ seen.add(c); chars.push(c); SRC.book[c] = b; }
   SRC.sub = ns.length ? `${bookName(b)}　${ns.length === 1 ? lessonName(b, ns[0]) : "第 " + ns.filter(n => n !== "0").join("、") + " 課"}` : "";
-  $("#picks").innerHTML = chars.length ? `<span>要練哪些字（取消勾選就不印）：</span>` + chars.map(c => `<label><input type="checkbox" value="${c}" checked>${c}</label>`).join("") + `<button type="button" data-all="1">全選</button><button type="button" data-all="0">全不選</button>` : "";
+  $("#picks").innerHTML = chars.length ? `<p class="fl0">點一下就不印那個字</p><div class="picks">` + chars.map(c => `<label class="pick ch"><input type="checkbox" value="${c}" checked>${c}</label>`).join("") + `</div><div class="all"><button type="button" class="link" data-all="1">全選</button><button type="button" class="link" data-all="0">全不選</button></div>` : "";
   syncChars();
 }
 /* 老師在「要練哪些字」勾選：只留勾選的字，照課次順序放進生字欄 */
@@ -349,14 +434,21 @@ function render(){
 </div>`).join("");
   check(all.length, chars.length, pages.length, PER_PAGE, k);
 }
+/* 紙本照右邊的寬度縮小，才不會超出畫面（手機也看得到整張）；只縮畫面，列印時 @media print 會改回原本大小 */
+function fitView(){
+  const z = Math.min(1, $("#view").clientWidth / (210 * 96 / 25.4));
+  $("#pages").style.zoom = z < 1 ? z.toFixed(4) : "";
+}
 function check(total, shown, n, per, k){
+  $("#pages").style.zoom = "";   /* 先用原本大小量，量完再縮 */
   const over = [...document.querySelectorAll(".page")].some(page => {
     const sheet = page.querySelector(".sheet");
     const room = page.clientHeight - parseFloat(getComputedStyle(page).paddingBottom) - sheet.getBoundingClientRect().top + page.getBoundingClientRect().top;
     return sheet.scrollHeight > room + 1 || sheet.scrollWidth > sheet.clientWidth + 1;
   });
+  fitView();
   $("#msg").className = over ? "warn" : "ok";
-  $("#msg").textContent = (over ? "有一頁超過了：請減少獨立練習格數　" : "") + `${shown} 個字、${n} 頁（一頁 ${per} 字、獨立練習 ${k} 格）` + (total > shown ? `（字太多，只排前 ${MAX_CHARS} 個）` : "");
+  $("#msg").textContent = (over ? "有一頁超過了：請把「獨立練習格數」改少一點　" : "") + `${shown} 個字、${n} 頁（一頁 ${per} 字、獨立練習 ${k} 格）` + (total > shown ? `（字太多，只排前 ${MAX_CHARS} 個）` : "");
 }
 $("#book").addEventListener("change", () => { fillLessons(); applyLessons(); });
 $("#lessons").addEventListener("change", applyLessons);
@@ -369,6 +461,16 @@ function loadFonts(){
   const t = [...$("#chars").value].join("");
   return Promise.all([document.fonts.load("40px TWKai", t), document.fonts.load("40px BpmfOnly", t), loadStrokeParts()]).catch(() => {});
 }
+/* 選一個的項目畫成按鈕（class="aschips" 的 select）：按了就改 select 的值並通知它，其他程式照舊讀 select */
+document.querySelectorAll("select.aschips").forEach(s => {
+  const box = document.createElement("div");
+  box.className = "picks" + (s.classList.contains("list") ? " list" : ""); box.setAttribute("role", "group"); box.setAttribute("aria-label", s.previousElementSibling.textContent);
+  const draw = () => box.querySelectorAll("button").forEach(b => { const on = b.value === s.value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  box.innerHTML = [...s.options].map(o => `<button type="button" class="pick" value="${o.value}">${esc(o.text)}</button>`).join("");
+  box.onclick = e => { const b = e.target.closest("button"); if(!b || b.value === s.value) return; s.value = b.value; draw(); s.dispatchEvent(new Event("input", {bubbles: true})); };
+  s.hidden = true; s.after(box); draw();
+});
+addEventListener("resize", fitView);
 fillBooks();
 loadFonts().then(render);
 </script>
