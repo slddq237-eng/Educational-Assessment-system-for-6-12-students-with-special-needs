@@ -1,7 +1,7 @@
 # 學生名單管理設計（2026-10-31）
 
 維護者 2026-10-31 提出、和 Claude 討論後定案：學生代號改成系統自動生成、封存、刪除、重置貼紙。分五個 PR 做，每個 PR 一個分支。
-路線圖在 `roadmap.md` 的 B11；程式在 `tools/literacy/setup.js`（學生名單畫面）、`data.js`（`kids`）、`shared/rewards.js`（貼紙收藏）。
+路線圖在 `roadmap.md` 的 B11；程式在 `tools/literacy/setup.js`（學生名單畫面）、`data.js`（`kids`）、`shared/rewards.js`（貼紙收藏）。樣子在 `tools/literacy/sheets.css`（2026-12-29 起「刪除」是紅字、和「封存」分開，見 `decisions/2026-12-29-sheets-zibao.md`）。
 
 ## 要解決的問題
 

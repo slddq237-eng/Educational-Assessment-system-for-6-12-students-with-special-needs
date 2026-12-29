@@ -808,13 +808,13 @@ function renderDates(){
     const k = key(dBook,n), t = teach[k] || {};
     const own = Object.keys(t.kids || {}).filter(kidBy), free = kids.filter(x => !own.includes(x.code));
     const grps = getGroups().map((g, gi) => ({...g, gi})).filter(g => g.kids.some(c => kidBy(c) && !own.includes(c)));   /* gi＝在完整組別清單的位置 */   /* 學生名單的組別（只有學生代號） */
-    return `<div class="drow" data-k="${k}"><b>${esc(lessonName(dBook, n))}</b>${dateCtl(t, `第 ${n} 課`)}</div>
+    return `<div class="dlesson"><div class="drow" data-k="${k}"><b>${esc(lessonName(dBook, n))}</b>${dateCtl(t, `第 ${n} 課`)}</div>
       ${own.filter(c => !grpOf(t, c)).map(c => `<div class="drow dkid" data-k="${k}" data-kid="${esc(c)}"><span class="dk">個別</span><div class="kc"><b>${esc(kidLabel(kidBy(c)))}</b>
         ${dateCtl(t.kids[c], `${kidLabel(kidBy(c))} 第 ${n} 課`)}<button class="linkbtn" data-del>改回全班</button></div></div>`).join("")}
       ${[...new Set(own.map(c => grpOf(t, c)).filter(Boolean))].map(name => { const cs = own.filter(c => grpOf(t, c) === name);
         return `<div class="drow dkid" data-k="${k}" data-grp="${esc(name)}"><span class="dk">一組</span><div class="kc"><b>${esc(name)}（${cs.length} 位）</b>
         ${dateCtl(t.kids[cs[0]], `${name} 第 ${n} 課`)}<button class="linkbtn" data-del>改回全班</button></div></div>`; }).join("")}
-      ${free.length ? `<div class="dadd"><select data-add data-k="${k}" aria-label="第 ${n} 課：個別學生不同"><option value="">＋個別…</option>${free.map(x => `<option value="${esc(x.code)}">${esc(kidLabel(x))}</option>`).join("")}</select>${grps.length ? `<select data-addgrp data-k="${k}" aria-label="第 ${n} 課：一組學生不同"><option value="">＋一組…</option>${grps.map(g => `<option value="${g.gi}">${esc(g.name)}（${g.kids.filter(kidBy).length} 位）</option>`).join("")}</select>` : ""}</div>` : ""}`;
+      ${free.length ? `<div class="dadd"><select data-add data-k="${k}" aria-label="第 ${n} 課：個別學生不同"><option value="">＋個別…</option>${free.map(x => `<option value="${esc(x.code)}">${esc(kidLabel(x))}</option>`).join("")}</select>${grps.length ? `<select data-addgrp data-k="${k}" aria-label="第 ${n} 課：一組學生不同"><option value="">＋一組…</option>${grps.map(g => `<option value="${g.gi}">${esc(g.name)}（${g.kids.filter(kidBy).length} 位）</option>`).join("")}</select>` : ""}</div>` : ""}</div>`;   /* .dlesson：一課一張卡片（sheets.css） */
   }).join("");
   const done = () => { saveTeach(); renderDates(); render(); };
   $("#dTable").querySelectorAll(".drow").forEach(r => {
@@ -933,6 +933,10 @@ function showDetailTab(tab){
   document.querySelectorAll("#setSheet [data-tab]").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
   document.querySelectorAll("#setSheet [data-pane]").forEach(p => p.hidden = p.dataset.pane !== tab);
 }
+/* 每個小標題和它下面的內容包成一塊（.dsec，樣子在 sheets.css），index.html 照舊只寫標題和內容（2026-12-29） */
+document.querySelectorAll("#setSheet .dpane").forEach(p => { let box = null; [...p.children].forEach(el => {
+  if(el.tagName === "H3"){ box = document.createElement("section"); box.className = "dsec"; p.insertBefore(box, el); }
+  if(box) box.append(el); }); });
 document.querySelectorAll("#setSheet [data-tab]").forEach(b => b.onclick = () => showDetailTab(b.dataset.tab));
 function openDetail(tab){ renderSettings(); renderPractice(); renderView(); renderResetList(); showDetailTab(tab || detailTab); openSheet("#setSheet"); }
 function openSettings(){ openDetail("formal"); }
