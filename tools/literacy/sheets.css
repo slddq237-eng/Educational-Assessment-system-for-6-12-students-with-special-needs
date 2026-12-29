@@ -1,0 +1,111 @@
+/* =========================================================
+   彈出視窗的樣子（2026-12-29「字寶」風格，見 docs/decisions/2026-12-29-sheets-zibao.md）
+   1. 外框：老師用的視窗都一樣（.loadsheet 是學生開始前的讀取畫面，不改）。
+   2. 內容：學生名單 #kidsSheet、教學日期 #datesSheet、細部設定 #setSheet。
+   規則和設定畫面（setup.css）一樣：選到的是淺綠底＋綠框；楷書只用在要學的字；
+   刪除是紅字、離其他按鈕遠一點，不要和「封存」長得一樣。
+   ========================================================= */
+
+/* ---------- 外框 ---------- */
+.sheet:not(.loadsheet){--soft:#f2f8f5;--sel:#d5eee2;--line2:#b9ccc4;--muted:#4d6a61;border:none;border-radius:26px;box-shadow:0 16px 50px rgba(20,40,35,.3);padding:0 clamp(16px,3vw,28px)}
+/* 標題和「完成」固定在上下，內容很長也不用捲回去找；-24px＝.overlay 上下的留白，貼齊畫面邊緣才不會露出一條縫 */
+.sheet:not(.loadsheet)>header{position:sticky;top:calc(-24px - env(safe-area-inset-top,0px));z-index:3;margin:0 -8px;padding:18px 8px 10px;background:var(--card);border-radius:26px 26px 0 0}
+.sheet:not(.loadsheet)>footer{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));z-index:3;margin:0 -8px;padding:12px 8px 18px;background:var(--card);border-radius:0 0 26px 26px}
+.sheet:not(.loadsheet)>:last-child:not(footer){margin-bottom:22px!important}
+.sheet:not(.loadsheet) h2{font-family:var(--ui);font-size:26px;letter-spacing:0;line-height:1.3}
+.sheet:not(.loadsheet) h3{font-size:20px}
+.sheet:not(.loadsheet) .sub{margin:6px 0 0;letter-spacing:0;font-size:16px}
+.sheet:not(.loadsheet) summary{cursor:pointer}
+
+/* 按鈕、選項、輸入框 */
+.sheet:not(.loadsheet) .ghost{border-color:transparent;background:var(--soft)}
+.sheet:not(.loadsheet) .ghost:not(:disabled):hover{background:var(--ink);color:#fff}
+.sheet:not(.loadsheet) .save{padding:10px 28px}
+.sheet:not(.loadsheet) :is(.chip,.opt){border:3px solid transparent;background:var(--soft);color:var(--ink)}
+.sheet:not(.loadsheet) :is(.chip,.opt):not(:disabled):hover{border-color:#b9dccb}
+.sheet:not(.loadsheet) :is(.chip,.opt).on{background:var(--sel);border-color:var(--green);color:var(--ink);box-shadow:none}
+.sheet:not(.loadsheet) :is(.dsec,.krow,.plan,.arow,.kbox,.dlesson,.recgroup) :is(.chip:not(.on),.ghost:not(:hover)){background:var(--card)}   /* 淺灰綠底上面的按鈕用白底 */
+.sheet:not(.loadsheet) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file])){border:2px solid var(--line2);border-radius:12px;background:var(--card);color:var(--ink)}
+.sheet:not(.loadsheet) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file])):hover{border-color:var(--green)}
+
+/* 刪除：紅字、沒有框 */
+#kidsSheet :is([data-del],[data-adel],[data-gdel]){border-color:transparent;background:none!important;color:#b3261e;text-decoration:underline;text-underline-offset:4px}
+#kidsSheet :is([data-del],[data-adel],[data-gdel]):hover{border-color:#b3261e;text-decoration:none}
+
+/* ---------- 學生名單 ---------- */
+#kidsSheet .krow{grid-template-columns:52px minmax(0,1fr) 112px 146px 78px 84px;gap:10px;padding:8px 8px 8px 14px;border:none;border-radius:18px;background:var(--soft)}
+#kidsSheet .krow.head{background:none;padding-block:0;margin-bottom:-8px;font-size:15px}
+#kidsSheet .krow [data-del]{justify-self:end}
+#kidsSheet .krow .chip{padding-inline:10px;min-height:44px}
+#kidsSheet .krow :is(input,select){min-height:44px;font-size:18px}
+#kidsSheet .krow input.dup{border-color:#b3261e}
+#kidsSheet :is(.plan,.avpick){border-radius:18px;background:var(--soft);padding:14px 16px}
+#kidsSheet #kTable>:is(.plan,.avpick){margin:-14px 0 6px;border-radius:0 0 18px 18px;border-top:2px dashed #cfe0d8}   /* 展開的「本學期安排」「選頭像」接在那位學生下面 */
+#kidsSheet .avbtn{background:var(--card)}
+#kidsSheet .svc{border-color:#d9e7e0}
+#kidsSheet .kbox{border-radius:18px;background:var(--soft);padding:12px 16px;margin:0!important}
+#kidsSheet .kbox>summary{color:var(--green)}
+#kidsSheet .khelp{margin:0}
+#kidsSheet .khelp>summary{color:var(--green)}
+#kidsSheet .khelp ul{margin:6px 0 0;padding-left:1.3em}
+#kidsSheet .arow{border-color:#d9e7e0}
+#kidsSheet .add{margin:0}
+#kidsSheet .add input{flex:1 1 220px;min-height:48px;padding:6px 16px;font-size:18px}
+#kidsSheet .add .chip{background:var(--green);color:#fff;padding:8px 24px;font-size:18px}
+#kidsSheet .add .chip:hover{border-color:var(--ink)}
+#kidsSheet [data-gi]{min-width:0}
+#kidsSheet [data-gi]>.group{min-width:0}
+#kidsSheet [data-gname]{flex:1 1 120px;min-width:0;max-width:340px;padding:6px 12px;font-size:18px}
+#kidsSheet [data-gi]>.group:first-child{justify-content:space-between}
+
+/* ---------- 教學日期：一課一張卡片 ---------- */
+#datesSheet .sheet{width:min(920px,100%)}
+#dEds .opt{min-height:52px!important;padding:8px 28px!important;font-size:20px!important}
+#dBooks .chip{min-height:48px!important;padding:6px 22px!important;font-size:19px!important}
+#datesSheet .dlesson{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-radius:18px;background:var(--soft);padding:10px 16px}
+#datesSheet .drow{border:none;padding:0}
+#datesSheet .drow>b{white-space:nowrap}
+#datesSheet .dlesson>.drow:first-child{flex:1 1 440px;grid-template-columns:72px 150px minmax(0,1fr)}
+#datesSheet .drow :is(select,input){min-height:44px}
+#datesSheet .drow .ph{font-size:15px}
+#datesSheet .drow.dkid{order:2;flex:1 1 100%}
+#datesSheet .drow.dkid .kc{border-radius:14px;background:var(--card)}
+#datesSheet .dadd{order:1;padding:0;display:flex;gap:12px}
+#datesSheet .dadd select{border:none;background:none;color:var(--green);font-size:16px;min-height:40px;width:5.6em}
+
+/* ---------- 細部設定：分頁、每一項一塊 ---------- */
+#setSheet .dtabs{display:flex;flex-wrap:wrap;gap:4px;width:fit-content;max-width:100%;padding:5px;border:none;border-radius:28px;background:var(--soft)}
+#setSheet .dtabs .chip{border:none;background:none;padding:9px 20px;font-size:17px}
+#setSheet .dtabs .chip:hover{background:var(--sel)}
+#setSheet .dtabs .chip.on{background:var(--green);color:#fff}
+#setSheet .dsec{display:grid;gap:10px;border-radius:20px;background:var(--soft);padding:16px clamp(14px,2.4vw,20px) 18px}
+#setSheet .dsec>*{min-width:0}
+#setSheet .dsec h3{margin:0}
+#setSheet .dsec a{color:var(--green)}
+#setSheet label.group{width:fit-content;max-width:100%;flex-wrap:nowrap;border:3px solid transparent;border-radius:14px;background:var(--card);padding:8px 16px 8px 12px;cursor:pointer}
+#setSheet label.group input{flex:none}
+#setSheet label.group:hover{border-color:#b9dccb}
+#setSheet label.group:has(input:checked){background:var(--sel);border-color:var(--green)}
+#setSheet .fsdemo{border:none;border-radius:18px}
+#setSheet #tabForm{padding:8px 14px;min-height:44px}
+#setSheet input[type=range]{accent-color:var(--green);width:min(260px,100%)}
+
+/* ---------- 手機 ---------- */
+@media (max-width:620px){
+  .overlay{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+  .sheet:not(.loadsheet) h2{font-size:23px}
+  /* 第一排頭像、名字、年級；第二排本學期安排、封存、刪除 */
+  #kidsSheet .krow{grid-template-columns:48px minmax(0,1fr) 72px 100px;gap:8px;padding:10px}
+  #kidsSheet .krow.head{display:none}
+  #kidsSheet .krow>input{grid-column:span 2}
+  #kidsSheet .krow>select{padding-inline:6px}
+  #kidsSheet .krow>[data-plan]{grid-column:1 / span 2}
+  #kidsSheet .krow .chip{padding-inline:6px}
+  #setSheet .dtabs{width:100%;border-radius:22px}
+  #setSheet .dtabs .chip{padding:8px 14px;font-size:16px}
+  #dEds .opt,#dBooks .chip{padding-inline:18px!important}
+  #datesSheet .dlesson{padding:12px 14px}
+  #datesSheet .dlesson>.drow:first-child{flex-basis:100%;grid-template-columns:64px minmax(0,1fr)}
+  #datesSheet .dlesson>.drow:first-child .ds:not(:has(input)){display:none}   /* 還沒填日期：左邊的選單已經寫了「不設定日期」，不重複寫 */
+  #datesSheet .drow .ds input{width:auto;flex:1 1 128px}
+}
