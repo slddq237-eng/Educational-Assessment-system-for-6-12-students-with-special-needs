@@ -10,7 +10,7 @@
 <!-- Google 字型背景載入（2026-11-10 發布前測試）：學校網路不回應時，原本整頁要等 30 秒以上才出現；沒載到就先用電腦內建字型 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
 <!-- 標準楷書：全字庫正楷體（見 docs/scripts/make_kai.py）；不用霞鶩文楷，因為它的字形和教育部標準楷書不同 -->
-<link rel="stylesheet" href="shared/fonts/tw-kai.css?v=2026-12-29b">
+<link rel="stylesheet" href="shared/fonts/tw-kai.css?v=2026-12-29c">
 <style>
 /* 平台首頁（2026-12-24 改版「字寶」，見 docs/decisions/2026-12-24-home-zibao.md）
    楷書（--kai）只用在「要學的字」，介面文字一律用圓體（--ui）；紅色不當卡片底色，留給重要按鈕 */
@@ -92,8 +92,9 @@ footer a{color:var(--green)}
       <h1>學習評量平台</h1>
       <p class="lead">給 6～12 歲特殊需求學生的識字、寫字評量和練習。第一次使用，先試「識字評量」裡的「課堂練習」。</p>
       <details class="news" id="news">
-        <summary>最後更新 <time datetime="2026-12-28">2026-12-28</time>，更新內容</summary>
+        <summary>最後更新 <time datetime="2026-12-29">2026-12-29</time>，更新內容</summary>
         <ul>
+      <li>生字練習簿、寫字評量卷換成和其他工具一樣的樣子。生字練習簿：左邊選字和格式，右邊看印出來的樣子，「列印」固定在畫面最下面；手機也看得到整張紙。寫字評量卷：第 3 步分成「在大螢幕出題」「印成考卷」兩張卡片，考卷預覽的按鈕也固定在最下面。印出來的紙本版面沒有變。</li>
       <li>整個平台的說明文字改得更白話：少用專有名詞，太長的說明收進「看更多」。也更正了幾處寫錯或過時的說明，例如練習的紀錄其實也會出現在老師專區。</li>
       <li>寫字評量卷可以選「試卷版型」：除了原本的「有訂正區」，多了「兩欄題目（沒有訂正區）」，左右兩欄都是題目，題號先排左欄再排右欄。在第 3 步「或者印成考卷」選。</li>
       <li>首頁「線上書寫評量（試用）」改名「寫字評量（試用）」，功能、網址和作答紀錄都沒有變。學生直接在平板或電腦上寫的是「寫字評量」；大螢幕出題或印成考卷的是「寫字評量卷」。</li>

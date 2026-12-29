@@ -82,7 +82,7 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 </head>
 <body>
 <h1>線上書寫試寫頁</h1>
-<p class="note">寫字評量第 3 版（線上書寫）還在試做。這一頁讓老師選一個字、在平板上用手指或觸控筆寫，按「寫好了」看程式怎麼判斷。<b>不存任何東西</b>，關掉就沒了。</p>
+<p class="note">「寫字評量」還在試用。這一頁讓老師選一個字、在平板上用手指或觸控筆寫，按「寫好了」看程式怎麼判斷。<b>不存任何東西</b>，關掉就沒了。</p>
 <p class="note">怎麼用：選課本和課次（或自己打字）→ 點一個字 → 在紅框裡寫 → 按「寫好了」→ 看程式的判斷，再按「老師判斷：寫對／沒寫對」。寫了幾個字之後，按最下面的「複製結果」貼給 Claude，用來調整判斷的寬鬆度。請不要寫學生姓名。</p>
 <p class="note">「練習方式」可以改成<b>描寫練習</b>（照著淡淡的字描）或<b>筆順練習</b>（空白格子）：每寫一筆就檢查，寫錯會跳紅色 ✘、那一筆不算，正確的那一筆會亮起來，重寫一次。</p>
 <p class="box" id="dev"></p>
@@ -168,17 +168,17 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-29b"></script>
-<script src="../../shared/parts.js?v=2026-12-29b"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-29b"></script>
-<script src="../../shared/parts-api.js?v=2026-12-29b"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-29b"></script>
-<script src="../../shared/handwriting.js?v=2026-12-29b"></script>
-<script src="../../shared/common.js?v=2026-12-29b"></script>
+<script src="../../shared/lessons.js?v=2026-12-29c"></script>
+<script src="../../shared/parts.js?v=2026-12-29c"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-29c"></script>
+<script src="../../shared/parts-api.js?v=2026-12-29c"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-29c"></script>
+<script src="../../shared/handwriting.js?v=2026-12-29c"></script>
+<script src="../../shared/common.js?v=2026-12-29c"></script>
 <!-- 描寫練習、筆順練習（write-practice.js 的 window.Practice）：用到下面頁面程式的名稱，按下去才呼叫 -->
-<script src="write-practice.js?v=2026-12-29b"></script>
+<script src="write-practice.js?v=2026-12-29c"></script>
 <!-- 計分怎麼算（write-explain.js 的 window.Explain） -->
-<script src="write-explain.js?v=2026-12-29b"></script>
+<script src="write-explain.js?v=2026-12-29c"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
