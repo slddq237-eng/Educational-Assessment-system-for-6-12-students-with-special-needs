@@ -36,7 +36,7 @@
 | A7 | 匯入匯出與檔案格式（平台資料檔） | `docs/history/history-roadmap.md` |
 | **A8** | **名詞與時期定義**：「前測／後測」（老師用）和「基線期／介入期／維持期」（研究用）兩套名詞分開 | `docs/design/a8-terms.md` |
 | A9 | 預排考試的紀錄欄位（只給沒辦法線上作答的紙筆考試用，不算正式評量） | `docs/plans/roadmap.md` |
-| B4 | 第一批 2～3 位老師試用；開放前要先決定 LICENSE、定好 A8 | `docs/plans/roadmap.md` |
+| B4 | 第一批老師試用（2026-12-29 進行中，約 9 位） | `docs/plans/roadmap.md` |
 | B9 | 玩法相容表：哪個評量目標能搭配哪些玩法、作答方式 | `docs/design/goal-compat.md` |
 | B10 | 例句：目前保留出版社的例句，之後真的有版權問題再刪 | `docs/plans/roadmap.md` |
 | B11 | 學生名單管理：代號自動生成、封存、刪除、重置貼紙 | `docs/design/kid-roster.md` |
