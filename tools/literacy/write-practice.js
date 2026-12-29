@@ -154,7 +154,7 @@ window.Practice = (() => {
     $("#done").hidden = $("#traceLbl").hidden = true;
     for(const id of ["undo", "clear", "next1"]) $("#" + id).disabled = !!cur.res || cur.blocked;
     const n = tracks().length, name = MODE_NAME[cur.mode];
-    $("#status").textContent = cur.blocked ? `「${cur.c}」沒有教育部書寫軌跡，不能用${name}，請改用「自己寫」。`
+    $("#status").textContent = cur.blocked ? `「${cur.c}」程式還不會判斷，不能用${name}，請改用「自己寫」。`
       : cur.res ? `「${cur.c}」${name}完成了。`
       : cur.busy ? "這一筆不對，再寫一次。"
       : `「${cur.c}」${name}：寫第 ${cur.k + 1} 筆（共 ${n} 筆）${cur.errs[cur.k].length >= STUCK ? "，照著亮的地方寫" : ""}` +
