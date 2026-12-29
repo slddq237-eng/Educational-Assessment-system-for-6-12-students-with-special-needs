@@ -649,7 +649,31 @@ function renderSimple(){
   bindChart(box);
 }
 
-function renderTeacher(){
+function renderTeacher(){ drawTeacher(); renderJump(); }
+/* 「跳到哪一段」的按鈕（2026-12-29）：照這一頁有的標題產生，不用另外維護清單；段落照舊全部打開，不按也可以往下捲。
+   捲動時標出現在看的是哪一段（jumpSpy） */
+const jumpName = t => t.replace(/（.*$/, "").replace(/^每天的(平均)?|^近期/, "").replace("前後測正確率", "前後測").replace("反應最慢", "最慢").replace("評量紀錄", "紀錄");
+let jumpSecs = [];
+function renderJump(){
+  const nav = $("#tJump"), box = T.tab === "class" ? $("#tResult") : $("#tSimple");
+  jumpSecs = T.tab === "home" || T.tab === "pivot" ? [] : [...box.querySelectorAll(".ssec")].filter(s => s.querySelector("h3.ttitle"));
+  nav.hidden = jumpSecs.length < 3;
+  nav.innerHTML = jumpSecs.map((s, i) => `<button class="chip" data-jump="${i}">${esc(jumpName(s.querySelector("h3.ttitle").textContent))}</button>`).join("");
+  nav.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {
+    const h = jumpSecs[+b.dataset.jump].querySelector("h3.ttitle");
+    jumpSecs[+b.dataset.jump].scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
+    h.tabIndex = -1; h.focus({preventScroll: true});   /* 用鍵盤、報讀軟體時，從那一段繼續 */
+  });
+  jumpSpy();
+}
+function jumpSpy(){
+  const nav = $("#tJump"); if(nav.hidden || $("#teacher").hidden) return;
+  let cur = 0; jumpSecs.forEach((s, i) => { if(s.getBoundingClientRect().top <= 120) cur = i; });
+  if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 && window.scrollY > 0) cur = jumpSecs.length - 1;   /* 捲到底：最後一段 */
+  nav.querySelectorAll(".chip").forEach((b, i) => { const on = i === cur; if(b.classList.contains("on") === on) return; b.classList.toggle("on", on); if(on){ b.setAttribute("aria-current", "true"); nav.scrollLeft = b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2; } else b.removeAttribute("aria-current"); });
+}
+window.addEventListener("scroll", jumpSpy, {passive: true});
+function drawTeacher(){
   /* 四個分頁：個人、多位學生（都只看聽音選字）、評量目標比較（一次看一位學生、可選目標，2026-11-11）、進階分析。進階分析裡有兩部分：更多圖表與明細（原本「一位學生」下面的選單）、樞紐分析 */
   if(!ADVANCED_ANALYSIS && T.tab === "pivot") T.tab = "one";   /* 進階分析暫時隱藏（data.js 的 ADVANCED_ANALYSIS，2026-11-11）：以前停在進階分析的老師回到個人 */
   $("#tTabs").innerHTML = chipRow([["one","個人"],["class","多位學生"],["goal","評量目標比較"],["write","寫字"],["home","回家作業"],...(ADVANCED_ANALYSIS ? [["pivot","進階分析"]] : [])], T.tab, "ttab");
@@ -1034,11 +1058,13 @@ function lineChart(pts, o){
   g += labs.map(l => `<text class="ax" x="${l.x}" y="${H - 14}" text-anchor="middle">${esc(l.t)}</text>`).join("");
   if(o.xName) g += `<text class="ax" x="${W - R}" y="${H - 1}" text-anchor="end">${esc(o.xName)}</text>`;
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="折線圖，數字請看下方明細表"${W > SVGW ? ` style="width:max(${(W / SVGW * 100).toFixed(2)}%, ${Math.round(W * SCROLL_MIN_SCALE)}px)"` : ""}>${g}<line class="cross" y1="${Tp}" y2="${Tp + ih}" hidden/></svg>`;
-  if(W <= SVGW) return `<div class="chartbox">${svg}<div class="ttip" hidden></div></div>`;
+  if(W <= SVGW) return phoneChart(svg, ticks.map(t => [Y(t), `${t}${unit}`]), L, H);
   /* 變寬的圖：放在可以左右滑動的框裡（打開時捲到最右邊＝最新的日期，見 bindChart），左邊另外疊一張固定不動的刻度 */
   const yfix = `<svg class="yfix" viewBox="0 0 ${L} ${H}" style="width:max(${(L / SVGW * 100).toFixed(2)}%, ${Math.round(L * SCROLL_MIN_SCALE)}px)" aria-hidden="true">${ticks.map(t => `<text class="ax" x="${L - 8}" y="${Y(t) + 4}" text-anchor="end">${t}${unit}</text>`).join("")}</svg>`;
   return `<div class="chartbox"><div class="xscroll" tabindex="0" aria-label="可以左右滑動看每一天">${svg}</div>${yfix}<div class="ttip" hidden></div></div><p class="scrollhint">← 日期比較多，可以左右滑動看更早的日期</p>`;
 }
+/* 手機：整張圖縮進畫面時字會小到看不清楚，改成固定寬度、放在可以左右滑動的框裡，左邊另外疊一張不動的刻度（2026-12-29；電腦、平板照舊，樣式在 teacher.css） */
+const phoneChart = (svg, ticks, L, H) => `<div class="chartbox"><div class="xscroll xphone">${svg}</div><svg class="yfix yphone" viewBox="0 0 ${L} ${H}" style="--yw:${(L / SVGW).toFixed(4)}" aria-hidden="true">${ticks.map(([y, t]) => `<text class="ax" x="${L - 8}" y="${y + 4}" text-anchor="end">${t}</text>`).join("")}</svg><div class="ttip" hidden></div></div><p class="scrollhint xphonehint">← 可以左右滑動看整張圖</p>`;
 /* ---------- 圖：橫條圖（依課別、依時期、分布） ---------- */
 function barChart(rows, o){
   const bh = 22, gap = 14, L = 170, R = 150, H = rows.length * (bh + gap) + 10;
@@ -1062,7 +1088,8 @@ function bindChart(root){
     const show = (el, cx) => {
       tip.textContent = el.dataset.tip; tip.hidden = false;
       const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-      tip.style.left = `${Math.min(r.left - b.left + r.width / 2, b.width - 10)}px`; tip.style.top = `${r.top - b.top}px`;
+      tip.style.left = "0"; const half = tip.offsetWidth / 2;   /* 靠邊的點：提示框往內移，不會被畫面切掉（2026-12-29） */
+      tip.style.left = `${Math.max(half, Math.min(r.left - b.left + r.width / 2, b.width - half))}px`; tip.style.top = `${r.top - b.top}px`;
       box.querySelectorAll(".on").forEach(x => x.classList.remove("on")); el.classList.add("on");
       if(cross && cx != null){ cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.hidden = false; }
     };
@@ -1301,7 +1328,7 @@ function multiLine(series, o){
   let lastX = -1e9;   /* 橫軸標籤：和前一個標籤至少隔 48 像素 */
   g += Object.keys(o.at).map(Number).sort((a, b) => a - b).map(x => { const px = X(x); if(px - lastX < 48) return ""; lastX = px; return `<text class="ax" x="${px}" y="${H - 14}" text-anchor="middle">${esc(o.at[x])}</text>`; }).join("");
   const legend = `<div class="legend" style="display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 6px">${series.map(s => `<span><i style="display:inline-block;width:18px;height:4px;border-radius:2px;background:${s.color};vertical-align:middle"></i> ${esc(s.name)}</span>`).join("")}${o.legendExtra || ""}</div>`;
-  return `${legend}<div class="chartbox"><svg viewBox="0 0 ${SVGW} ${H}" data-multi="1" role="img" aria-label="折線圖，每位學生一條線，數字請看下方明細表">${g}<line class="cross" y1="${Tp}" y2="${Tp + ih}" hidden/></svg><div class="ttip" hidden></div></div>`;
+  return legend + phoneChart(`<svg viewBox="0 0 ${SVGW} ${H}" data-multi="1" role="img" aria-label="折線圖，每位學生一條線，數字請看下方明細表">${g}<line class="cross" y1="${Tp}" y2="${Tp + ih}" hidden/></svg>`, ticks.map(t => [Y(t), `${t}${unit}`]), L, H);
 }
 const classDetail = (cols, rows) => `<details class="why"><summary>看明細表</summary>${detailTable(cols, rows)}</details>`;
 const classSec = (title, body) => `<section class="ssec"><h3 class="ttitle">${title}</h3>${body}</section>`;
@@ -1393,7 +1420,7 @@ function renderClass(){
   };
   if(!kidList.length){
     tCurrent = null;
-    $("#tResult").innerHTML = `<section class="ssec"><p class="hint" style="margin:0">${picked.length ? `選到的學生還沒有「${esc(goalName(MAIN_GOAL))}」的作答紀錄。其他目標請到「評量目標比較」看。` : "請先點左邊的學生（最多 " + CLASS_MAX + " 位），這裡就會出現比較。"}</p></section>`;
+    $("#tResult").innerHTML = `<section class="ssec"><p class="hint" style="margin:0">${picked.length ? `選到的學生還沒有「${esc(goalName(MAIN_GOAL))}」的作答紀錄。其他目標請到「評量目標比較」看。` : "請先點要看的學生（最多 " + CLASS_MAX + " 位），這裡就會出現比較。"}</p></section>`;
     bindPicker(); return;
   }
   /* 字的順序：依課本、課次、課本裡的順序 */

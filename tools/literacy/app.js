@@ -44,7 +44,7 @@ function loadTeacher(){
 }
 $("#openTeacher").onclick = () => {
   document.body.style.cursor = "progress";
-  loadTeacher().then(() => { renderTeacher(); showScreen("#teacher"); },
+  loadTeacher().then(() => { showScreen("#teacher"); renderTeacher(); },
     () => alert("老師專區載入失敗，請檢查網路，再按一次「老師專區」。"))
     .finally(() => { document.body.style.cursor = ""; });
 };
