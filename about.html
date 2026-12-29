@@ -14,54 +14,57 @@
 <style>
 /* 關於我們：平台介紹、資料來源與出處。內容對應 docs/materials/data-sources.md「資料來源與授權清單」
    和規格書「資料來源、授權與隱私」表一；加入新的外部資料時，這一頁要一起改。
-   樣式沿用 privacy.html。 */
+   畫面（2026-12-29「字寶」風格，見 docs/decisions/2026-12-29-about-privacy-zibao.md）：資料來源依種類分組、一筆一張卡片。
+   和 privacy.html 用同一套基本樣式，改其中一頁時另一頁也要改。 */
 :root{
-  --paper:#f5faf6; --line:#d5e8da; --ink:#1f3d36; --muted:#5b7a71;
-  --red:#d64534; --green:#2c7a69; --mint:#e4f3ec; --card:#ffffff; --amber:#9a6a12; --amber-bg:#fbf1dc;
-  --ui:"Huninn","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mint:#e6f3ec; --soft:#f2f8f5; --sel:#d5eee2; --ink:#1f3d36; --muted:#4d6a61; --green:#2c7a69; --red:#d64534; --card:#fff;
+  --ui:"Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
   --kai:"TWKai","BiauKai","DFKai-SB","標楷體",serif;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.7;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px}
-main{max-width:900px;margin:0 auto;padding:28px 16px 48px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-family:var(--kai);font-size:clamp(30px,4.5vw,44px);margin:0;letter-spacing:.04em}
-.lead{color:var(--muted);margin:6px 0 18px}
-.btn{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:8px 18px;background:var(--card);color:var(--ink);text-decoration:none;font:inherit;font-size:16px;cursor:pointer}
+body{margin:0;background:var(--mint);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.7}
+main{max-width:1080px;margin:0 auto;padding-block:18px 40px;
+  padding-left:max(clamp(14px,2.4vw,28px),env(safe-area-inset-left,0px));padding-right:max(clamp(14px,2.4vw,28px),env(safe-area-inset-right,0px))}
+:is(a,button):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{flex:none;width:72px;height:83px;overflow:visible}
+.brand small{display:block;color:var(--muted);font-size:16px;line-height:1.5}
+.zk{font-family:var(--kai);font-weight:700}
+h1{margin:0;font-size:clamp(28px,3.4vw,36px);line-height:1.2}
+.lead{color:var(--muted);margin:0 0 16px}
 .nav{display:flex;gap:8px;flex-wrap:wrap}
-.card{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px 20px;margin:0 0 16px}
-.card h2{margin:0 0 8px;font-size:22px}
+.btn{display:inline-block;border:none;border-radius:999px;padding:9px 20px;background:var(--card);color:var(--ink);text-decoration:none;font:inherit;font-size:16px;line-height:1.5;cursor:pointer}
+.btn:hover{background:var(--ink);color:#fff}
+.card{background:var(--card);border-radius:26px;padding:20px clamp(16px,2.6vw,28px);margin:0 0 18px}
+.card h2{margin:0 0 8px;font-size:23px;line-height:1.35}
 .card p{margin:6px 0}
-a{color:var(--green)}
-ul{margin:6px 0;padding-left:1.4em}
-li{margin:4px 0}
-table{border-collapse:collapse;width:100%;font-size:16px}
-th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
-th{color:var(--muted);font-weight:normal;font-size:14px}
-td:first-child{font-weight:700}
-.note{color:var(--muted);font-size:15px}
-/* 手機（窄螢幕）：表格改成一筆一塊，資料名稱當標題 */
-@media (max-width:600px){
-  table,tbody,tr,td{display:block;width:100%}
-  tr:first-child{display:none}
-  tr{border-bottom:1px solid var(--line);padding:8px 0}
-  td{border:0;padding:2px 0}
-  td:first-child{font-size:17px}
-  td:nth-child(2)::before{content:"用在：";color:var(--muted)}
-  td:nth-child(3)::before{content:"出處：";color:var(--muted)}
-  td:nth-child(4)::before{content:"授權：";color:var(--muted)}
+a{color:var(--green);text-underline-offset:3px}
+.note{color:var(--muted);font-size:16px}
+/* 資料來源：一組一個標籤，一筆一張卡片 */
+h3{display:table;margin:22px 0 10px;border-radius:999px;background:var(--c);padding:4px 18px;font-size:18px;font-weight:700;line-height:1.6}
+.srcs{columns:2 400px;column-gap:10px;margin-bottom:-10px}   /* 兩欄，矮的卡片往上靠，不留空白 */
+.srcs article{break-inside:avoid;margin-bottom:10px;border-radius:18px;background:var(--soft);padding:12px 18px 14px;min-width:0}
+h4{margin:0 0 4px;font-size:18px;line-height:1.5}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:16px;line-height:1.6}
+dt{color:var(--muted);white-space:nowrap}
+dd{margin:0;overflow-wrap:anywhere}
+@media print{
+  body{background:#fff;font-size:13px;line-height:1.5} main{max-width:none;padding:0} .nav{display:none}
+  .card{padding:0;margin-bottom:12px} .srcs{columns:2} .srcs article{margin-inline:1px;border:1px solid #b9ccc4;padding:6px 12px} h2,h3{break-after:avoid} h4{font-size:14px} dl,.note{font-size:12px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4;margin:12mm}
 }
-@media print{ body{background:#fff;font-size:13px} .nav{display:none} .card{break-inside:avoid;border-width:1px} @page{size:A4;margin:12mm} }
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <div><h1>關於我們</h1>
-      <p class="lead">這個平台是誰做的、用了哪些資料，以及資料的出處與授權。</p></div>
+    <div class="brand"><svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#f08a24"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#f08a24"/><rect width="120" height="140" rx="30" fill="#ffc53d"/><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#f08a24" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#f08a24" opacity=".55"/><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="zk" fill="#1f3d36">我</text></g><path d="M126 122c-10-8-19-14-19-24a10 10 0 0 1 19-5a10 10 0 0 1 19 5c0 10-9 16-19 24z" fill="#d9705f" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><div><small>學習評量平台</small><h1>關於我們</h1></div></div>
     <div class="nav"><a class="btn" href="./">回平台首頁</a></div>
   </div>
+  <p class="lead">這個平台是誰做的、用了哪些資料，以及資料的出處與授權。</p>
 
   <!-- 平台介紹 -->
   <section class="card">
@@ -71,64 +74,96 @@ td:first-child{font-weight:700}
     <p>程式碼公開在 <a href="https://github.com/slddq237-eng/Educational-Assessment-system-for-6-12-students-with-special-needs" target="_blank" rel="noopener">GitHub</a>。程式本身的授權方式還在討論中。</p>
   </section>
 
-  <!-- 資料來源與出處：每一列對應 docs/materials/data-sources.md 的資料來源清單 -->
+  <!-- 資料來源與出處：每一張卡片對應 docs/materials/data-sources.md 資料來源清單的一列；新增時複製一個 <article>，放進最接近的一組 -->
   <section class="card">
     <h2>資料來源與出處</h2>
     <p>平台用到的外部資料如下，感謝這些單位與作者的分享。這些資料各有自己的授權，不屬於本平台。</p>
-    <table>
-      <tr><th>資料</th><th>用在哪裡</th><th>出處</th><th>授權</th></tr>
-      <tr><td>字頻總表</td><td>識字評量的常用字、字頻優先出題、高字頻生字；備課分析的字頻</td>
-        <td>教育部《國語文教育叢書》字頻統計<a href="https://language.moe.gov.tw/001/Upload/files/SITE_CONTENT/M0001/PIN/biau1.htm" target="_blank" rel="noopener">「表一：字頻總表」</a>（教育部語文成果網）</td>
-        <td>依教育部規定使用並標示出處</td></tr>
-      <tr><td>課本生字、語詞</td><td>識字評量、備課分析的題目</td>
-        <td>翰林、南一、康軒國語課本；部分語詞、例句由維護老師整理或 Claude 擬定</td>
-        <td>課本內容的著作權屬於各出版社；平台只收錄生字表與短語詞，供教學評量使用</td></tr>
-      <tr><td>部件拆解</td><td>備課分析的部件排行；識字評量、寫字評量裡把字拆成部件的題目和提示</td>
-        <td><a href="https://github.com/cjkvi/cjkvi-ids" target="_blank" rel="noopener">cjkvi-ids</a>（衍生自 CHISE 專案；其中部分資料源自中央研究院謝清俊教授團隊的 CDP 資料庫）</td>
-        <td>GPLv2 或更新版</td></tr>
-      <tr><td>判斷部件讀不讀得出聲音用的讀音</td><td>部件表（給老師確認的 Excel）裡第一層部件的自動檢查（只用來檢查有沒有讀音，沒有放進網站）</td>
-        <td><a href="https://github.com/mozillazg/pinyin-data" target="_blank" rel="noopener">pinyin-data</a>（整理自 Unicode Unihan 等資料）</td>
-        <td>MIT</td></tr>
-      <tr><td>注音字型</td><td>識字評量的語詞、句子提示與練習選項的注音；寫字考卷調整題目時的破音字讀音</td>
-        <td>But Ko「ㄅ字嗨注音標楷」（<a href="https://github.com/ButTaiwan/bpmfvs" target="_blank" rel="noopener">bpmfvs</a>）</td>
-        <td>漢字部分 CC BY 4.0，其餘 SIL OFL 1.1；<a href="shared/fonts/NOTICE-bpmfvs.txt" target="_blank" rel="noopener">著作權聲明與授權全文</a></td></tr>
-      <tr><td>只有注音的字型</td><td>寫字評量「看注音寫國字」要寫的字只顯示注音</td>
-        <td>But Ko「字嗨注音而已」（<a href="https://github.com/ButTaiwan/bpmfvs" target="_blank" rel="noopener">bpmfvs</a>）</td>
-        <td>SIL OFL 1.1（字型檔本身載明）；注音 IVS 字型規格 Apache 2.0；<a href="shared/fonts/NOTICE-bpmfvs.txt" target="_blank" rel="noopener">著作權聲明與授權全文</a></td></tr>
-      <tr><td>破音字讀音</td><td>判斷識字評量語詞、例句裡的破音字該念哪一個音</td>
-        <td><a href="https://github.com/chewing/libchewing-data" target="_blank" rel="noopener">新酷音輸入法詞庫</a>（libchewing-data），少數詞由 Claude 人工修正</td>
-        <td>LGPL-2.1</td></tr>
-      <tr><td>破音字讀音的標準</td><td>檢查注音是否符合現行標準（只用來比對，沒有放進網站）</td>
-        <td>教育部<a href="https://language.moe.gov.tw/001/Upload/Files/wxiao89/a.pdf" target="_blank" rel="noopener">《國語一字多音審訂表》</a>（88 年版）</td>
-        <td>教育部公告的標準，引用未改作</td></tr>
-      <tr><td>網頁字型</td><td>按鈕、說明文字</td>
-        <td>Huninn（jf 粉圓體），由 <a href="https://fonts.google.com/" target="_blank" rel="noopener">Google Fonts</a> 提供</td>
-        <td>SIL OFL 1.1</td></tr>
-      <tr><td>字形尺的分線位置</td><td>寫字考卷、練習簿的字形尺（左右、上下的分線）</td>
-        <td>依教育部《國字標準字體筆順學習網》的筆畫資料（經 <a href="https://github.com/g0v/zh-stroke-data" target="_blank" rel="noopener">g0v zh-stroke-data</a> 整理）算出每個部件的範圍（算不出來的字不畫字形尺），只放算出來的位置數字，不含筆畫</td>
-        <td>教育部回信同意（免費、無廣告的公益特教教學，標明出處）</td></tr>
-      <tr><td>部件筆畫外形</td><td>生字練習簿的「部件褪除」（蓋住某幾筆讓學生補寫）、識字評量「聽音補部件」的題目字和選項、「聽音選部件」的選項、「部件拼圖」的部件卡和字格、「部件重組」的部件卡和答對後的拼字、作答時的部件提示，寫字評量「看部件寫字」「看遮擋寫國字」的題目和考卷、部件提示</td>
-        <td>教育部《國字標準字體筆順學習網》的筆畫外形（經 <a href="https://github.com/g0v/zh-stroke-data" target="_blank" rel="noopener">g0v zh-stroke-data</a> 整理），原樣使用、不變形、不組出新字形，依部件分開畫，放在本網站裡</td>
-        <td>教育部回信同意（免費、無廣告的公益特教教學，標明出處）</td></tr>
-      <tr><td>書寫軌跡</td><td>「寫字評量」和線上書寫試寫頁判斷寫得對不對（和學生寫的筆畫比對，不畫出來）</td>
-        <td>教育部《國字標準字體筆順學習網》每一筆的書寫路線（經 <a href="https://github.com/g0v/zh-stroke-data" target="_blank" rel="noopener">g0v zh-stroke-data</a> 整理），只等比例縮放、不改形狀，放在本網站裡</td>
-        <td>教育部回信同意（免費、無廣告的公益特教教學，標明出處）</td></tr>
-      <tr><td>標準楷書字型</td><td>題目、選項、生字等楷書字</td>
-        <td>行政院「<a href="https://www.cns11643.gov.tw/" target="_blank" rel="noopener">全字庫</a>正楷體」（TW-Kai），只收錄平台用到的字，放在本網站裡</td>
-        <td>政府資料開放授權條款－第 1 版</td></tr>
-      <tr><td>筆順圖</td><td>生字練習簿的「筆順示範」</td>
-        <td>教育部<a href="https://stroke-order.learningweb.moe.edu.tw/" target="_blank" rel="noopener">《國字標準字體筆順學習網》</a>的全筆順圖，放在本網站裡</td>
-        <td>創用 CC 姓名標示－非商業性－禁止改作 3.0 臺灣版（<a href="https://creativecommons.org/licenses/by-nc-nd/3.0/tw/" target="_blank" rel="noopener">授權條款</a>）；教育部已回信同意本平台以免費、無廣告的公益特教教學目的使用，圖原樣放入、不變形</td></tr>
-      <tr><td>筆劃數、部首</td><td>生字練習簿「看」下面的筆劃、部首欄</td>
-        <td>教育部《重編國語辭典修訂本》（經 <a href="https://github.com/g0v/moedict-data" target="_blank" rel="noopener">g0v moedict-data</a> 整理），只取課本寫字生字的筆劃數和部首，內容原樣、放在本網站裡（「鷸」一字辭典沒有單字條目，筆劃、部首依 Unicode Unihan 並和部件筆劃相加確認）</td>
-        <td>創用 CC 姓名標示－禁止改作 3.0 臺灣版（<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/" target="_blank" rel="noopener">授權條款</a>）；辭典本文著作權屬教育部，教育部解釋限制的是文字資料本身、不限制格式轉換與後續應用</td></tr>
-      <tr><td>Excel 匯出元件</td><td>匯出作答紀錄、分析結果</td>
-        <td><a href="https://sheetjs.com/" target="_blank" rel="noopener">SheetJS</a> 0.18.5，放在本網站裡</td>
-        <td>Apache 2.0</td></tr>
-      <tr><td>QR code 元件</td><td>平板作答、回家學習單產生 QR code</td>
-        <td><a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> 1.4.4（Kazuhiko Arase），放在本網站裡。「QR Code」是 DENSO WAVE 的註冊商標</td>
-        <td>MIT</td></tr>
-    </table>
+    <h3 style="--c:#ffe6a6">課本與字頻</h3>
+    <div class="srcs">
+      <article><h4>課本生字、語詞</h4><dl>
+        <dt>用在</dt><dd>識字評量、備課分析的題目</dd>
+        <dt>出處</dt><dd>翰林、南一、康軒國語課本；部分語詞、例句由維護老師整理或 Claude 擬定</dd>
+        <dt>授權</dt><dd>課本內容的著作權屬於各出版社；平台只收錄生字表與短語詞，供教學評量使用</dd></dl></article>
+      <article><h4>字頻總表</h4><dl>
+        <dt>用在</dt><dd>識字評量的常用字、字頻優先出題、高字頻生字；備課分析的字頻</dd>
+        <dt>出處</dt><dd>教育部《國語文教育叢書》字頻統計<a href="https://language.moe.gov.tw/001/Upload/files/SITE_CONTENT/M0001/PIN/biau1.htm" target="_blank" rel="noopener">「表一：字頻總表」</a>（教育部語文成果網）</dd>
+        <dt>授權</dt><dd>依教育部規定使用並標示出處</dd></dl></article>
+    </div>
+    <h3 style="--c:#e4dcf6">部件與字形</h3>
+    <div class="srcs">
+      <article><h4>部件拆解</h4><dl>
+        <dt>用在</dt><dd>備課分析的部件排行；識字評量、寫字評量裡把字拆成部件的題目和提示</dd>
+        <dt>出處</dt><dd><a href="https://github.com/cjkvi/cjkvi-ids" target="_blank" rel="noopener">cjkvi-ids</a>（衍生自 CHISE 專案；其中部分資料源自中央研究院謝清俊教授團隊的 CDP 資料庫）</dd>
+        <dt>授權</dt><dd>GPLv2 或更新版</dd></dl></article>
+      <article><h4>部件筆畫外形</h4><dl>
+        <dt>用在</dt><dd>生字練習簿的「部件褪除」（蓋住某幾筆讓學生補寫）、識字評量「聽音補部件」的題目字和選項、「聽音選部件」的選項、「部件拼圖」的部件卡和字格、「部件重組」的部件卡和答對後的拼字、作答時的部件提示，寫字評量「看部件寫字」「看遮擋寫國字」的題目和考卷、部件提示</dd>
+        <dt>出處</dt><dd>教育部《國字標準字體筆順學習網》的筆畫外形（經 <a href="https://github.com/g0v/zh-stroke-data" target="_blank" rel="noopener">g0v zh-stroke-data</a> 整理），原樣使用、不變形、不組出新字形，依部件分開畫，放在本網站裡</dd>
+        <dt>授權</dt><dd>教育部回信同意（免費、無廣告的公益特教教學，標明出處）</dd></dl></article>
+      <article><h4>字形尺的分線位置</h4><dl>
+        <dt>用在</dt><dd>寫字考卷、練習簿的字形尺（左右、上下的分線）</dd>
+        <dt>出處</dt><dd>依教育部《國字標準字體筆順學習網》的筆畫資料（經 <a href="https://github.com/g0v/zh-stroke-data" target="_blank" rel="noopener">g0v zh-stroke-data</a> 整理）算出每個部件的範圍（算不出來的字不畫字形尺），只放算出來的位置數字，不含筆畫</dd>
+        <dt>授權</dt><dd>教育部回信同意（免費、無廣告的公益特教教學，標明出處）</dd></dl></article>
+      <article><h4>判斷部件讀不讀得出聲音用的讀音</h4><dl>
+        <dt>用在</dt><dd>部件表（給老師確認的 Excel）裡第一層部件的自動檢查（只用來檢查有沒有讀音，沒有放進網站）</dd>
+        <dt>出處</dt><dd><a href="https://github.com/mozillazg/pinyin-data" target="_blank" rel="noopener">pinyin-data</a>（整理自 Unicode Unihan 等資料）</dd>
+        <dt>授權</dt><dd>MIT</dd></dl></article>
+    </div>
+    <h3 style="--c:#fbd9d3">筆順與筆劃</h3>
+    <div class="srcs">
+      <article><h4>筆順圖</h4><dl>
+        <dt>用在</dt><dd>生字練習簿的「筆順示範」</dd>
+        <dt>出處</dt><dd>教育部<a href="https://stroke-order.learningweb.moe.edu.tw/" target="_blank" rel="noopener">《國字標準字體筆順學習網》</a>的全筆順圖，放在本網站裡</dd>
+        <dt>授權</dt><dd>創用 CC 姓名標示－非商業性－禁止改作 3.0 臺灣版（<a href="https://creativecommons.org/licenses/by-nc-nd/3.0/tw/" target="_blank" rel="noopener">授權條款</a>）；教育部已回信同意本平台以免費、無廣告的公益特教教學目的使用，圖原樣放入、不變形</dd></dl></article>
+      <article><h4>書寫軌跡</h4><dl>
+        <dt>用在</dt><dd>「寫字評量」和線上書寫試寫頁判斷寫得對不對（和學生寫的筆畫比對，不畫出來）</dd>
+        <dt>出處</dt><dd>教育部《國字標準字體筆順學習網》每一筆的書寫路線（經 <a href="https://github.com/g0v/zh-stroke-data" target="_blank" rel="noopener">g0v zh-stroke-data</a> 整理），只等比例縮放、不改形狀，放在本網站裡</dd>
+        <dt>授權</dt><dd>教育部回信同意（免費、無廣告的公益特教教學，標明出處）</dd></dl></article>
+      <article><h4>筆劃數、部首</h4><dl>
+        <dt>用在</dt><dd>生字練習簿「看」下面的筆劃、部首欄</dd>
+        <dt>出處</dt><dd>教育部《重編國語辭典修訂本》（經 <a href="https://github.com/g0v/moedict-data" target="_blank" rel="noopener">g0v moedict-data</a> 整理），只取課本寫字生字的筆劃數和部首，內容原樣、放在本網站裡（「鷸」一字辭典沒有單字條目，筆劃、部首依 Unicode Unihan 並和部件筆劃相加確認）</dd>
+        <dt>授權</dt><dd>創用 CC 姓名標示－禁止改作 3.0 臺灣版（<a href="https://creativecommons.org/licenses/by-nd/3.0/tw/" target="_blank" rel="noopener">授權條款</a>）；辭典本文著作權屬教育部，教育部解釋限制的是文字資料本身、不限制格式轉換與後續應用</dd></dl></article>
+    </div>
+    <h3 style="--c:#cfeadd">破音字的讀音</h3>
+    <div class="srcs">
+      <article><h4>破音字讀音</h4><dl>
+        <dt>用在</dt><dd>判斷識字評量語詞、例句裡的破音字該念哪一個音</dd>
+        <dt>出處</dt><dd><a href="https://github.com/chewing/libchewing-data" target="_blank" rel="noopener">新酷音輸入法詞庫</a>（libchewing-data），少數詞由 Claude 人工修正</dd>
+        <dt>授權</dt><dd>LGPL-2.1</dd></dl></article>
+      <article><h4>破音字讀音的標準</h4><dl>
+        <dt>用在</dt><dd>檢查注音是否符合現行標準（只用來比對，沒有放進網站）</dd>
+        <dt>出處</dt><dd>教育部<a href="https://language.moe.gov.tw/001/Upload/Files/wxiao89/a.pdf" target="_blank" rel="noopener">《國語一字多音審訂表》</a>（88 年版）</dd>
+        <dt>授權</dt><dd>教育部公告的標準，引用未改作</dd></dl></article>
+    </div>
+    <h3 style="--c:#cfe3f8">字型</h3>
+    <div class="srcs">
+      <article><h4>標準楷書字型</h4><dl>
+        <dt>用在</dt><dd>題目、選項、生字等楷書字</dd>
+        <dt>出處</dt><dd>行政院「<a href="https://www.cns11643.gov.tw/" target="_blank" rel="noopener">全字庫</a>正楷體」（TW-Kai），只收錄平台用到的字，放在本網站裡</dd>
+        <dt>授權</dt><dd>政府資料開放授權條款－第 1 版</dd></dl></article>
+      <article><h4>網頁字型</h4><dl>
+        <dt>用在</dt><dd>按鈕、說明文字</dd>
+        <dt>出處</dt><dd>Huninn（jf 粉圓體），由 <a href="https://fonts.google.com/" target="_blank" rel="noopener">Google Fonts</a> 提供</dd>
+        <dt>授權</dt><dd>SIL OFL 1.1</dd></dl></article>
+      <article><h4>注音字型</h4><dl>
+        <dt>用在</dt><dd>識字評量的語詞、句子提示與練習選項的注音；寫字考卷調整題目時的破音字讀音</dd>
+        <dt>出處</dt><dd>But Ko「ㄅ字嗨注音標楷」（<a href="https://github.com/ButTaiwan/bpmfvs" target="_blank" rel="noopener">bpmfvs</a>）</dd>
+        <dt>授權</dt><dd>漢字部分 CC BY 4.0，其餘 SIL OFL 1.1；<a href="shared/fonts/NOTICE-bpmfvs.txt" target="_blank" rel="noopener">著作權聲明與授權全文</a></dd></dl></article>
+      <article><h4>只有注音的字型</h4><dl>
+        <dt>用在</dt><dd>寫字評量「看注音寫國字」要寫的字只顯示注音</dd>
+        <dt>出處</dt><dd>But Ko「字嗨注音而已」（<a href="https://github.com/ButTaiwan/bpmfvs" target="_blank" rel="noopener">bpmfvs</a>）</dd>
+        <dt>授權</dt><dd>SIL OFL 1.1（字型檔本身載明）；注音 IVS 字型規格 Apache 2.0；<a href="shared/fonts/NOTICE-bpmfvs.txt" target="_blank" rel="noopener">著作權聲明與授權全文</a></dd></dl></article>
+    </div>
+    <h3 style="--c:#dfe6e3">程式元件</h3>
+    <div class="srcs">
+      <article><h4>Excel 匯出元件</h4><dl>
+        <dt>用在</dt><dd>匯出作答紀錄、分析結果</dd>
+        <dt>出處</dt><dd><a href="https://sheetjs.com/" target="_blank" rel="noopener">SheetJS</a> 0.18.5，放在本網站裡</dd>
+        <dt>授權</dt><dd>Apache 2.0</dd></dl></article>
+      <article><h4>QR code 元件</h4><dl>
+        <dt>用在</dt><dd>平板作答、回家學習單產生 QR code</dd>
+        <dt>出處</dt><dd><a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> 1.4.4（Kazuhiko Arase），放在本網站裡。「QR Code」是 DENSO WAVE 的註冊商標</dd>
+        <dt>授權</dt><dd>MIT</dd></dl></article>
+    </div>
     <p class="note">「授權」是作者允許別人怎麼使用這份資料的規定。CC BY 4.0、SIL OFL 1.1、GPLv2 或更新版、LGPL-2.1、Apache 2.0、MIT 都允許免費使用，條件是要標示出處或保留授權說明。</p>
   </section>
 
