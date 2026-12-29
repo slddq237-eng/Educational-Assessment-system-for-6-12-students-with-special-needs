@@ -44,6 +44,7 @@ Claude 從 `docs/history/`、`docs/changelog/`、`docs/plans/pending.md` 整理�
 
 ## 索引（一行一則，最新的在上面）
 
+- `2026-12-28-exam-two-columns.md`（2026-12-28，有效）：寫字評量卷可以選「兩欄題目（沒有訂正區）」的試卷版型
 - `2026-12-28-rename-online-writing.md`（2026-12-28，有效）：「線上書寫評量」改名「寫字評量」
 - `2026-12-24-setup-zibao.md`（2026-12-24，有效）：識字評量的設定畫面改成「字寶」風格，樣式另外放一個檔案
 - `2026-12-24-dictation-no-trace-hint.md`（2026-12-24，有效）：默寫拿掉「描寫範字」提示，要描就選「描寫」模式
