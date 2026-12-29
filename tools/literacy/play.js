@@ -573,10 +573,19 @@ const INTRO = {
   R8: "聽聽看，把部件拖進字格裡對的位置。（點部件再點格子也可以）"
 };
 const introText = goal => G && G.wr ? WrPlay.intro() : INTRO[goal] || "聽聽看，是哪一個字？把它點出來。";   /* 線上書寫的說明在 write-play.js */
+/* 字寶（2026-12-29）：ch＝抱著的字、c＝顏色（ZB_COLOR）、up＝舉手歡呼。只用在題目以外的畫面（樣子在 kid.css） */
+const ZB_COLOR = {green:["#5dbb9c","#2c7a69"], blue:["#8fbdf0","#3f78bd"], yellow:["#ffc53d","#f08a24"], pink:["#f7b3a6","#d9705f"]};
+function zibao(ch, c = "green", up = false, i = 0){
+  const [a, b] = ZB_COLOR[c], eye = x => `<circle cx="${x}" cy="22" r="7" fill="#1f3d36"/><circle cx="${x + 2.5}" cy="19.5" r="2.3" fill="#fff"/>`;
+  return `<svg class="zb" style="--i:${i}" aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="${b}"/><rect x="74" y="132" width="16" height="18" rx="7" fill="${b}"/>${
+    up ? `<path d="M4 74Q-16 52 -12 14M116 74Q136 52 132 14" stroke="${b}" stroke-width="11" fill="none" stroke-linecap="round"/>` : ""}<rect width="120" height="140" rx="30" fill="${a}"/>${eye(42)}${eye(78)}<path d="${up ? "M52 26q8 11 16 0z" : "M54 27q6 6 12 0"}" stroke="#1f3d36" stroke-width="3.2" fill="${up ? "#d64534" : "none"}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="31" r="5.5" fill="${b}" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="${b}" opacity=".55"/><rect x="16" y="42" width="88" height="88" rx="10.5" fill="#fff"/><path d="M60 48V124M22 86H98" stroke="#e6b9b1" stroke-width="1.4" stroke-dasharray="4.4 3.5"/><text x="60" y="114" font-size="74" text-anchor="middle" fill="#1f3d36">${ch}</text></svg>`;
+}
+const ZB_AT = {貼:"pink", 讚:"yellow"};   /* 貼紙簿、結果；其他（平板點名字的「練」）綠色 */
+document.querySelectorAll("[data-zb]").forEach(el => { el.innerHTML = zibao(el.dataset.zb, ZB_AT[el.dataset.zb], el.dataset.zb === "讚"); });
 function introCard(go){
   const g = GOALS.find(x => x.id === G.goal) || {};
   $("#pWho").hidden = true; $("#pProg").textContent = "";
-  $("#pBody").innerHTML = `<div class="ready intro"><h2>${esc(g.name || "")}</h2><p class="introtxt">${esc(introText(G.goal))}</p><button class="go" id="introGo">開始</button></div>`;
+  $("#pBody").innerHTML = `<div class="ready intro">${G.wr ? zibao("寫", "blue") : zibao("識")}<div class="introcard"><h2>${esc(g.name || "")}</h2><p class="introtxt">${esc(introText(G.goal))}</p><button class="go" id="introGo">開始</button></div></div>`;
   $("#pClock").style.visibility = "hidden";   /* 看說明時不顯示計時（按「開始」才從 0 算） */
   $("#introGo").onclick = () => { $("#pClock").style.visibility = ""; go(); }; $("#introGo").focus();
 }
@@ -1468,6 +1477,7 @@ function showTrophy(g, then){
   box.className = "trophy"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "完成了");
   const colors = ["#d64534", "#f5b400", "#2c7a69", "#2a78d6", "#e87ba4"];
   const conf = Array.from({length: 36}, (_, i) => `<i class="conf" style="left:${Math.random() * 100}%;background:${colors[i % 5]};--x:${Math.round(Math.random() * 160 - 80)}px;--d:${(Math.random() * .8).toFixed(2)}s"></i>`).join("");
+  /* 字寶抱的字：正式評量不說鼓勵的話（A3-15），只說「做完了」 */
   box.innerHTML = `${conf}<div class="tbox">
     <svg viewBox="0 0 120 120" aria-hidden="true">
       <path d="M30 22h60v18c0 22-13 36-30 36S30 62 30 40z" fill="#f5b400" stroke="#1f3d36" stroke-width="4" stroke-linejoin="round"/>
@@ -1480,6 +1490,7 @@ function showTrophy(g, then){
       <path class="tstar" d="M14 10l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z" fill="#f5b400"/>
       <path class="tstar" d="M104 6l2 4 4.4.6-3.2 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.2-3.1 4.4-.6z" fill="#e87ba4" style="animation-delay:.5s"/>
     </svg>
+    <div class="pals">${[...(g.kind === "formal" ? "做完了" : "太棒了")].map((c, i) => zibao(c, ["yellow", "green", "blue"][i], true, i)).join("")}</div>
     <div class="tmsg">${n > 1 && n === g.kids.length ? "大家都完成了！" : "完成了！"}</div><div class="tskip">點一下繼續</div></div>`;
   document.body.appendChild(box);
   sfx.fanfare();

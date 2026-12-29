@@ -1,0 +1,123 @@
+/* =========================================================
+   識字評量、寫字評量：學生看到的「題目以外」的畫面（2026-12-29「字寶」風格，見 docs/decisions/2026-12-29-kid-screens-zibao.md）
+   只管 6 個畫面：平板點名字、是你嗎（#tabPick）、練習開始前的說明（.ready.intro）、獎盃（.trophy）、結果（#result）、貼紙簿（#book）。
+   作答畫面（題目、選項、換人、遊戲）的樣式在 index.html，不可以寫在這裡：正式評量的畫面變了，前後測比較不出來。
+   字寶由 play.js 的 zibao() 畫；HTML 寫 data-zb="字" 的地方，打開網頁時自動填進去。
+   ========================================================= */
+
+/* ---------- 共用：底色、標題、按鈕 ---------- */
+body:has(> :is(#tabPick,#result,#book):not([hidden])),html.tabpre body{background:#e6f3ec}
+:is(#tabPick,#result,#book){--soft:#f2f8f5; --sel:#d5eee2; --muted:#4d6a61}
+:is(#tabPick,#result,#book) .brand small{letter-spacing:0;font-size:16px}
+:is(#tabPick,#result,#book) .brand h1{font-family:var(--ui);letter-spacing:0;font-size:clamp(28px,4.4vw,42px)}
+:is(#tabPick,#result,#book) .stamp{width:auto;height:auto;border:none;border-radius:0;transform:none}
+:is(#tabPick,#result,#book) .stamp .zb{width:72px;height:83px}
+:is(#tabPick,#result,#book) .ghost{border:none}
+:is(#tabPick,#result,#book) .hint{font-size:18px}
+.zb{display:block;overflow:visible}
+.zb text{font-family:var(--kai);font-weight:700}
+
+#tabPick{padding-block:clamp(10px,3vh,24px)}
+
+/* ---------- 1. 平板「請點你的名字」：頭像在上、名字在下的大卡片 ---------- */
+#tabPick .tpkids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42vw,190px),250px));gap:clamp(12px,2.4vw,22px)}
+#tabPick .tpkids .kidchip{display:grid;justify-items:center;align-content:center;gap:10px;border:4px solid transparent;border-radius:30px;padding:clamp(14px,2.4vw,24px) 10px;
+  font-size:clamp(26px,4.4vw,38px);line-height:1.2;overflow-wrap:anywhere}
+#tabPick .tpkids .kidchip:is(:hover,:active){border-color:var(--green);background:var(--sel)}
+#tabPick .tpkids .kidchip .av{--s:min(clamp(96px,18vw,150px),25vh);margin:0}
+
+/* ---------- 2. 平板「是你嗎？」：集中成一張白卡片，放在畫面中間 ---------- */
+#tabPick.confirming{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#tabPick.confirming>p{margin:0}
+#tabPick.confirming #tpInfo{text-align:center}
+#tabPick .tpconfirm{width:min(860px,100%);margin:0 auto;border-radius:34px;background:var(--card);padding:clamp(14px,3.4vh,40px) clamp(16px,4vw,44px)}
+#tabPick .tpask{font-size:clamp(28px,min(5vw,6.4vh),46px);font-weight:700}
+#tabPick .tpconfirm>.row{gap:clamp(8px,1.8vh,16px)}
+#tabPick .tpconfirm .go{font-size:clamp(24px,min(4vw,5.6vh),36px);padding:.42em 1.1em}
+#tabPick .tpconfirm .ghost{background:var(--soft);font-size:clamp(18px,2.4vw,22px);padding:.55em 1.2em}
+
+/* ---------- 3. 練習開始前的說明：字寶在旁邊說怎麼玩 ---------- */
+.ready.intro{grid-auto-flow:column;justify-content:center;align-content:center;gap:clamp(14px,3vw,40px);text-align:left}
+.ready.intro .zb{width:auto;height:min(34vh,270px)}
+.introcard{position:relative;max-width:600px;border-radius:34px;background:#fff;color:#1f3d36;padding:clamp(18px,4vh,38px) clamp(20px,3.4vw,42px)}
+.introcard::before{content:"";position:absolute;left:-17px;top:calc(50% - 16px);border:16px solid transparent;border-left:0;border-right:18px solid #fff}   /* 對話框的尖角，指向字寶 */
+.ready.intro .introcard h2{font-family:var(--ui);font-size:clamp(22px,2.8vw,30px);color:#2c7a69}
+.ready.intro .introtxt{max-width:none;padding:0;margin:.3em 0 .8em;font-size:clamp(25px,min(3.7vw,6vh),40px);line-height:1.45}
+@media (max-width:700px){
+  .ready.intro{grid-auto-flow:row;text-align:center}
+  .ready.intro .zb{height:min(25vh,190px);margin:auto}
+  .introcard::before{left:calc(50% - 16px);top:-17px;border:16px solid transparent;border-top:0;border-bottom:18px solid #fff}
+}
+
+/* ---------- 4. 獎盃：字寶一起慶祝 ---------- */
+.trophy{background:#e6f3ec}
+.trophy .tbox{gap:clamp(6px,2vh,18px)}
+.trophy .tbox>svg{width:auto;height:min(24vh,36vw,200px)}
+.trophy .pals{display:flex;justify-content:center;gap:clamp(8px,2vw,24px)}
+.trophy .pals svg{width:auto;height:min(24vh,28vw,190px)}
+.trophy .tmsg{font-family:var(--ui)}
+.trophy .tskip{font-size:20px;color:#4d6a61}
+@media (prefers-reduced-motion:no-preference){
+  .trophy .pals svg{animation:palhop .5s ease-in-out calc(var(--i) * .13s + .35s) 4 alternate both}
+}
+@keyframes palhop{from{transform:none}to{transform:translateY(-14%)}}
+
+/* ---------- 5. 結果：一位學生一張白卡片，按鈕固定在最下面 ---------- */
+#result.wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+#result .res{margin-block:auto}
+#result .rcard{border:none;border-radius:30px;padding:24px 22px}
+#result .rcard .rname2{font-size:26px}
+#result .rcard .rlabel{font-size:20px}
+#result .rcard .big{font-family:var(--ui);font-weight:700;font-size:60px}
+#result .rcard .rrows>div{background:var(--soft);font-size:19px}
+#result .rcard .cheer2{border:none;border-radius:16px;font-size:19px;padding:9px 16px}
+#result .rcard .sticker{border-radius:16px}
+#result #rMsg{order:1;margin:0}
+#result .rbtns{order:2;margin-top:12px;background:var(--card);padding-block:14px calc(env(safe-area-inset-bottom,0px) + 18px);box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}   /* 白底延伸到螢幕左右兩邊 */
+#result .rbtns .go{font-size:24px!important;padding:12px 34px}
+#result .rbtns .ghost{background:var(--soft);font-size:18px;padding:10px 20px}
+#result .rbtns .ghost:hover{background:var(--ink)}
+/* 一屏放得下（2026-10-31 維護者要求，index.html 也有一份）：螢幕矮一點就縮小，很矮時卡片內容左右並排 */
+@media (max-height:860px){
+  #result .rcard{padding:16px 16px}
+  #result .rcard .rlabel{font-size:18px}
+  #result .rcard .big{font-size:48px}
+  #result .rcard .rrows>div{font-size:18px}
+  #result .rcard .cheer2{font-size:18px;padding:6px 14px}
+}
+@media (max-height:620px){
+  #result .stamp .zb{width:42px;height:48px}
+  #result .rcard{padding:8px 14px}
+  #result .rcard .rname2{font-size:22px}
+  #result .rcard .big{font-size:34px}
+  #result .rcard .rrows{grid-template-columns:1fr 1fr}
+  #result .rcard .rrows>div{padding:3px 6px;font-size:16px}
+  #result .rcard .cheer2{font-size:16px}
+  #result .rcard .sticker{padding:2px 12px;font-size:16px;line-height:1.3}
+  #result .hint{margin:0 0 4px;font-size:16px}
+  #result .rbtns{margin-top:6px;padding-block:8px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  #result .rbtns .go{font-size:20px!important;padding:8px 26px}
+  #result .rbtns .ghost{font-size:16px;padding:7px 16px}
+}
+
+/* ---------- 6. 貼紙簿 ---------- */
+#book #bookNames{gap:10px}
+#book .kidchip{display:inline-flex;align-items:center;gap:8px;border:3px solid transparent;padding:5px 20px 5px 7px;font-size:20px}
+#book .kidchip .av{--s:46px;margin:0}
+#book .kidchip:hover{border-color:#b9dccb}
+#book .kidchip.on{background:var(--sel);border-color:var(--green);color:var(--ink)}
+#book .card{border:none;border-radius:26px;padding:18px clamp(14px,2.4vw,26px)}
+#book .oddsbar{border:none}
+#book .oddstxt{font-size:16px}
+#book .oddstxt i{border:none}
+#book .booksec h2{font-size:24px}
+#book .stkrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,138px),1fr));gap:10px}
+#book .stk{width:auto;min-width:0;align-content:start;gap:4px;border-radius:18px;background:var(--soft);padding:12px 6px;font-size:17px;line-height:1.35}
+#book .stk:not(.no):not(.lgd){background:#fff5d6}   /* 收集到的：淡黃底，一眼看得出來 */
+#book .stk svg{max-width:100%}
+#book .stk.no{color:var(--muted)}
+#book .stk.lgd{border:3px solid #e0a800;padding:9px 3px;background:linear-gradient(#fff8d6,#fff);box-shadow:none}
+#book .rstar{color:#c98a00}
+#book .stk .legendtag{color:#8a5d0c}
+#book .stk .evo{font-size:15px;line-height:1.4;color:#5f43a8}
+#book .oddstxt .evo{color:#5f43a8;white-space:normal}
