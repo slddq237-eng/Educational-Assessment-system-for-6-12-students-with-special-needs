@@ -13,70 +13,96 @@
 <link rel="stylesheet" href="shared/fonts/tw-kai.css?v=2026-12-29q">
 <style>
 /* 資料與隱私說明：給學校、家長與使用的老師看。內容對應規格書「資料來源、授權與隱私」表二。
-   功能改變（新增會存學生資料的功能、新的對外連線）時，這一頁要一起改。 */
+   功能改變（新增會存學生資料的功能、新的對外連線）時，這一頁要一起改。
+   畫面（2026-12-29「字寶」風格，見 docs/decisions/2026-12-29-about-privacy-zibao.md）：存了哪些資料依「存在哪裡」分組。
+   和 about.html 用同一套基本樣式，改其中一頁時另一頁也要改。這一頁會印給學校、家長，改完要看列印的樣子。 */
 :root{
-  --paper:#f5faf6; --line:#d5e8da; --ink:#1f3d36; --muted:#5b7a71;
-  --red:#d64534; --green:#2c7a69; --mint:#e4f3ec; --card:#ffffff; --amber:#9a6a12; --amber-bg:#fbf1dc;
-  --ui:"Huninn","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mint:#e6f3ec; --soft:#f2f8f5; --sel:#d5eee2; --ink:#1f3d36; --muted:#4d6a61; --green:#2c7a69; --red:#d64534; --card:#fff;
+  --ui:"Huninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
   --kai:"TWKai","BiauKai","DFKai-SB","標楷體",serif;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.7;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px}
-main{max-width:900px;margin:0 auto;padding:28px 16px 48px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-family:var(--kai);font-size:clamp(30px,4.5vw,44px);margin:0;letter-spacing:.04em}
-.lead{color:var(--muted);margin:6px 0 18px}
-.btn{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:8px 18px;background:var(--card);color:var(--ink);text-decoration:none;font:inherit;font-size:16px;cursor:pointer}
+body{margin:0;background:var(--mint);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.7}
+main{max-width:1080px;margin:0 auto;padding-block:18px 40px;
+  padding-left:max(clamp(14px,2.4vw,28px),env(safe-area-inset-left,0px));padding-right:max(clamp(14px,2.4vw,28px),env(safe-area-inset-right,0px))}
+:is(a,button):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{flex:none;width:72px;height:83px;overflow:visible}
+.brand small{display:block;color:var(--muted);font-size:16px;line-height:1.5}
+.zk{font-family:var(--kai);font-weight:700}
+h1{margin:0;font-size:clamp(28px,3.4vw,36px);line-height:1.2}
+.lead{color:var(--muted);margin:0 0 16px}
 .nav{display:flex;gap:8px;flex-wrap:wrap}
-.big{background:var(--card);border:3px solid var(--green);border-radius:18px;padding:16px 20px;margin:0 0 16px;font-size:19px}
-.big b{color:var(--green)}
-.card{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px 20px;margin:0 0 16px}
-.card h2{margin:0 0 8px;font-size:22px}
-ul{margin:6px 0;padding-left:1.4em}
-li{margin:4px 0}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:16px}
-th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
-th{color:var(--muted);font-weight:normal;font-size:14px}
-td:first-child{font-weight:700;white-space:nowrap}
-.warn{background:var(--amber-bg);border:2px dashed var(--amber);border-radius:14px;padding:10px 16px;color:#5c400a;margin:8px 0 0}
-.note{color:var(--muted);font-size:15px}
-/* 手機（窄螢幕）：表格改成一筆一塊，資料名稱當標題，下面依序列出「存在哪裡」「說明」 */
-@media (max-width:600px){
-  table,tbody,tr,td{display:block;width:100%}
-  tr:first-child{display:none}
-  tr{border-bottom:1px solid var(--line);padding:8px 0}
-  td{border:0;padding:2px 0}
-  td:first-child{white-space:normal;font-size:17px}
-  td:nth-child(2)::before{content:"存在哪裡：";color:var(--muted)}
-  td:nth-child(3)::before{content:"說明：";color:var(--muted)}
+.btn{display:inline-block;border:none;border-radius:999px;padding:9px 20px;background:var(--card);color:var(--ink);text-decoration:none;font:inherit;font-size:16px;line-height:1.5;cursor:pointer}
+.btn:hover{background:var(--ink);color:#fff}
+.card{background:var(--card);border-radius:26px;padding:20px clamp(16px,2.6vw,28px);margin:0 0 18px}
+.card h2{margin:0 0 8px;font-size:23px;line-height:1.35}
+.card p{margin:6px 0}
+a{color:var(--green);text-underline-offset:3px}
+.note{color:var(--muted);font-size:16px}
+.big{background:var(--sel);border-radius:26px;padding:20px clamp(16px,2.6vw,28px);margin:0 0 18px;font-size:20px}
+/* 存了哪些資料：同一個地方的放一塊 */
+.place{border-radius:20px;background:var(--soft);overflow:hidden;margin:12px 0}
+.place h3{display:flex;align-items:center;gap:10px;margin:0;background:var(--c);padding:8px 18px;font-size:19px;line-height:1.5}
+.place h3 svg{flex:none;width:28px;height:28px}
+.items{padding:4px 18px 8px}
+.items>div{padding:10px 0}
+.items>div+div{border-top:2px dashed #dbe7e1}
+.items h4{margin:0;font-size:18px;line-height:1.5}
+.items p{margin:2px 0 0;font-size:16px}
+ul{margin:6px 0;padding-left:1.3em}
+li{margin:5px 0}
+li::marker{color:var(--green)}
+.care{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px}
+.care li{margin:0;border-radius:18px;background:var(--soft);padding:12px 18px}
+.warn{background:#fdf3dc;border-radius:18px;padding:12px 18px;color:#5c400a;margin:12px 0 0}
+@media print{
+  body{background:#fff;font-size:13px;line-height:1.55} main{max-width:none;padding:0} .nav{display:none}
+  .card{padding:0;margin-bottom:12px} .big{font-size:15px;padding:10px 16px;margin-bottom:12px}
+  .place{overflow:visible} .place h3{font-size:15px;padding:4px 14px;break-after:avoid} .place h3 svg{width:20px;height:20px}
+  .items h4{font-size:14px} .items p,.note{font-size:12.5px} .items>div{padding:6px 0;break-inside:avoid}
+  .care{grid-template-columns:1fr 1fr;gap:6px} .care li{padding:6px 12px} .care li,.big,.warn{break-inside:avoid} h2{break-after:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4;margin:12mm}
 }
-@media print{ body{background:#fff;font-size:13px} .nav{display:none} .card,.big{break-inside:avoid;border-width:1px} @page{size:A4;margin:12mm} }
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <div><h1>資料與隱私說明</h1>
-      <p class="lead">給學校、家長和使用這個平台的老師：學生的資料存在哪裡、會不會上網、老師要注意什麼。</p></div>
+    <div class="brand"><svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#3d8f9d"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#3d8f9d"/><rect width="120" height="140" rx="30" fill="#8fd0d8"/><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#3d8f9d" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#3d8f9d" opacity=".55"/><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="zk" fill="#1f3d36">安</text></g><path d="M115 96v-8a11 11 0 0 1 22 0v8" stroke="#1f3d36" stroke-width="6" fill="none"/><rect x="106" y="95" width="40" height="32" rx="8" fill="#ffc53d" stroke="#1f3d36" stroke-width="5"/><circle cx="126" cy="111" r="4.5" fill="#1f3d36"/></svg><div><small>學習評量平台</small><h1>資料與隱私說明</h1></div></div>
     <div class="nav"><a class="btn" href="./">回平台首頁</a><button class="btn" onclick="window.print()">列印這一頁</button></div>
   </div>
+  <p class="lead">給學校、家長和使用這個平台的老師：學生的資料存在哪裡、會不會上網、老師要注意什麼。</p>
 
   <div class="big">一句話：<b>學生的名字、作答紀錄、照片都只存在老師自己電腦的瀏覽器裡，不會上傳到任何伺服器。</b>這個網站沒有帳號、沒有後台資料庫，維護的老師也看不到任何人的資料。</div>
 
   <section class="card">
     <h2>存了哪些資料、存在哪裡</h2>
-    <div class="tablewrap"><table>
-      <tr><th>資料</th><th>存在哪裡</th><th>說明</th></tr>
-      <tr><td>學生名單（代號、名字、年級）</td><td>老師電腦的瀏覽器</td><td>新增學生時只填名字，代號由系統自動產生隨機碼（老師不用也不能自己取）。名字只存在這台電腦；共用電腦若不想留名字，可以不填，畫面就顯示代號。不再上課的學生可以「封存」：資料仍留在這台電腦，只是不顯示；要徹底移除請用「刪除」：會同時刪除這位學生在這台電腦上的作答紀錄、貼紙與頭像，救不回來（已下載的備份檔、Excel 不在此限）。</td></tr>
-      <tr><td>作答紀錄</td><td>老師電腦的瀏覽器</td><td>每題一筆：考哪個字、選了什麼、幾秒、用了什麼提示。用學生代號存。用「寫字評量」時，也存學生寫的筆跡（每一筆簡化成幾個點的座標，不是照片）和程式、老師判斷的對錯；用平板作答時筆跡也會一起送到老師的 Google 表單。</td></tr>
-      <tr><td>頭像、貼紙收藏</td><td>老師電腦的瀏覽器</td><td>預設用卡通動物。<b>上傳照片是選填</b>，照片會縮小後存在這台電腦；上傳前建議先取得家長同意。</td></tr>
-      <tr><td>教學日期（可以依學生不同）、評量設定、每課要考的字（字組）</td><td>老師電腦的瀏覽器</td><td>不含學生名字；個別學生的教學日期只用學生代號。</td></tr>
-      <tr><td>字組檔（.json，分享給同事用）</td><td>老師自己下載的檔案</td><td>只有每課要考哪些字，沒有學生資料，可以寄給同事。</td></tr>
-      <tr><td>平板作答的紀錄（選用）</td><td>老師自己的 Google 表單與試算表</td><td>只有作答方式選「平板掃 QR code」，或印「回家學習單」給學生掃描時才有。送到表單的紀錄只有學生代號，沒有名字；平板上不留作答紀錄。QR code 裡有這次練習的設定和學生名字（讓學生在平板上點自己的名字），只給學生掃，不要貼到公開的地方。</td></tr>
-      <tr><td>備份檔（.json）、匯出的 Excel</td><td>老師自己下載的檔案</td><td>裡面有學生名字和成績，見下方「老師要注意」。</td></tr>
-    </table></div>
+    <div class="place" style="--c:#cfeadd">
+      <h3><svg aria-hidden="true" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="18" rx="3" fill="#fff" stroke="#1f3d36" stroke-width="2.4"/><path d="M3 11h26M11 28h10M16 23v5" stroke="#1f3d36" stroke-width="2.4" stroke-linecap="round"/></svg>存在：老師電腦的瀏覽器</h3>
+      <div class="items">
+        <div><h4>學生名單（代號、名字、年級）</h4><p>新增學生時只填名字，代號由系統自動產生隨機碼（老師不用也不能自己取）。名字只存在這台電腦；共用電腦若不想留名字，可以不填，畫面就顯示代號。不再上課的學生可以「封存」：資料仍留在這台電腦，只是不顯示；要徹底移除請用「刪除」：會同時刪除這位學生在這台電腦上的作答紀錄、貼紙與頭像，救不回來（已下載的備份檔、Excel 不在此限）。</p></div>
+        <div><h4>作答紀錄</h4><p>每題一筆：考哪個字、選了什麼、幾秒、用了什麼提示。用學生代號存。用「寫字評量」時，也存學生寫的筆跡（每一筆簡化成幾個點的座標，不是照片）和程式、老師判斷的對錯；用平板作答時筆跡也會一起送到老師的 Google 表單。</p></div>
+        <div><h4>頭像、貼紙收藏</h4><p>預設用卡通動物。<b>上傳照片是選填</b>，照片會縮小後存在這台電腦；上傳前建議先取得家長同意。</p></div>
+        <div><h4>教學日期（可以依學生不同）、評量設定、每課要考的字（字組）</h4><p>不含學生名字；個別學生的教學日期只用學生代號。</p></div>
+      </div>
+    </div>
+    <div class="place" style="--c:#ffe6a6">
+      <h3><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M7 3h12l7 7v19H7z" fill="#fff" stroke="#1f3d36" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.500 12v10m-4.500-4l4.500 4.500l4.500-4.500" stroke="#1f3d36" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>存在：老師自己下載的檔案</h3>
+      <div class="items">
+        <div><h4>字組檔（.json，分享給同事用）</h4><p>只有每課要考哪些字，沒有學生資料，可以寄給同事。</p></div>
+        <div><h4>備份檔（.json）、匯出的 Excel</h4><p>裡面有學生名字和成績，見下方「老師要注意」。</p></div>
+      </div>
+    </div>
+    <div class="place" style="--c:#cfe3f8">
+      <h3><svg aria-hidden="true" viewBox="0 0 32 32"><rect x="6" y="3" width="20" height="26" rx="3" fill="#fff" stroke="#1f3d36" stroke-width="2.4"/><path d="M11 10h10M11 16h10M11 22h6" stroke="#1f3d36" stroke-width="2.4" stroke-linecap="round"/></svg>存在：老師自己的 Google 表單與試算表</h3>
+      <div class="items">
+        <div><h4>平板作答的紀錄（選用）</h4><p>只有作答方式選「平板掃 QR code」，或印「回家學習單」給學生掃描時才有。送到表單的紀錄只有學生代號，沒有名字；平板上不留作答紀錄。QR code 裡有這次練習的設定和學生名字（讓學生在平板上點自己的名字），只給學生掃，不要貼到公開的地方。</p></div>
+      </div>
+    </div>
     <p class="note">「瀏覽器」指的是 Chrome、Edge、Safari 這些上網的程式。資料只在<b>同一台電腦、同一個瀏覽器、同一個網址</b>看得到；換電腦或換瀏覽器就看不到，要用備份檔搬過去。</p>
   </section>
 
@@ -98,7 +124,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 
   <section class="card">
     <h2>老師要注意</h2>
-    <ul>
+    <ul class="care">
       <li><b>每週下載一次備份檔</b>（識字評量右上角「選單 → 下載備份檔（換電腦用）」），存到隨身碟或學校的雲端硬碟。</li>
       <li><b>換電腦、換瀏覽器、清除瀏覽器資料之前，一定要先下載備份檔</b>，到新電腦再按「選單 → 匯入檔案」。清除瀏覽資料後，紀錄就找不回來了。</li>
       <li><b>不要用無痕視窗</b>：關掉視窗後，名單和紀錄都會不見。</li>
