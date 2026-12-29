@@ -26,6 +26,7 @@
 | 維護者上傳教材檔案、課本改版 | `materials/data-sources.md`「上傳教材檔案、課本改版時」、`materials/materials.md` |
 | 加入新的外部資料（課本、字頻、圖片、聲音、字型、程式元件） | `materials/data-sources.md`（同步更新「關於我們」頁 `about.html`） |
 | 有人提出新想法、要排優先順序 | `plans/roadmap.md`、`plans/idea-triage.md`、`plans/pending.md`；還沒做的計畫細節在 `plans/roadmap-plans.md`（老師學習單在 `plans/worksheet-plans.md`） |
+| 時間軸比較、學習摘要（心評、IEP）、統整分析、個別化學習單 | `plans/learning-profile.md` |
 | 數學工具、國語數學共用的遊戲玩法（闖關大地圖、攻城對抗、組合拖曳）、AI 出題 | `plans/math-and-games.md`（2026-11-06 討論稿） |
 | 直式生字練習簿（`tools/practice/`）、筆順圖、用教育部筆順資料做新功能 | `design/practice-design.md`（現況）；筆順資料的內容、教育部回信、授權要遵守什麼讀 `materials/stroke-data.md`；部件切分做法讀 `design/parts-strokes.md` |
 | 寫字評量（W1～W4）、寫字入口、螢幕出題、考卷 | `design/writing-design.md`（現況）、`plans/writing-discussion.md`（2026-11-07 討論稿）；第 3 版線上書寫（紀錄、正式評量、愛心分數、遊戲）讀 `plans/writing-v3.md` |
@@ -50,6 +51,7 @@
 | `plans/roadmap.md` | 開發路線圖（階段 A～F，版本規劃 2026-10-24 併入）、開放給其他老師前的準備 |
 | `plans/roadmap-plans.md` | 還沒做的計畫細節：E9～E11、平台首頁規劃、多人合作破關遊戲、網站瀏覽量統計 |
 | `plans/worksheet-plans.md` | 老師學習單生成器、部件識字學習單、寫字學習單的計畫細節 |
+| `plans/learning-profile.md` | 時間軸比較、學習摘要、統整分析、個別化學習單的方向與文獻（程式還沒做） |
 | `design/literacy-design.md` | 識字評量已定案的設計（評量目標、正式評量與練習、提示、評量時機、畫面）、待決的設計問題 |
 | `design/literacy-play.md` | 賓果整合與增強系統、部件重組 |
 | `design/parts-puzzle.md` | 部件拼圖（R8，2026-12-07 新增）：玩法、部件卡、放錯怎麼辦、紀錄 |
