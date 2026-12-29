@@ -201,14 +201,18 @@ function renderWriting(){
       <dt>題數</dt><dd>${ready ? `${q.count} 題，${minutes(q.sec)}` : "—"}</dd>
     </dl>
     ${state.lessons.length ? wrAdjHtml() : ""}
-    <p class="note">${WRITE_HOW[g.id]}</p>
     ${g.id === "W4" ? wrMaskOptsHtml() : ""}
-    <p class="sub">提示</p>
-    <p class="note" style="margin-top:0">${WRITE_HINT[g.id]}</p>
-    <p class="note">老師看大家寫完，再按「下一題」。出完全部題目會出現答案頁，可以帶學生對答案。<b>系統不留成績，也不存作答紀錄。</b></p>
     ${ready ? wrSetHtml() : ""}
-    <button class="go" id="wrGo" ${ready ? "" : "disabled"}>開始出題</button>
-    <div id="wrExam" class="wrexam"></div>`;
+    <div class="wrways">   <!-- 兩種用法各一張卡片（2026-12-29） -->
+      <section class="wrway" aria-labelledby="wrw1">
+        <h3 id="wrw1">在大螢幕出題</h3>
+        <p class="note">${WRITE_HOW[g.id]}</p>
+        <p class="note">${WRITE_HINT[g.id]}</p>
+        <p class="note">老師看大家寫完，再按「下一題」。出完全部題目會出現答案頁，可以帶學生對答案。<b>系統不留成績，也不存作答紀錄。</b></p>
+        <button class="go" id="wrGo" ${ready ? "" : "disabled"}>開始出題</button>
+      </section>
+      <section id="wrExam" class="wrway wrexam" aria-labelledby="wrw2"></section>
+    </div>`;
   $("#wrGo").onclick = () => { unlockSpeech(); writingStart(); };
   bindWrSet(box);
   box.querySelectorAll("[data-wmh]").forEach(b => b.onclick = () => { wrMaskOpt.how = b.dataset.wmh; wrSave(); render(); });
