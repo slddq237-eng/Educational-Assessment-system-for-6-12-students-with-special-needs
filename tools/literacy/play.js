@@ -1409,8 +1409,8 @@ function finish(){
       <div class="rrows"><div>這次一共做了 <b>${t.n}</b> 題</div><div>這次玩了 <b>${playTime(t.playMs)}</b></div></div>
       ${cheer}</div>`;
   }).join("") || `<p class="note">這次沒有作答紀錄。</p>`;
-  $("#rNote").textContent = (g.kind === "formal" ? "這次是正式評量，做完的結果會納入學習分析。" : "這次是練習，結果另外統計。")
-    + (left.length ? "沒有做完的紀錄會保留，但標成「中途結束」，不列入分析。" : "");
+  $("#rNote").textContent = (g.kind === "formal" ? "這次是正式評量，結果已經存好了。" : "這次是練習，結果已經存好了。")
+    + (left.length ? "有學生沒做完，做過的題目會留著、標成「中途結束」，但不算進老師專區的統計。" : "");
   showScreen("#result");
   drawStickers(g);             /* 先抽好貼紙、寫進紀錄（見 collect.js），平板送出的紀錄才有抽到什麼 */
   $("#rBook").hidden = !g.rewards || !g.done.size;   /* 有抽貼紙才有「看貼紙簿」 */

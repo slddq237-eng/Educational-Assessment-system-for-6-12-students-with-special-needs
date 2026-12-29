@@ -55,6 +55,7 @@ const THRESHOLDS = {SIG_ALPHA: 0.05, ABILITY_MARGIN: 0.15, ABILITY_MIN_N: 30, NO
 const READ = ([tab, kid, goal]) => {
   T.tab = tab; T.kid = kid; if (goal) T.simpleGoal = goal; renderTeacher();
   const box = document.querySelector('#tSimple'), flat = s => s.replace(/\s+/g, ' ').trim();
+  box.querySelectorAll('details').forEach(d => { d.open = true; });   /* 算法和數字收在「怎麼判斷的？」裡（2026-12-24），打開才讀得到 */
   const card = [...box.querySelectorAll('.tstats .tstat')].find(t => /^(常見錯誤類型|判讀（忘記部件／被干擾）)$/.test(t.querySelector('span').textContent));
   const sec = [...box.querySelectorAll('.ssec')].find(s => /^容易搞混的/.test((s.querySelector('h3') || {}).textContent || ''));
   const rows = sec ? [...sec.querySelectorAll('tr')].map(r => [...r.cells].map(c => flat(c.innerText))) : [];

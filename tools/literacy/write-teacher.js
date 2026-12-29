@@ -46,7 +46,7 @@ function wtSummary(rs){
     return wtTile(`${name}寫對率`, wtPct(known.filter(wtOk).length, known.length), `寫完再檢查 ${known.length} 題・老師判斷 ${free.filter(r => wtBool(r.wTeacher)).length} 題`);
   });
   return `<div class="tstats">${wtTile("做過", `${sess.length} 次`, `${days} 天・${rs.length} 題`)}${modes.join("")}</div>`
-    + wtNote("寫對率＝第一次按「寫好了」就寫對的比例；有老師判斷用老師的，沒有用程式的。只算「寫完再檢查」的題，程式不能判斷、老師也還沒判斷的題不算。");
+    + wtNote("寫對率＝第一次按「寫好了」就寫對的比例。老師有改判的照老師的，沒有的照程式的。「一筆一筆檢查」每一筆都有提示，所以不算。");
 }
 
 function wtTrend(rs){
@@ -56,7 +56,7 @@ function wtTrend(rs){
   const chips = have.length > 1 ? `<div class="trow"><span class="tl">看哪個模式</span>${chipRow(have, mode, "twmode")}</div>` : "";
   if(!list.length) return chips + wtNote(`「${esc(wtModeName(mode))}」還沒有寫完再檢查、有判斷結果的題（一筆一筆檢查的題不算）。`);
   return chips + granRow() + `<div class="tchart">${dailyChart(list, "acc", T.gran)}</div>`
-    + wtNote(`每個點是那段時間「${esc(wtModeName(mode))}」寫完再檢查的寫對率，共 ${list.length} 題。四種模式難度不一樣（描寫、抄寫看得到字），分開看，不要互相比。`);
+    + wtNote(`每個點是那段時間「${esc(wtModeName(mode))}」的寫對率，共 ${list.length} 題。描寫、抄寫看得到字，比默寫容易，所以分開看，不要互相比。`);
 }
 
 function wtErrors(rs){
@@ -64,15 +64,15 @@ function wtErrors(rs){
   if(!free.length && !step.length) return wtNote("還沒有沒寫對的題。");
   const has = (r, t) => (r.wErr || "").split(" ").includes(t), noType = free.filter(r => !r.wErr).length;
   const rows = WT_ERRS.map(t => [t, free.filter(r => has(r, t)).length, step.filter(r => has(r, t)).length]).filter(x => x[1] || x[2]);
-  const table = `<div class="tscroll"><table class="rec"><thead><tr><th>錯誤類型</th><th>寫完再檢查：沒寫對 ${free.length} 題中有幾題</th><th>一筆一筆檢查：寫錯過幾題</th></tr></thead><tbody>
+  const table = `<div class="tscroll"><table class="rec"><thead><tr><th>錯誤類型</th><th>整個字寫完才檢查（沒寫對 ${free.length} 題）</th><th>一筆一筆檢查</th></tr></thead><tbody>
     ${rows.map(([t, a, b]) => `<tr><td>${esc(t)}</td><td>${a ? `${a} 題（${wtPct(a, free.length)}）` : "—"}</td><td>${b ? `${b} 題` : "—"}</td></tr>`).join("")}
     ${noType ? `<tr><td>老師判斷沒寫對（程式沒找到錯）</td><td>${noType} 題（${wtPct(noType, free.length)}）</td><td>—</td></tr>` : ""}</tbody></table></div>`;
   const parts = new Map(); free.forEach(r => (r.wBadParts || "").split(" ").filter(Boolean).forEach(p => parts.set(p, (parts.get(p) || 0) + 1)));
   const top = [...parts].sort((a, b) => b[1] - a[1]).slice(0, SIMPLE_CHIPS);
-  return table + wtNote("一題可能有好幾種錯，加起來會超過 100%。錯誤類型是程式找的（老師改判不會改類型）；一筆一筆檢查的題，寫錯的那一筆當場重寫，所以分開算。")
+  return table + wtNote("同一題可能有好幾種錯。錯誤類型是程式找出來的，僅供參考。")
     + `<h4 class="wtsub">常沒寫對的部件</h4>` + (top.length
       ? `<div class="schips">${top.map(([p, n]) => `<div class="schip"><b class="wtpart">${esc(p)}</b><span>${n} 次</span></div>`).join("")}</div>`
-        + wtNote("寫完再檢查、沒寫對的題裡，程式找到沒寫對的部件（部件表第一層）。")
+        + wtNote("沒寫對的字裡，程式找到最常出錯的部件。")
       : wtNote("還沒有找到沒寫對的部件（有些字沒有部件資料）。"));
 }
 
@@ -81,7 +81,7 @@ function wtChars(rs){
     .filter(x => x.w >= 1).sort((a, b) => b.w - a.w || a.n - b.n).slice(0, SIMPLE_CHIPS);
   if(!list.length) return wtNote("還沒有寫錯的字。");
   return `<div class="schips">${list.map(x => `<div class="schip"><button class="charlink" data-twchar="${esc(x.c)}" title="看「${esc(x.c)}」每次寫的筆跡">${esc(x.c)}</button><span>沒寫對 ${x.w} 次<br>寫對率 ${wtPct(x.n - x.w, x.n)}</span></div>`).join("")}</div>`
-    + wtNote("所有模式一起算：寫完再檢查看寫對了沒（有老師判斷用老師的），一筆一筆檢查看每一筆是不是都一次就寫對。點字看這個字每次寫的筆跡。")
+    + wtNote("四種寫法一起算。點字可以看這個字每次寫的樣子。")
     + (T.wchar ? wtCharInk(rs, T.wchar) : "");
 }
 /* 點一個字：這個字每次寫的筆跡（黑色），底下淡灰色是標準字（畫法同作答紀錄的「看筆跡、改判」，records.js 的 inkPolys） */
@@ -108,7 +108,7 @@ function wtAgree(all){
   const modeOrder = n => WT_MODES.findIndex(x => x[1] === n), tolOrder = n => ["寬", "中", "嚴"].indexOf(n);
   const table = `<div class="tscroll"><table class="rec wtagree"><thead><tr><th></th><th>題數</th><th>一致率</th><th>程式寫對、老師沒寫對（程式太鬆）</th><th>程式沒寫對、老師寫對（程式太嚴）</th></tr></thead><tbody>
     ${row("全部", rs)}${group("分模式", r => wtModeName(wtMode(r)), modeOrder)}${group("分寬鬆度（當時用的；描寫自動嚴一級）", r => WR_TOL_X[r.wTol] || "沒有記錄", tolOrder)}${group("分書寫工具", toolName, () => 0)}</tbody></table></div>`;
-  return table + wtNote(`全部學生合計（每位學生的題數太少）。一致率要九成以上才開正式評量；少於 ${WT_MIN} 題的列是淡色，數字容易因為一題就大變，僅供參考。描寫、抄寫、遮擋書寫（CCC）是教學模式，要不要算進開正式評量的一致率，等資料夠了再決定。`)
+  return table + wtNote(`一致率＝程式和老師判斷一樣的比例。少於 ${WT_MIN} 題的用淡色，僅供參考。一致率要到九成以上，才會考慮開放正式評量。`)
     + `<h4 class="wtsub">用存下的筆跡重算：換成寬、中、嚴，哪一種最接近老師</h4>` + wtRe(rs);
 }
 function wtRe(rs){
@@ -138,12 +138,13 @@ function renderWriteTab(){
   side.innerHTML = `<div class="trow"><span class="tl">看誰</span>${chipRow(withData.map(k => [k.code, esc(kidLabel(k))]), T.wkid, "twkid")}</div>`;
   box.innerHTML = `<section class="ssec"><h2 class="sname">${esc(kid ? kidLabel(kid) : T.wkid)}<small style="font-size:18px;color:var(--muted)">　線上書寫</small></h2></section>`
     + wtSec("總體紀錄", wtSummary(rs)) + wtSec("寫對率的變化", wtTrend(rs)) + wtSec("錯誤類型", wtErrors(rs)) + wtSec("常寫錯的字", wtChars(rs))
-    + wtSec("程式判斷和老師一不一致（全部學生合計）", wtAgree(all));
+    + `<section class="ssec"><details class="wtagr" ${T.wagr ? "open" : ""}><summary><b>程式判斷得準不準</b>（全部學生合計，給想檢查程式的老師看，平常不用看）</summary>${wtAgree(all)}</details></section>`;
   const re = () => { const y = window.scrollY; saveT(); renderTeacher(); window.scrollTo(0, y); };
   side.querySelectorAll("[data-twkid]").forEach(b => b.onclick = () => { T.wkid = b.dataset.twkid; T.wchar = ""; re(); });
   box.querySelectorAll("[data-twmode]").forEach(b => b.onclick = () => { T.wmode = b.dataset.twmode; re(); });
   box.querySelectorAll("[data-tgran]").forEach(b => b.onclick = () => { T.gran = b.dataset.tgran; re(); });
   box.querySelectorAll("[data-twchar]").forEach(b => b.onclick = () => { T.wchar = T.wchar === b.dataset.twchar ? "" : b.dataset.twchar; re(); });
+  box.querySelector(".wtagr").ontoggle = e => { T.wagr = e.target.open; };
   const close = $("#wtCharClose"); if(close) close.onclick = () => { T.wchar = ""; re(); };
   bindChart(box);
 }

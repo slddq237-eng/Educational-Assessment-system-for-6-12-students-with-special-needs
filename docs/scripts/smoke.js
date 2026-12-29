@@ -27,7 +27,7 @@ const PAGES = [
   'tools/literacy/say-check.html',   /* 電腦語音試聽頁（2026-12-15）；下面另外檢查題目有列出來 */
   'tools/literacy/write-check.html',   /* 線上書寫試寫頁（2026-12-18）；下面另外照標準軌跡寫一個字 */
   'tools/prep/index.html',
-  'tools/practice/index.html',   /* 直式生字練習簿雛形（2026-11-12） */
+  'tools/practice/index.html',   /* 直式生字練習簿（2026-11-12） */
 ];
 
 /* 部件入口 window.Parts（shared/parts-api.js）：不用瀏覽器，直接載入資料檔檢查（2026-10-31 步驟 3a）。
