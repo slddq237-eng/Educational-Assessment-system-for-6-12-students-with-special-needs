@@ -117,7 +117,7 @@ function wrSave(){
   if(!WS) return;
   WS.used = new Date().toISOString();
   if(WS.goal === "W4") WS.mask = {...wrMaskOpt};
-  if(typeof EX !== "undefined" && EX && EX.raw === WS.items) WS.exam = {vers: examOpt.vers.map(v => ({...v})), w2: examOpt.w2, key: examOpt.key, times: examOpt.times};
+  if(typeof EX !== "undefined" && EX && EX.raw === WS.items) WS.exam = {vers: examOpt.vers.map(v => ({...v})), w2: examOpt.w2, key: examOpt.key, times: examOpt.times, layout: examOpt.layout};
   store(KEYS.writingSets, [WS, ...wrSets().filter(s => s.id !== WS.id)].slice(0, WR_MAX));
 }
 function wrDraw(){
@@ -141,7 +141,7 @@ function wrOpen(id){
   state.ed = BOOKS[state.book].edition;
   wrSkip.clear(); (s.skip || []).forEach(x => wrSkip.add(x));
   if(s.mask) Object.assign(wrMaskOpt, s.mask);
-  if(s.exam && typeof examOpt !== "undefined") Object.assign(examOpt, {vers: s.exam.vers && s.exam.vers.length ? s.exam.vers.map(v => ({...v})) : examOpt.vers, w2: s.exam.w2 || examOpt.w2, key: s.exam.key ?? null, times: s.exam.times || ""});
+  if(s.exam && typeof examOpt !== "undefined") Object.assign(examOpt, {vers: s.exam.vers && s.exam.vers.length ? s.exam.vers.map(v => ({...v})) : examOpt.vers, w2: s.exam.w2 || examOpt.w2, key: s.exam.key ?? null, times: s.exam.times || "", layout: s.exam.layout === "two" ? "two" : "fix"});   /* layout：試卷版型，2026-12-28 以前存的題目沒有，照「有訂正區」 */
   WS = s; wrSave(); render(); showStep(3);
 }
 /* 換電腦：存過的題目跟著備份檔走；還原時和這台電腦的合在一起（同一份不重複），留最近用的 WR_MAX 份 */
