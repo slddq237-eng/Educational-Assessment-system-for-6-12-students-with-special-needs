@@ -27,6 +27,7 @@ const partsAt = (c, from) => { const r = Parts.read(c, {from}); return r ? r.par
 const partsOf = c => partsAt(c, 1);   /* 第一層（生字一覽、「可拆開的字數」用） */
 /* 拆法來源：獨體字（拆不開）不算自動拆，不用檢查。manual＝老師確認過的人工拆法、pending＝人工拆法待確認、auto＝電腦自動拆（不一定適合教學） */
 const srcOf = c => { const r = partsOf(c).length && Parts.read(c, {from: 1}); return !r ? "" : r.source === "auto" ? "auto" : r.status === "已確認" ? "manual" : "pending"; };
+const SRC_CARD = {manual:"人工拆", pending:"人工拆，待確認", auto:"自動拆，請檢查"};   /* 生字一覽的卡片用（窄，一行放得下） */
 const SRC_NAME = {manual:"人工", pending:"人工（待確認）", auto:"自動（請檢查）", "":"—"};
 /* 拆到最細（含中間層）：老師「已確認」的第二層人工拆法直接用它（2026-10-28 維護者決定：老師寫的就是最細）；
    沒有，或人工拆法還在「待確認」（例如康軒四上 86 字舊的人工部件）：從人工拆法（沒有就用電腦自動拆，Parts.sub）開始，把部件一路往下拆，收集途中所有部件（不重複）；
@@ -57,21 +58,24 @@ const chosen = b => (state.lessons[b] || lessonKeys(b)).filter(n => BOOKS[b].les
 /* =========================================================
    3. 選範圍的畫面
    ========================================================= */
+/* 選項按鈕：on＝選到（淺綠底＋綠框） */
+const pick = (on, data, text) => `<button class="pick ${on ? "on" : ""}" aria-pressed="${on}" ${data}>${text}</button>`;
 function drawSetup(){
-  $("#books").innerHTML = BOOK_ORDER.map(b =>
-    `<button class="opt ${state.books.includes(b) ? "on" : ""}" data-book="${b}">${bookName(b)}<small>${lessonKeys(b).length} 課</small></button>`).join("");
+  /* 課本：一個版本一排，只寫年級 */
+  $("#books").innerHTML = [...new Set(BOOK_ORDER.map(b => BOOKS[b].edition))].map(ed => `<div class="ed"><span>${ed}</span><div class="row">${
+    BOOK_ORDER.filter(b => BOOKS[b].edition === ed).map(b => pick(state.books.includes(b), `data-book="${b}" aria-label="${bookName(b)}"`, gradeTerm(b))).join("")}</div></div>`).join("");
   $("#lessons").innerHTML = state.books.map(b => `<div class="book"><b>${bookName(b)}
-      <button class="mini" data-all="${b}">全選</button><button class="mini" data-none="${b}">清除</button></b>
-      <div class="row">${lessonKeys(b).map(n =>
-        `<button class="chip ${chosen(b).includes(n) ? "on" : ""}" data-b="${b}" data-n="${n}">${lessonName(b, n)}</button>`).join("")}</div></div>`).join("");
+      <button class="link" data-all="${b}">全選</button><button class="link" data-none="${b}">清除</button></b>
+      <div class="grid">${lessonKeys(b).map(n => pick(chosen(b).includes(n), `data-b="${b}" data-n="${n}"`, lessonName(b, n))).join("")}</div></div>`).join("");
   $("#kinds").innerHTML = [["both","全部生字"],["write","只看習寫字（要會寫）"],["read","只看認讀字（會認就好）"]].map(([id, t]) =>
-    `<button class="opt ${state.kind === id ? "on" : ""}" data-kind="${id}">${t}</button>`).join("");
+    pick(state.kind === id, `data-kind="${id}"`, t)).join("");
   $("#depth").innerHTML = [["first","第一層","拆成大塊：清＝氵＋青"],["second","第二層","再拆小一點：清＝氵＋龶＋月"],["all","拆到最細","大塊、小塊都列出來，找到最多"]].map(([id, t, s]) =>
-    `<button class="opt ${state.depth === id ? "on" : ""}" data-depth="${id}">${t}<small>${s}</small></button>`).join("");
+    pick(state.depth === id, `data-depth="${id}"`, `<span>${t}<small>${s}</small></span>`)).join("");
+  $("#savedBox").hidden = !ranges.length;
   $("#savedList").innerHTML = ranges.map((r, i) =>
     `<span class="saved"><button data-load="${i}">${esc(r.name)}</button><button class="x" data-del="${i}" aria-label="刪除 ${esc(r.name)}">✕</button></span>`).join("");
   $("#tabs").innerHTML = [["parts","部件排行"],["chars","生字一覽"],["freq","字頻"]].map(([id, t]) =>
-    `<button class="opt ${state.tab === id ? "on" : ""}" data-tab="${id}">${t}</button>`).join("");
+    `<button class="${state.tab === id ? "on" : ""}" aria-pressed="${state.tab === id}" data-tab="${id}">${t}</button>`).join("");
 }
 
 document.addEventListener("click", e => {
@@ -98,8 +102,21 @@ document.addEventListener("click", e => {
   }
   else if(d.del){ if(!confirm(`刪除「${ranges[d.del].name}」？`)) return; ranges.splice(d.del, 1); save(RANGES, ranges); }
   else return;
+  /* 畫面會整個重畫：用鍵盤操作時，把位置放回剛剛按的那一顆 */
+  const again = Object.entries(d).map(([k, v]) => `[data-${k}="${v}"]`).join("");
   update();
+  const el = document.querySelector(again); if(el) el.focus({preventScroll:true});
 });
+/* 點一個字，跳出是哪一課（平板、手機沒有滑鼠，看不到 title）；點別的地方或捲動就收起來 */
+const hideTip = () => { $("#tip").hidden = true; document.querySelectorAll(".chars .at").forEach(x => x.classList.remove("at")); };
+document.addEventListener("click", e => {
+  const t = e.target.closest(".chars span[title]"); hideTip(); if(!t) return;
+  const tip = $("#tip"), r = t.getBoundingClientRect();
+  t.classList.add("at"); tip.textContent = `「${t.textContent}」${t.title}`; tip.hidden = false;
+  tip.style.left = Math.max(10, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 10)) + "px";
+  tip.style.top = (r.top > tip.offsetHeight + 12 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+});
+addEventListener("scroll", hideTip, {passive:true});
 $("#saveRange").onclick = () => {
   const name = $("#rangeName").value.trim();
   if(!name){ $("#rangeName").focus(); return; }
@@ -127,6 +144,7 @@ function collect(){
 function learnedBefore(inRange){
   const old = new Map();
   for(const b of state.books){
+    if(!chosen(b).length) continue;   /* 這一本沒有勾課次：不能當成整本都學過（2026-12-29 修） */
     const first = Math.min(...chosen(b).map(Number));
     for(const k of BOOK_ORDER){
       const B = BOOKS[k];
@@ -164,9 +182,11 @@ function analyse(){
 }
 
 /* =========================================================
-   5. 結果畫面：三個重點數字＋目前分頁的表格
+   5. 結果畫面：三個重點數字＋目前分頁的內容
    ========================================================= */
 const where = x => `${bookName(x.b)} ${lessonName(x.b, x.n)}（${x.kind}）`;
+/* 田字格裡的字或部件；兩個字以上的部件縮小（.l2～.l4） */
+const tile = t => { const n = Math.min([...t].length, 4); return `<div class="tile ${n > 1 ? "l" + n : ""}">${esc(t)}</div>`; };
 const charSpan = x => `<span title="${esc(where(x))}">${esc(x.c)}</span>`;
 function drawResult(){
   const R = current = analyse();
@@ -177,35 +197,38 @@ function drawResult(){
   $("#stats").innerHTML = [
     [R.list.length, "範圍內的字（不重複）"],
     [R.rows.length, `常見部件（至少 ${$("#minN").value} 個字）`],
-    [top ? `${label(top.p)} ${top.xs.length}` : "—", "出現最多的部件"]
-  ].map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join("");
+    [top ? `<span class="zk" style="font-size:inherit;color:inherit">${esc(top.p)}</span> ${top.xs.length}` : "—", "出現最多的部件"]
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  $("#footText").textContent = `${R.list.length} 個字、${R.rows.length} 個常見部件`;
   $("#msg").textContent = "";
 
   if(state.tab === "parts"){
     const max = top ? top.xs.length : 1;
-    $("#table").innerHTML = R.rows.length ? `<table><thead><tr><th>排名</th><th>部件</th><th>有幾個字</th><th>有這個部件的生字（滑鼠移到字上看是哪一課）</th><th>以前學過、也有這個部件的字</th></tr></thead><tbody>${
-      R.rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td class="big">${esc(label(r.p))}</td>
-        <td class="n">${r.xs.length} 字（${Math.round(r.xs.length / R.list.length * 100)}%）<div class="bar" style="width:${r.xs.length / max * 100}%"></div></td>
-        <td class="chars">${r.xs.map(charSpan).join("")}</td>
-        <td class="chars old">${r.old.map(o => `<span title="${esc(o.where)}">${esc(o.c)}</span>`).join("") || "<span class=note>—</span>"}</td></tr>`).join("")}</tbody></table>
-      <p class="note">百分比＝有這個部件的字，占範圍內全部生字的比例。範圍內有 ${R.split} 個字拆得開，其他是拆不開的字（例如「人」「木」）。</p>`
+    $("#table").innerHTML = R.rows.length ? `<p class="note">點一下字，看是哪一課學的。</p><ol class="ranks">${
+      R.rows.map((r, i) => `<li><span class="no">${i + 1}</span>
+        <div class="part">${tile(r.p)}${LABEL[r.p] ? `<span>${esc(LABEL[r.p].slice(r.p.length))}</span>` : ""}</div>
+        <div><div class="cnt"><span>${r.xs.length} 個字（${Math.round(r.xs.length / R.list.length * 100)}%）</span><i style="--w:${r.xs.length / max * 100}%"></i></div>
+          <div class="chars">${r.xs.map(charSpan).join("")}</div>
+          ${r.old.length ? `<div class="old"><small>以前學過</small><div class="chars">${r.old.map(o => `<span title="${esc(o.where)}">${esc(o.c)}</span>`).join("")}</div></div>` : ""}</div></li>`).join("")}</ol>
+      <p class="note">百分比＝有這個部件的字，占範圍內全部生字的比例。範圍內有 ${R.split} 個字拆得開，其他是拆不開的字（例如「人」「木」）。「以前學過」＝同一個版本、更早的課教過，也有這個部件的字。</p>`
       : `<p class="note">沒有符合條件的部件。可以多勾幾課，或把「至少出現在」改小一點。</p>`;
   }
   else if(state.tab === "chars"){
     /* 拆法來源（開發路線圖 B3）：電腦自動拆的字標黃色，方便老師檢查；拆得不適合教學的，老師填在部件表（docs/materials/parts-table.xlsx）的人工手動欄 */
-    const auto = R.list.filter(x => srcOf(x.c) === "auto"), rows = state.autoOnly ? auto : R.list;
-    $("#table").innerHTML = R.list.length ? `<p class="note autonote">範圍內有 <b>${auto.length}</b> 個字的部件是電腦自動拆的（標黃色），不一定適合教學，例如「王＝一＋土」。發現拆得不好，請到平台首頁的「問題回報」告訴我們。
-      <label class="check"><input type="checkbox" id="autoOnly" ${state.autoOnly ? "checked" : ""}>只看自動拆的字</label></p>
-      <table><thead><tr><th>課次</th><th>字</th><th>種類</th><th>部件</th><th>拆法來源</th><th>語詞</th></tr></thead><tbody>${
-      rows.map(x => `<tr class="${srcOf(x.c) === "auto" ? "auto" : ""}"><td class="n">${esc(bookName(x.b))} ${esc(lessonName(x.b, x.n))}</td><td class="big">${esc(x.c)}</td><td class="n">${x.kind}</td>
-        <td class="chars">${esc(partsOf(x.c).map(label).join("＋") || "獨體字")}</td><td class="n">${SRC_NAME[srcOf(x.c)]}</td><td>${esc(wordOf(x.c, x.b))}</td></tr>`).join("")}</tbody></table>` : "";
+    const auto = R.list.filter(x => srcOf(x.c) === "auto"), rows = state.autoOnly ? auto : R.list, groups = new Map();
+    for(const x of rows){ const k = `${bookName(x.b)} ${lessonName(x.b, x.n)}`; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+    $("#table").innerHTML = R.list.length ? `<p class="note">範圍內有 <b>${auto.length}</b> 個字的部件是電腦自動拆的（標黃色），不一定適合教學，例如「王＝一＋土」。發現拆得不好，請到平台首頁的「問題回報」告訴我們。</p>
+      <div class="row"><label class="pick"><input type="checkbox" id="autoOnly" ${state.autoOnly ? "checked" : ""}>只看自動拆的字</label></div>${
+      [...groups].map(([k, xs]) => `<h3 class="les">${esc(k)}</h3><div class="cards">${xs.map(x => { const src = srcOf(x.c);
+        return `<div class="word ${src === "auto" ? "auto" : ""}">${tile(x.c)}<div><b>${esc(partsOf(x.c).map(label).join("＋") || "獨體字")}</b>
+          <small>${[x.kind, esc(wordOf(x.c, x.b))].filter(Boolean).join("・")}</small>${src ? `<small class="src">${SRC_CARD[src]}</small>` : ""}</div></div>`; }).join("")}</div>`).join("")}` : "";
     if($("#autoOnly")) $("#autoOnly").onchange = e => { state.autoOnly = e.target.checked; update(); };
   }
   else {
     $("#table").innerHTML = hasFreq
-      ? `<table><thead><tr><th>字頻排名（1＝最常用的字）</th><th>字</th><th>課次</th></tr></thead><tbody>${
+      ? `<p class="note">數字是常用程度的排名，1＝最常用的字。</p><div class="cards">${
           R.list.filter(x => FREQ[x.c]).sort((a, b) => FREQ[a.c] - FREQ[b.c]).map(x =>
-            `<tr><td class="n">${FREQ[x.c]}</td><td class="big">${esc(x.c)}</td><td>${esc(where(x))}</td></tr>`).join("")}</tbody></table>`
+            `<div class="word">${tile(x.c)}<div><b class="u">第 ${FREQ[x.c]} 名</b><small>${esc(bookName(x.b))}<br>${esc(lessonName(x.b, x.n))}・${x.kind}</small></div></div>`).join("")}</div>`
       : `<p class="warn">字頻資料還沒匯入。維護者確認字頻來源與授權後，放進 <code>shared/</code>，這裡就會依常用程度排出範圍內的字。</p>`;
   }
 }
@@ -241,3 +264,5 @@ $("#export").onclick = () => {
    ========================================================= */
 function update(){ save(STORE, state); drawSetup(); drawResult(); }
 update();
+/* 窄螢幕的「看結果」：結果已經在畫面上就收起來 */
+if("IntersectionObserver" in window) new IntersectionObserver(es => { $("#foot").hidden = es[0].isIntersecting; }, {rootMargin:"0px 0px -120px"}).observe($("#result"));
