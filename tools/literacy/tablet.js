@@ -108,21 +108,27 @@ function tabletGuide(goQr = true){
    老師電腦：產生 QR code
    只帶這次練習用得到的資料：設定、選的學生（代號、名字、年級）、這幾課的教學日期與字組、第 2～4 步的選擇
    ========================================================= */
+/* QR code 網址要短才好掃（2026-12-29 維護者回報：回家學習單的 QR code 平板有時掃不到；原本約 990 字、105×105 格）：
+   設定只帶和預設值（data.js 的 SETTINGS_DEFAULT）不一樣的，空的欄位（""、{}）不帶。平板讀的時候缺的設定用預設值、缺的欄位當成空的，
+   所以舊的 QR code（全部都帶）照樣讀得懂，已經印出去的學習單不用重印 */
+const isEmpty = v => v === "" || v == null || (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+const dropEmpty = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !isEmpty(v)));
+const sameDefault = (k, v) => k in SETTINGS_DEFAULT && JSON.stringify(SETTINGS_DEFAULT[k]) === JSON.stringify(v);
 function tabletPack(codes = selKids(), home = false){
   const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
   return {
     v:1, f:settings.tabletForm.id, e:settings.tabletForm.entry, ...(home ? {h:1} : {}),   /* h＝回家學習單（homesheet.js）：紀錄標成回家（place），不算進統計 */
-    d:{
-      [KEYS.ui]: ui,   /* 快速開始或進階設定（快速開始不用每位學生不同的提示，見 data.js 的 kidCfg） */
+    d:dropEmpty({
+      [KEYS.ui]: ui === "quick" ? "" : ui,   /* 平板沒帶時當成快速開始（setup.js 的 load 預設值） */   /* 快速開始或進階設定（快速開始不用每位學生不同的提示，見 data.js 的 kidCfg） */
       /* 正式評量的條件、設定畫面大小、表單網址平板用不到 */
       /* 練習：正式評量的條件用不到、不帶；正式評量：要帶選項數、主題、遊戲、計時（A3-18），平板才和老師電腦同一個條件 */
-      [KEYS.settings]: Object.fromEntries(Object.entries(settings).filter(([k]) => !/^(uiScale$|tabletForm$)/.test(k) && (state.kind === "formal" || !/^(formal|clockFormal$)/.test(k)))),
+      [KEYS.settings]: Object.fromEntries(Object.entries(settings).filter(([k, v]) => !/^(uiScale$|tabletForm$)/.test(k) && (state.kind === "formal" || !/^(formal|clockFormal$)/.test(k)) && !sameDefault(k, v))),
       [KEYS.kids]: codes.map(c => { const k = kidBy(c), p = planOf(k);
         return {code:k.code, name:k.name || "", grade:k.grade, sy:k.sy, ...(p.adjust ? {plans:{[PLAN_KEY]:{adjust:true, level:p.level}}} : {})}; }),   /* 回家學習單：一個 QR code 只放這一位學生，平板上顯示他的名字（2026-12-08 維護者決定，不顯示代號） */
       [KEYS.teach]: pick(teach, state.lessons),
       [KEYS.wordsets]: pick(wordSets, state.lessons)
-    },
-    st:{
+    }),
+    st:dropEmpty({
       kind:state.kind, prepost:state.prepost || "", goal:state.goal, mode:state.mode, limit:state.limit, lessons:state.lessons,
       pChoices:state.pChoices, pHints:[...state.pHints], pRule:state.pRule, qCount:state.qCount, qMethod:state.qMethod,
       themePick:state.themePick,
@@ -131,7 +137,7 @@ function tabletPack(codes = selKids(), home = false){
       ow:home ? {} : Object.fromEntries(codes.map(c => [c, ownPack(c)])),   /* 每位學生已收集哪幾張（平板的貼紙簿用） */
       av:Object.fromEntries(codes.map(c => [c, Rewards.get(c).avatar || {}]).filter(([, a]) => a.type === "animal").map(([c, a]) => [c, a.id])),   /* 老師電腦選的動物頭像（2026-12-09 維護者要求：手機、平板上和電腦一樣）；照片太大不帶，平板顯示預設動物 */
       kidHints:isQuick() || home ? {} : Object.fromEntries(codes.filter(c => state.kidHints[c]).map(c => [c, {hints:[...state.kidHints[c].hints], rule:state.kidHints[c].rule}]))
-    }
+    })
   };
 }
 /* 已收集哪幾張，壓成短短的字放進 QR code（2026-10-24 維護者決定，平板的貼紙簿用）：
