@@ -12,6 +12,7 @@
 | `mask-fix.js` | 聽音補部件（R5）的遮擋位置人工調整資料（`MASK_FIX` 個別字、`MASK_GROUP_FIX` 整組；由 `docs/scripts/make_mask_fix.js` 從 `docs/materials/mask-fix.json` 產生，不要手改）；選聽音補部件或開始作答時才由 `data.js` 的 `loadMaskFix` 載入；`data.js` 的 `maskShapes` 讀它 |
 | `teacher.css` | — | 老師專區的樣子（只管 `#teacher`；圖表、表格的基本樣式在 `index.html`） | — |
 | `sheets.css` | — | 彈出視窗的樣子（外框全部共用；內容管 `#kidsSheet`、`#datesSheet`、`#setSheet`） | — |
+| `kid.css` | — | 學生看到的「題目以外」的畫面：平板點名字、練習前說明、獎盃、結果、貼紙簿（作答畫面的樣式在 `index.html`，不寫在這裡）；字寶用 `play.js` 的 `zibao()` 畫 | — |
 | `setup.css` | — | 設定畫面的樣子（只管 `#setup`；作答畫面、老師專區的樣式在 `index.html`） | — |
 | `setup.js` | 4～5 | 設定畫面（快速開始、四個步驟、正式評量的前測／後測按鈕 `renderPrepost`）、學生名單（新增、封存、`deleteKid` 刪除學生連同紀錄與貼紙、新學期 `renderTidy` 整理名單）／教學日期／細部設定面板 | `render()`（任何設定改變都呼叫）、`setUi`、`splitKey`、`rtiDays`、`openSheet` |
 | `records.js` | 6～7 | 作答紀錄存取（IndexedDB）、`COLS` 紀錄欄位、Excel 匯出、紀錄面板、備份還原、匯入檔案（平板紀錄裡名單沒有的代號：`unknownPanel`、`unknownApply`，舊代號記在學生的 `oldCodes`，見 `design/kid-roster.md`「匯入規則」） | `records`（全部紀錄）、`saveRecord`、`updateRecord`、`exportXlsx`、`addBackupPart` |
