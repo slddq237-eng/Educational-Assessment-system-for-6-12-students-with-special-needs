@@ -10,7 +10,7 @@
   老師選一個字、在平板上用手指或觸控筆寫，按「寫好了」看程式怎麼判斷：學生看到的愛心和標準字，老師看的四個百分比、錯誤類型、沒寫對的部件。
   用來在學校平板實測：手指和觸控筆寫起來順不順、程式判斷和老師判斷一不一樣（一致率）、寬鬆度選哪一級。
   判斷方法在 shared/handwriting.js（window.Handwriting），標準答案是教育部的書寫軌跡 shared/stroke-track.js（Strokes.track）。
-  不存任何東西、不連外網、不讀這台電腦存的資料；最下面的「複製結果」貼給 Claude（不寫學生姓名）。
+  不存任何東西、不連外網、不讀這台電腦存的資料；最下面的「複製結果」貼到問題回報表單（不寫學生姓名）。
 -->
 <style>
 :root{color-scheme:light}
@@ -82,9 +82,12 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 </head>
 <body>
 <h1>線上書寫試寫頁</h1>
-<p class="note">寫字評量第 3 版（線上書寫）還在試做。這一頁讓老師選一個字、在平板上用手指或觸控筆寫，按「寫好了」看程式怎麼判斷。<b>不存任何東西</b>，關掉就沒了。</p>
-<p class="note">怎麼用：選課本和課次（或自己打字）→ 點一個字 → 在紅框裡寫 → 按「寫好了」→ 看程式的判斷，再按「老師判斷：寫對／沒寫對」。寫了幾個字之後，按最下面的「複製結果」貼給 Claude，用來調整判斷的寬鬆度。請不要寫學生姓名。</p>
-<p class="note">「練習方式」可以改成<b>描寫練習</b>（照著淡淡的字描）或<b>筆順練習</b>（空白格子）：每寫一筆就檢查，寫錯會跳紅色 ✘、那一筆不算，正確的那一筆會亮起來，重寫一次。</p>
+<p class="note">給老師自己試寫：看看「寫字評量」的程式怎麼判斷寫得對不對。這裡<b>不會存紀錄</b>，關掉就沒了。</p>
+<ol class="note" style="padding-left:1.4em">
+  <li>選課本和課次（或自己打字），點一個字。</li>
+  <li>用手指或觸控筆在紅框裡寫，寫完按「寫好了」，看程式的判斷。</li>
+  <li>覺得程式判斷錯了，按「老師判斷」的「寫對」或「沒寫對」，再按最下面的「複製結果」，貼到<a href="https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform" target="_blank" rel="noopener">問題回報表單</a>告訴我們（請不要寫學生姓名）。</li></ol>
+<p class="note">「練習方式」也可以選<b>描寫練習</b>（照著淡淡的字描）或<b>筆順練習</b>（在空白格子裡寫）：每寫一筆就檢查一次，寫錯會出現紅色 ✘，並亮出正確的那一筆，再寫一次就好。</p>
 <p class="box" id="dev"></p>
 <p class="warn" id="loading">正在下載筆畫資料…</p>
 
@@ -96,7 +99,7 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
   </div>
   <div class="chars" id="chars"></div>
   <p class="note" id="noTrack" hidden></p>
-  <p class="tol" style="margin:8px 0 0"><b>寬鬆度</b>
+  <p class="tol" style="margin:8px 0 0"><b>寬鬆度</b>（程式判斷要多嚴格）
     <label><input type="radio" name="tol" value="loose"> 寬</label>
     <label><input type="radio" name="tol" value="mid" checked> 中（正式評量固定用中）</label>
     <label><input type="radio" name="tol" value="strict"> 嚴</label></p>
@@ -137,7 +140,7 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
     <div class="hearts" id="hearts"></div>
     <div class="cmp">
       <figure><svg class="std" id="stdSvg" viewBox="0 0 512 512"></svg><figcaption>標準字</figcaption></figure>
-      <figure><svg class="mine" id="mineSvg" viewBox="0 0 512 512"></svg><figcaption>你寫的（對齊到標準字）</figcaption></figure>
+      <figure><svg class="mine" id="mineSvg" viewBox="0 0 512 512"></svg><figcaption>你寫的（疊在標準字上）</figcaption></figure>
     </div>
     <p class="legend" id="legend"><i style="background:#2e8b3d"></i>寫對<i style="background:#c0392b"></i>沒寫對<i style="background:#8e44ad"></i>多寫<i style="background:#f39c12"></i>少寫</p>
     <div class="tools">
@@ -147,15 +150,15 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
     </div>
 
     <details class="teacher" open>
-      <summary>老師看的（之後的練習版只在老師專區顯示）</summary>
+      <summary>給老師看的詳細結果</summary>
       <table id="tbl"></table>
-      <p class="note" style="margin:6px 0 0">三種寬鬆度同時算一次（只有上面選的那一級會給學生看）：</p>
+      <p class="note" style="margin:6px 0 0">同一個字，用三種寬鬆度判斷的結果：</p>
       <table id="tolTbl"></table>
-      <p class="note" style="margin:0">字形吻合（試驗）：不管寫了幾筆、先寫哪一筆，只看每一筆標準筆畫有沒有被寫到、有沒有多出來的線；兩筆連成一筆寫也算寫到。只給老師比較，不影響愛心和「寫對」。</p>
+      <p class="note" style="margin:0">字形吻合（試驗）：只看寫出來的字像不像，不管筆數和筆順。給老師參考，不影響愛心和「寫對」。</p>
       <div class="judge">老師判斷：<button id="tYes">寫對</button><button class="no" id="tNo">沒寫對</button>
         <input type="text" id="tNote" placeholder="備註（例如：寫成什麼字）" aria-label="備註" style="flex:1 1 12em;min-width:0"></div>
       <!-- 計分怎麼算（2026-12-21）：這個字每一筆的判斷和算式，加上判斷規則；內容由 write-explain.js 產生 -->
-      <details id="how"><summary>計分怎麼算（點開看這個字的分數怎麼算出來）</summary><div id="howBody"></div></details>
+      <details id="how"><summary>計分怎麼算（想知道細節再點開）</summary><div id="howBody"></div></details>
     </details>
   </div>
 </div>
@@ -163,22 +166,22 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
 <h2>結果</h2>
 <p class="note" id="tally">還沒有判斷過的字。</p>
 <p class="pick"><button id="copy">複製結果</button>
-  <label><input type="checkbox" id="withInk" style="width:20px;height:20px;vertical-align:-4px"> 附上筆跡（給 Claude 調整判斷用；只有座標，沒有姓名）</label></p>
+  <label><input type="checkbox" id="withInk" style="width:20px;height:20px;vertical-align:-4px"> 附上寫字的線條（讓我們看得出是怎麼寫的；沒有姓名）</label></p>
 <textarea id="out" rows="10" readonly aria-label="結果文字"></textarea>
 <p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-29k"></script>
-<script src="../../shared/parts.js?v=2026-12-29k"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-29k"></script>
-<script src="../../shared/parts-api.js?v=2026-12-29k"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-29k"></script>
-<script src="../../shared/handwriting.js?v=2026-12-29k"></script>
-<script src="../../shared/common.js?v=2026-12-29k"></script>
+<script src="../../shared/lessons.js?v=2026-12-29l"></script>
+<script src="../../shared/parts.js?v=2026-12-29l"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-29l"></script>
+<script src="../../shared/parts-api.js?v=2026-12-29l"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-29l"></script>
+<script src="../../shared/handwriting.js?v=2026-12-29l"></script>
+<script src="../../shared/common.js?v=2026-12-29l"></script>
 <!-- 描寫練習、筆順練習（write-practice.js 的 window.Practice）：用到下面頁面程式的名稱，按下去才呼叫 -->
-<script src="write-practice.js?v=2026-12-29k"></script>
+<script src="write-practice.js?v=2026-12-29l"></script>
 <!-- 計分怎麼算（write-explain.js 的 window.Explain） -->
-<script src="write-explain.js?v=2026-12-29k"></script>
+<script src="write-explain.js?v=2026-12-29l"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -190,7 +193,7 @@ const device = (() => {
   const ua = navigator.userAgent, m = ua.match(/\(([^)]*)\)/);
   return `${m ? m[1] : ua}｜螢幕 ${screen.width}×${screen.height}｜觸控點 ${navigator.maxTouchPoints || 0}`;
 })();
-$("#dev").innerHTML = `這台裝置：${esc(device)}<br><span class="note">寫的時候用了手指、觸控筆還是滑鼠，程式會自己偵測。用觸控筆寫過以後，手掌碰到格子不算一筆。</span>`;
+$("#dev").innerHTML = `這台裝置：${esc(device)}<br><span class="note">寫的時候用了手指、觸控筆還是滑鼠，程式會自己分辨。用觸控筆寫過一筆以後，手掌碰到格子就不會算進去。</span>`;
 
 /* 2. 選字：課本和課次的生字，或自己打字 */
 let list = [], at = -1;
@@ -218,7 +221,7 @@ function renderChars(){
   const no = list.filter(c => !Strokes.track(c));
   $("#chars").innerHTML = list.map((c, i) => `<button data-i="${i}" class="${i === at ? "on" : ""} ${Strokes.trackReady() && !Strokes.track(c) ? "no" : ""}">${esc(c)}</button>`).join("");
   $("#noTrack").hidden = !Strokes.trackReady() || !no.length;
-  $("#noTrack").textContent = `虛線的字（${no.join("、")}）沒有教育部書寫軌跡，程式不能判斷，寫完只顯示你寫的，請老師看（writing-v3.md 3-3）。`;
+  $("#noTrack").textContent = `虛線框的字（${no.join("、")}）程式還不會判斷，寫完請老師自己看。`;
 }
 $("#book").onchange = fillLessons;
 $("#lesson").onchange = useLesson;
@@ -247,7 +250,7 @@ function setStatus(){
   if(cur.mode !== "free"){ Practice.status(); return; }
   $("#done").hidden = $("#traceLbl").hidden = false;
   const n = (Strokes.track(cur.c) || []).length;
-  $("#status").textContent = `要寫的字：「${cur.c}」${n ? `（標準 ${n} 畫）` : "（沒有書寫軌跡）"}，已經寫了 ${cur.strokes.length} 筆。`;
+  $("#status").textContent = `要寫的字：「${cur.c}」${n ? `（標準 ${n} 畫）` : "（這個字程式還不會判斷）"}，已經寫了 ${cur.strokes.length} 筆。`;
   for(const id of ["done", "undo", "clear", "next1"]) $("#" + id).disabled = !cur || !!cur.res;
   $("#trace").disabled = !cur || !!cur.res || !Strokes.each(cur.c);
 }
@@ -341,7 +344,7 @@ function showResult(){
   $(".judge").hidden = false;
   /* 學生看到的 */
   if(!r){
-    $("#verdict").textContent = "這個字請老師看（沒有教育部書寫軌跡，程式不能判斷）";
+    $("#verdict").textContent = "這個字程式還不會判斷，請老師自己看";
     $("#hearts").innerHTML = "";
   } else {
     $("#verdict").textContent = r.correct ? "寫對了！" : r.m ? "看看標準字，再寫一次吧" : "還沒有寫喔";
@@ -367,17 +370,17 @@ function showResult(){
   const cv = cur.cov[tolNow()], covText = x => `${x.correct ? "✔" : "✘"} ${x.pct}%` +
     (x.correct ? "" : `（${[x.missing.length ? `沒寫到第 ${x.missing.map(j => j + 1).join("、")} 筆` : "", x.extra > .1 ? `多出來的筆跡 ${Math.round(x.extra * 100)}%` : ""].filter(Boolean).join("；")}）`);
   $("#tbl").innerHTML = !r
-    ? row("寫對（程式判斷）", "程式不能判斷（沒有書寫軌跡）") + row("寫了幾筆", cur.strokes.length) + row("書寫工具", toolText()) + row("開始寫秒數", wrote) + row("寫完秒數", sec(cur.doneAt - cur.shownAt)) + row("提示", hints)
+    ? row("寫對（程式判斷）", "程式還不會判斷這個字") + row("寫了幾筆", cur.strokes.length) + row("書寫工具", toolText()) + row("開始寫秒數", wrote) + row("寫完秒數", sec(cur.doneAt - cur.shownAt)) + row("提示", hints)
     : row("寫對（程式判斷）", r.correct ? "✔ 寫對" : "✘ 沒寫對") +
       row("綜合", r.pct.total + "%") + row("筆畫", r.pct.stroke + "%") + row("筆順", r.pct.order + "%") + row("結構", r.pct.struct + "%") +
       row("愛心", `${r.hearts} 顆`) + row("筆數", `標準 ${r.n} 畫，寫了 ${r.m} 筆`) +
       row("字形吻合（試驗）", covText(cv)) +
-      row("錯誤類型", r.errors.join("、") || "沒有") + row("沒寫對的部件", r.badParts === null ? "—（這個字沒有拆第一層部件）" : partNames(c, r.badParts) || "沒有") +
+      row("錯誤類型", r.errors.join("、") || "沒有") + row("沒寫對的部件", r.badParts === null ? "—（這個字沒有拆部件）" : partNames(c, r.badParts) || "沒有") +
       row("寬鬆度", Handwriting.TOL_NAME[r.tol]) + row("書寫工具", toolText()) + row("開始寫秒數", wrote) + row("寫完秒數", sec(cur.doneAt - cur.shownAt)) + row("提示", hints);
   $("#tolTbl").innerHTML = "<tr><th>寬鬆度</th><th>寫對</th><th>字形吻合（試驗）</th><th>綜合</th><th>筆畫</th><th>筆順</th><th>結構</th><th>錯誤類型</th></tr>" +
     ["loose", "mid", "strict"].map(t => { const x = cur.res[t]; return x ? `<tr><td>${Handwriting.TOL_NAME[t]}</td><td>${x.correct ? "✔" : "✘"}</td><td>${covText(cur.cov[t])}</td><td>${x.pct.total}%</td><td>${x.pct.stroke}%</td><td>${x.pct.order}%</td><td>${x.pct.struct}%</td><td>${x.errors.join("、") || "—"}</td></tr>` : ""; }).join("");
   $("#tolTbl").previousElementSibling.hidden = $("#tolTbl").nextElementSibling.hidden = $("#tolTbl").hidden = !r;
-  $("#howBody").innerHTML = r ? Explain.free(r, cv) : '<p class="note">這個字沒有教育部書寫軌跡，程式不能判斷，沒有算分。</p>';
+  $("#howBody").innerHTML = r ? Explain.free(r, cv) : '<p class="note">程式還不會判斷這個字，所以沒有算分。</p>';
   $("#tYes").classList.toggle("on", cur.judged === true);
   $("#tNo").classList.toggle("on", cur.judged === false);
 }
@@ -425,7 +428,7 @@ function renderOut(){
   const rate = f => ["loose", "mid", "strict"].map(t => `${Handwriting.TOL_NAME[t]} ${f(t)} 個（${pc(f(t))}%）`).join("、");
   const free = log.filter(x => x.mode === "free"), prac = log.filter(x => x.mode !== "free");
   $("#tally").textContent = (free.length
-    ? `老師判斷了 ${free.length} 個字（程式能判斷的 ${scored.length} 個）。和老師一樣——現在的判斷（每一筆配對）：${rate(agree)}；字形吻合（試驗）：${rate(agreeCov)}。目標是九成（writing-v3.md 3-1）。`
+    ? `老師判斷了 ${free.length} 個字${scored.length < free.length ? `（其中 ${free.length - scored.length} 個程式還不會判斷）` : ""}。${scored.length ? `程式和老師判斷一樣的：${rate(agree)}。只看「字形吻合（試驗）」的話：${rate(agreeCov)}。` : ""}`
     : prac.length ? "" : "還沒有判斷過的字。") + (prac.length ? (free.length ? " " : "") + Practice.tally(prac) : "");
   const lines = [`線上書寫試寫結果（${new Date().toLocaleString("zh-TW")}）`, `裝置：${device}`,
     ...(free.length ? [`一致率（程式能判斷的 ${scored.length} 個字）：每一筆配對 寬 ${pc(agree("loose"))}%、中 ${pc(agree("mid"))}%、嚴 ${pc(agree("strict"))}%；字形吻合 寬 ${pc(agreeCov("loose"))}%、中 ${pc(agreeCov("mid"))}%、嚴 ${pc(agreeCov("strict"))}%`] : []), ""];

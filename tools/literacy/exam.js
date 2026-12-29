@@ -6,7 +6,7 @@
    - 每一題由左到右：題目 → 答案格 → 一條直的虛線（摺線，可以摺起來蓋住答案） → 訂正格 4 格（2026-11-10 維護者從 3 格改成 4 格）。
    - 考試方法下面有一段訂正方法：1. 看一看 2. 摺起來 3. 訂正（看過正確的字以後摺起來蓋住，自己寫出來，主動書寫才記得住）。
    - 格子三種大小：小 1.5、中 1.8（預設）、大 2.2 公分；格線預設十字格。
-   - 「字型尺提示」可勾選：照這個字的結構（shared/parts-api.js 的 Parts.struct：左右、上下、包圍…）畫虛線分區，
+   - 「字形尺提示」可勾選：照這個字的結構（shared/parts-api.js 的 Parts.struct：左右、上下、包圍…）畫虛線分區，
      左右、上下、左中右、上中下的分線照字的比例（shared/ruler.js，2026-11-10 維護者要求；表裡沒有的字從正中間分），
      每一塊一種淡色底（第一塊淡藍、第二塊淡黃、第三塊淡綠，2026-10-21 E9 定的樣式）；訂正格的提示跟著答案格。
      沒有分區的字（獨體字、交疊）照樣用十字格。黑白印表機印不出底色，虛線還在。
@@ -28,7 +28,7 @@ const EXAM_METHOD = {
   W3: "把部件組合起來，在格子裡寫出國字。",
   W4: "看被遮住一部分的字，在格子裡寫出完整的國字。"
 };
-const examOpt = {size: "m", ruler: false, vers: [{size: "m", ruler: false}], w2: "char", key: null, times: "", teach: false, layout: "fix"};   /* vers：要印的版本（格子大小＋有沒有字型尺），可以好幾個；size、ruler 是排版時「這一個版本」用的 */   /* 這次打開網頁時記得（不存起來）；key：null＝照預設（聽音寫字預設要印答案頁） */
+const examOpt = {size: "m", ruler: false, vers: [{size: "m", ruler: false}], w2: "char", key: null, times: "", teach: false, layout: "fix"};   /* vers：要印的版本（格子大小＋有沒有字形尺），可以好幾個；size、ruler 是排版時「這一個版本」用的 */   /* 這次打開網頁時記得（不存起來）；key：null＝照預設（聽音寫字預設要印答案頁） */
 const examKey = (g = state.goal) => examOpt.key ?? g === "W2";
 /* 老師寫正確答案的格子只給「一題一個字」的功能：聽音寫字考國字、看部件寫字（2026-11-11 維護者決定）；考語詞、看注音寫國字沒有，老師寫在空白處 */
 const examTeachOk = (g = state.goal) => g === "W3" || g === "W4" || (g === "W2" && examOpt.w2 === "char");
@@ -185,7 +185,7 @@ function examAdjRender(){
   box.querySelectorAll("button[data-ch]").forEach(bt => bt.onclick = () => { const it = EX.raw[+bt.dataset.i]; it.vs[bt.dataset.ch] = +bt.dataset.n; examBuild(); examRender(); examAdjRender(); });
 }
 
-/* 一個格子：十字格，或字型尺（結構虛線＋淡色底）。畫法搬到 shared/ruler-cell.js（2026-11-12），這裡只決定這一份考卷要不要用字型尺 */
+/* 一個格子：十字格，或字形尺（結構虛線＋淡色底）。畫法搬到 shared/ruler-cell.js（2026-11-12），這裡只決定這一份考卷要不要用字形尺 */
 function cellHtml(c){ return RulerCell.html(c, {ruler: examOpt.ruler}); }
 
 /* 同一個語詞的字合併成一題（2026-11-10 維護者決定）：
@@ -209,7 +209,7 @@ function examGroup(items, goal){
   return out;
 }
 
-/* W1：題目裡的空格就是答案格（2026-11-10 維護者決定）：格子照選的大小、有十字格或字型尺，右邊是直排注音；其他字照常加注音 */
+/* W1：題目裡的空格就是答案格（2026-11-10 維護者決定）：格子照選的大小、有十字格或字形尺，右邊是直排注音；其他字照常加注音 */
 function examAskW1(it){
   const hole = ch => `<span class="exhole">${cellHtml(ch[0])}<span class="zyonly">${esc(ch)}</span></span>`;
   if(!it.w) return hole(wrTarget(it));

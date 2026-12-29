@@ -13,6 +13,8 @@ const $ = s => document.querySelector(s);
 const hasFreq = typeof FREQ !== "undefined";
 
 /* 單一筆畫：預設不列入排行（幾乎每個字都有，對教學沒有幫助） */
+/* 「上半、下半、左半、右半」是打不出來的部件暫時取的名稱，每個字的「上半」長得都不一樣（docs/design/fill-part-options.md），不能合在一起數，排行裡不列（2026-12-24） */
+const isPlaceName = p => /^[上下左右]半$/.test(p);
 const STROKES = new Set([..."一丨丿丶乙乚亅㇇㇀㇉𠃌𠃋𠄌𠂆𠃊𠄎𡿨"]);
 /* 同一個部件的不同寫法合併計算；顯示名稱另外補充說明 */
 const ALIAS = {"糸":"糹"};
@@ -62,9 +64,9 @@ function drawSetup(){
       <button class="mini" data-all="${b}">全選</button><button class="mini" data-none="${b}">清除</button></b>
       <div class="row">${lessonKeys(b).map(n =>
         `<button class="chip ${chosen(b).includes(n) ? "on" : ""}" data-b="${b}" data-n="${n}">${lessonName(b, n)}</button>`).join("")}</div></div>`).join("");
-  $("#kinds").innerHTML = [["both","習寫字＋認讀字"],["write","只看習寫字"],["read","只看認讀字"]].map(([id, t]) =>
+  $("#kinds").innerHTML = [["both","全部生字"],["write","只看習寫字（要會寫）"],["read","只看認讀字（會認就好）"]].map(([id, t]) =>
     `<button class="opt ${state.kind === id ? "on" : ""}" data-kind="${id}">${t}</button>`).join("");
-  $("#depth").innerHTML = [["first","第一層","按結構拆成 2～3 塊"],["second","第二層","可教學角度，拆到部首"],["all","拆到最細","部件再往下拆（含中間層）"]].map(([id, t, s]) =>
+  $("#depth").innerHTML = [["first","第一層","拆成大塊：清＝氵＋青"],["second","第二層","再拆小一點：清＝氵＋龶＋月"],["all","拆到最細","大塊、小塊都列出來，找到最多"]].map(([id, t, s]) =>
     `<button class="opt ${state.depth === id ? "on" : ""}" data-depth="${id}">${t}<small>${s}</small></button>`).join("");
   $("#savedList").innerHTML = ranges.map((r, i) =>
     `<span class="saved"><button data-load="${i}">${esc(r.name)}</button><button class="x" data-del="${i}" aria-label="刪除 ${esc(r.name)}">✕</button></span>`).join("");
@@ -141,7 +143,7 @@ function learnedBefore(inRange){
 function analyse(){
   const list = collect(), inRange = new Set(list.map(x => x.c));
   const hide = $("#hideStroke").checked, minN = Number($("#minN").value);
-  const partsFor = c => [...(state.depth === "all" ? allParts(c) : new Set(partsAt(c, state.depth === "second" ? 2 : 1)))].filter(p => !(hide && STROKES.has(p)));
+  const partsFor = c => [...(state.depth === "all" ? allParts(c) : new Set(partsAt(c, state.depth === "second" ? 2 : 1)))].filter(p => !isPlaceName(p) && !(hide && STROKES.has(p)));
   /* 部件 → 含這個部件的生字 */
   const byPart = new Map();
   for(const x of list) for(const p of partsFor(x.c)){
@@ -181,18 +183,18 @@ function drawResult(){
 
   if(state.tab === "parts"){
     const max = top ? top.xs.length : 1;
-    $("#table").innerHTML = R.rows.length ? `<table><thead><tr><th>排名</th><th>部件</th><th>出現字數</th><th>範圍內的字（游標移到字上看課次）</th><th>學過的舊字（可串聯複習）</th></tr></thead><tbody>${
+    $("#table").innerHTML = R.rows.length ? `<table><thead><tr><th>排名</th><th>部件</th><th>有幾個字</th><th>有這個部件的生字（滑鼠移到字上看是哪一課）</th><th>以前學過、也有這個部件的字</th></tr></thead><tbody>${
       R.rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td class="big">${esc(label(r.p))}</td>
         <td class="n">${r.xs.length} 字（${Math.round(r.xs.length / R.list.length * 100)}%）<div class="bar" style="width:${r.xs.length / max * 100}%"></div></td>
         <td class="chars">${r.xs.map(charSpan).join("")}</td>
         <td class="chars old">${r.old.map(o => `<span title="${esc(o.where)}">${esc(o.c)}</span>`).join("") || "<span class=note>—</span>"}</td></tr>`).join("")}</tbody></table>
-      <p class="note">出現率＝含這個部件的字 ÷ 範圍內的字。可拆成部件的字有 ${R.split} 個，其餘是獨體字（例如「人」「木」）。</p>`
+      <p class="note">百分比＝有這個部件的字，占範圍內全部生字的比例。範圍內有 ${R.split} 個字拆得開，其他是拆不開的字（例如「人」「木」）。</p>`
       : `<p class="note">沒有符合條件的部件。可以多勾幾課，或把「至少出現在」改小一點。</p>`;
   }
   else if(state.tab === "chars"){
     /* 拆法來源（開發路線圖 B3）：電腦自動拆的字標黃色，方便老師檢查；拆得不適合教學的，老師填在部件表（docs/materials/parts-table.xlsx）的人工手動欄 */
     const auto = R.list.filter(x => srcOf(x.c) === "auto"), rows = state.autoOnly ? auto : R.list;
-    $("#table").innerHTML = R.list.length ? `<p class="note autonote">範圍內有 <b>${auto.length}</b> 個字的部件是電腦自動拆的（標黃色），不一定適合教學，例如「王＝一＋土」。發現拆得不好，跟 Claude 說「○ 改成怎麼拆」，或用部件拆解表修正。
+    $("#table").innerHTML = R.list.length ? `<p class="note autonote">範圍內有 <b>${auto.length}</b> 個字的部件是電腦自動拆的（標黃色），不一定適合教學，例如「王＝一＋土」。發現拆得不好，請到平台首頁的「問題回報」告訴我們。
       <label class="check"><input type="checkbox" id="autoOnly" ${state.autoOnly ? "checked" : ""}>只看自動拆的字</label></p>
       <table><thead><tr><th>課次</th><th>字</th><th>種類</th><th>部件</th><th>拆法來源</th><th>語詞</th></tr></thead><tbody>${
       rows.map(x => `<tr class="${srcOf(x.c) === "auto" ? "auto" : ""}"><td class="n">${esc(bookName(x.b))} ${esc(lessonName(x.b, x.n))}</td><td class="big">${esc(x.c)}</td><td class="n">${x.kind}</td>
@@ -201,7 +203,7 @@ function drawResult(){
   }
   else {
     $("#table").innerHTML = hasFreq
-      ? `<table><thead><tr><th>字頻排名</th><th>字</th><th>課次</th></tr></thead><tbody>${
+      ? `<table><thead><tr><th>字頻排名（1＝最常用的字）</th><th>字</th><th>課次</th></tr></thead><tbody>${
           R.list.filter(x => FREQ[x.c]).sort((a, b) => FREQ[a.c] - FREQ[b.c]).map(x =>
             `<tr><td class="n">${FREQ[x.c]}</td><td class="big">${esc(x.c)}</td><td>${esc(where(x))}</td></tr>`).join("")}</tbody></table>`
       : `<p class="warn">字頻資料還沒匯入。維護者確認字頻來源與授權後，放進 <code>shared/</code>，這裡就會依常用程度排出範圍內的字。</p>`;
@@ -223,7 +225,7 @@ $("#export").onclick = () => {
     sheet = "生字一覽";
     rows = current.list.map(x => ({"課本": bookName(x.b), "課次": lessonName(x.b, x.n), "字": x.c, "種類": x.kind,
       "部件": partsOf(x.c).map(label).join("＋") || "獨體字", "拆法來源": SRC_NAME[srcOf(x.c)], "語詞": wordOf(x.c, x.b)}));
-  } else { $("#msg").textContent = "字頻資料匯入後才能匯出。"; return; }
+  } else { $("#msg").textContent = "「字頻」這一頁不能匯出，請切到「部件排行」或「生字一覽」再按。"; return; }
   /* Excel 元件按匯出時才載入（見 shared/common.js 的 loadXlsx） */
   setMsg("#msg", "準備匯出…");
   loadXlsx().then(() => {
