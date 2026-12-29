@@ -129,6 +129,7 @@ function kidsWithData(){ const have = new Set(records.filter(okRec).map(r => r.k
    原本的選單、圖、表收進最下面的「進階」（預設收起）。
    ========================================================= */
 /* 錯誤類型在老師畫面上的名稱：同詞／同音／形近（維護者 2026-10-25 決定；只改顯示，紀錄裡存的 errorType 不變，同詞易混＝同詞） */
+const TYPE_PLAIN = {同詞:"（同一個語詞裡的另一個字）", 同音:"（唸起來一樣的字）", 形近:"（長得像的字）", 同部件:"（有相同部件的字）"};   /* 錯誤類型的白話說明（2026-12-24） */
 const typeName = t => ({同詞易混:"同詞"})[t] || t;
 /* =========================================================
    統計上顯著（維護者 2026-11-11）：「特別容易搞混」「忘記部件」「被干擾」這類說法，p 值要小於 SIG_ALPHA 才下判斷，不然一律寫「看不出來」。
@@ -183,9 +184,9 @@ function dailyChart(rs, metric, gran = "day"){
 /* 流暢性（計時挑戰、流暢性模式）：每一回合＝一位學生做完一次，每分鐘第一次就答對幾個；一天一個點，正式評量和練習的回合全部算 */
 function fluencySection(all){
   const flu = all.filter(r => r.mode === "flu" && r.timeLimit);
-  if(!flu.length) return `<p class="note" style="margin:0">還沒有流暢性的紀錄。做「計時挑戰」（或進階設定的流暢性模式），這裡就會出現每天每分鐘認出幾個字。</p>`;
+  if(!flu.length) return `<p class="note" style="margin:0">還沒有流暢性的紀錄。做過「計時挑戰」（就是流暢性模式），這裡就會出現每天每分鐘認出幾個字。</p>`;
   const n = rounds(flu).length;
-  return `<div class="tchart">${dailyChart(flu, "flu")}</div><p class="note">流暢性＝限時內第一次就答對的字數，換算成每分鐘幾個（越高越流暢）。每個點是那一天所有回合的平均，共 ${n} 個回合；正式評量和練習的流暢性回合全部算。</p>`;
+  return `<div class="tchart">${dailyChart(flu, "flu")}</div><p class="note">流暢性就是認字又快又正確的程度。每個點是那一天平均每分鐘第一次就答對幾個字，越高越熟練。共做了 ${n} 回，正式評量和練習都算。</p>`;
 }
 /* 第五張卡「常見錯誤類型」（維護者 2026-11-11：要和下面「容易搞混的字／部件」同步，沒有統計顯著就寫「不確定」，不要寫成已經有結論）：
    選字版面＝和「容易搞混的字」用同一個判斷（sigTypes）；選部件版面＝和「容易搞混的部件」用同一個判讀（partStats） */
@@ -193,16 +194,16 @@ function errorTile(rs, partsPage){
   if(partsPage){
     const st = partStats(rs), u = partUnit(st);
     if(!st.n) return ["判讀", "—", "還沒有可以分析的紀錄"];
-    const sub = st.tag === "接近亂猜" ? (st.isR5 ? `正確率 ${partPct(st.ability.acc)}，亂猜水準約 ${partPct(st.ability.chance)}` : `選到答案 ${partPct(st.H)}、選到干擾 ${partPct(st.F)}，差不多`)
-      : st.tag === "資料不夠" ? (st.n < PART_MIN ? `只有 ${st.n} 題，資料不夠` : `做了 ${st.n} 題，還看不出有沒有分辨力`) : `忘記 ${st.forgetN} ${u}・被干擾 ${st.disturbN} ${u}`;
+    const sub = st.tag === "接近亂猜" ? (st.isR5 ? `答對 ${partPct(st.ability.acc)}，隨便猜約 ${partPct(st.ability.chance)}` : `選到答案 ${partPct(st.H)}、選到干擾 ${partPct(st.F)}，差不多`)
+      : st.tag === "資料不夠" ? (st.n < PART_MIN ? `只有 ${st.n} 題，資料不夠` : `做了 ${st.n} 題，還看不出來`) : `忘記 ${st.forgetN} ${u}・被干擾 ${st.disturbN} ${u}`;
     return ["判讀（忘記部件／被干擾）", st.tag, sub];
   }
   const v = typeVerdict(rs), st = v.st, ab = v.ab;
   if(v.state === "none") return ["常見錯誤類型", "—", "還沒有選錯"];
   if(v.state === "sig"){ const o = st.sig[0]; return ["常見錯誤類型", st.sig.map(x => typeName(x.t)).join("、"), `${st.units} 個錯的字中有 ${o.k} 個選過・統計上顯著`]; }
-  if(v.state === "guess") return ["常見錯誤類型", "接近亂猜", `正確率 ${pc100(ab.acc)}%，亂猜水準約 ${pc100(ab.chance)}%`];
-  if(v.state === "few") return ["常見錯誤類型", "資料不夠", `錯的字 ${st.units} 個，要至少 ${NO_BIAS_MIN_CHARS} 個不同的字才能判斷`];
-  return ["常見錯誤類型", "沒有特定偏向", `正確率 ${pc100(ab.acc)}%，錯的 ${st.units} 個字分散在各類`];
+  if(v.state === "guess") return ["常見錯誤類型", "接近亂猜", `答對 ${pc100(ab.acc)}%，隨便猜約 ${pc100(ab.chance)}%`];
+  if(v.state === "few") return ["常見錯誤類型", "資料不夠", `目前 ${st.units} 個錯的字，要 ${NO_BIAS_MIN_CHARS} 個以上才能判斷`];
+  return ["常見錯誤類型", "沒有特定偏向", `錯的 ${st.units} 個字，各種錯法都有`];
 }
 /* 前後測進步（維護者 2026-11-27 同意，docs/plans/goal-review-r3.md「前後測檢定」；2026-11-28 改成取平均）：
    配對＝（課，字）；只用標了前測、後測的正式評量，不含練習和流暢性。同一個字有多次前測或後測時各取平均（0～1）；
@@ -270,11 +271,11 @@ function gainTile(rs, partsPage){
   const g = prePostGain(rs), label = "前後測進步", tile = (v, ...subs) => `<div class="tstat"><span>${esc(label)}</span><b>${esc(v)}</b>${subs.map(x => `<small>${esc(x)}</small>`).join("")}</div>`;
   if(!g) return tile("—", "還沒有同一個字的前測和後測");
   const d = g.postP - g.preP;
-  const verdict = g.p == null ? "字數太少，不做檢定" : g.p < 0.05 ? (g.up >= g.down ? "顯著進步" : "顯著退步") : "沒有顯著差異";
-  return tile(`${d > 0 ? "+" : ""}${d}%`, `前測 ${g.preP}% → 後測 ${g.postP}%`, `${verdict}｜進步 ${g.up}、退步 ${g.down}`);
+  const verdict = g.p == null ? "字數太少，還不能下結論" : g.p < 0.05 ? (g.up >= g.down ? "顯著進步" : "顯著退步") : "沒有顯著差異";
+  return tile(`${d > 0 ? "+" : ""}${d}%`, `前測 ${g.preP}% → 後測 ${g.postP}%`, `${verdict}｜${g.up} 個字進步、${g.down} 個字退步`);
 }
 function gainNote(rs){
-  return `<details class="note"><summary>前後測進步怎麼算的？</summary>同一課同一個字的前測、後測配成一組，多次作答取平均；只算正式評量，後測只用教學結束後第一個時間點（0～6 天）。要約 ${PP_MIN_PAIRS} 個字以上才檢定。「顯著」是指只靠運氣看到這麼大差異的機率小於 5%，不代表教學有效。</details>`;
+  return `<details class="note"><summary>前後測進步怎麼算的？</summary>拿同一個字的前測和後測來比，看答對率多了多少。只算正式評量；做過好幾次後測時，用最早的那一次（教完 0～6 天）。「顯著」是說進步（或退步）的字夠多，不太像是碰巧（統計檢定，只靠運氣發生的機率小於 5%）；它不能證明是教學造成的。至少要 ${PP_MIN_PAIRS} 個字才會判斷。</details>`;
 }
 /* 學習保留（路線圖 C7，2026-12-11 維護者定案，設計見 docs/design/analysis-research.md「學習保留卡片」、decisions/2026-12-11-retention-rate.md）
    保留率＝（一個月後 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時改用「一個月後 ÷ 教完當週」。
@@ -313,7 +314,7 @@ function retentionOf(all, everything, win = RET_MONTH){
     else if(week <= 0) why = "教完當週的正確率是 0%，沒辦法算";
     else v = Math.round(month / week * 100);
     const few = (hasPre && cnt("pre") < RET_FEW) || cnt("week") < RET_FEW || cnt("month") < RET_FEW;
-    const brief = !why ? "" : lks.size < RET_MIN_LESSONS ? `只有 ${lks.size} 課（要 ${RET_MIN_LESSONS} 課）` : week <= 0 && !hasPre ? "教完當週 0%，不算" : "進步太少，先不算";
+    const brief = !why ? "" : lks.size < RET_MIN_LESSONS ? `目前 ${lks.size} 課，要 ${RET_MIN_LESSONS} 課才算` : week <= 0 && !hasPre ? "教完當週 0%，不算" : "進步太少，先不算";
     return {v, why, brief, hasPre, pre: pre == null ? null : Math.round(pre), week: Math.round(week), month: Math.round(month), chars: use.length, lessons: lks.size, few, school, home, n: {pre: cnt("pre"), week: cnt("week"), month: cnt("month")}};
   };
   if(!trips.length) return null;
@@ -323,19 +324,19 @@ const retPath = (x, name) => `${x.hasPre ? `前測 ${x.pre}% → ` : ""}教完�
 const retPrac = x => `在校練習 ${x.school} 次、回家練習 ${x.home} 次`;
 function retentionTile(all, everything, partsPage){
   if(partsPage) return "";
-  const gs = RET_WINS.map(([name, win]) => [name, retentionOf(all, everything, win)]), label = "學習保留";
-  if(gs.every(([, g]) => !g)) return `<div class="tstat"><span>${label}</span><b>—</b><small>還沒有教完當週和兩週後或一個月後的正式評量</small></div>`;
+  const gs = RET_WINS.map(([name, win]) => [name, retentionOf(all, everything, win)]), label = "學會後記得多少（學習保留）";
+  if(gs.every(([, g]) => !g)) return `<div class="tstat"><span>${label}</span><b>—</b><small>教完當週、兩週後或一個月後，各做一次正式評量，這裡就會算</small></div>`;
   /* 版面（2026-12-11 維護者要求）：兩週、一個月左右各半，中間一條分隔線；每邊只有時段、大數字、一行小字（統計幾課幾個字，或算不出來的短原因）；
      最下面一行是期間練習。小字合起來不超過三行，前測 → 教完 → 回測的正確率、算不出來的完整原因放到下面「學習保留怎麼算的？」 */
   const half = ([name, g], i) => { const t = g && g.total;
-    const note = !t ? "還沒有回測" : t.v == null ? t.brief : `統計 ${t.lessons} 課、${t.chars} 個字${t.few ? "・資料少" : ""}`;
+    const note = !t ? "還沒有資料" : t.v == null ? t.brief : `統計 ${t.lessons} 課、${t.chars} 個字${t.few ? "・資料少" : ""}`;
     return `<div style="padding:0 ${i ? "0 0 14px" : "14px 0 0"};${i ? "border-left:1px solid var(--muted)" : ""}"><span>${name}</span><b style="display:block">${t && t.v != null ? t.v + "%" : "—"}</b><small>${esc(note)}</small></div>`; };
   const lastG = [...gs].reverse().find(([, g]) => g);
-  return `<div class="tstat" style="grid-column:span 2"><span>${label}</span><div style="display:grid;grid-template-columns:1fr 1fr">${gs.map(half).join("")}</div><small>期間練習：${esc(retPrac(lastG[1].total))}</small></div>`;
+  return `<div class="tstat" style="grid-column:span 2"><span>${label}</span><div style="display:grid;grid-template-columns:1fr 1fr">${gs.map(half).join("")}</div><small>這段時間：${esc(retPrac(lastG[1].total))}</small></div>`;
 }
 function retentionNote(all, everything){
   const gs = RET_WINS.map(([name, win]) => [name, retentionOf(all, everything, win)]);
-  const how = `保留率＝（回測 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時用「回測 ÷ 教完當週」。「教完當週」＝教學結束後 ${RET_WEEK[0]}～${RET_WEEK[1]} 天；回測分兩個時段：「兩週」＝${RET_TWO[0]}～${RET_TWO[1]} 天、「一個月」＝${RET_MONTH[0]}～${RET_MONTH[1]} 天，各算各的，沒時間等一個月也看得到兩週的。要先在「教學日期」填教學結束日。只算正式評量（不算計時挑戰），同一課同一個字「教完當週」和回測時段都有才算，多次作答取平均。至少要 ${RET_MIN_LESSONS} 課一起算才給保留率（一課的字太少，數字會大起大落），所以下面各課表的保留率都寫「—」，只看各課的正確率；教完當週比前測進步不到 ${RET_MIN_GAIN} 個百分點時也不算。任一時段不到 ${RET_FEW} 題標「資料少」。練習不算進保留率，只註明教完到回測之間在校、回家各練了幾次（卡片上的「期間練習」算到最長的那個回測時段）：期間練得多，保留率可能是複習撐起來的。超過 100% 表示回測比教完當週還好。`;
+  const how = `教完之後過一段時間再考一次，看當時學會的還記得多少。例如 80%＝進步的部分還留著八成。要先在「教學日期」填教學結束日，並且至少有 ${RET_MIN_LESSONS} 課。</p><p style="margin:6px 0"><b>詳細算法：</b>保留率＝（回測 − 前測）÷（教完當週 − 前測），意思是「教學帶來的進步留下幾成」；沒有前測時用「回測 ÷ 教完當週」。「教完當週」＝教學結束後 ${RET_WEEK[0]}～${RET_WEEK[1]} 天；回測分兩個時段：「兩週」＝${RET_TWO[0]}～${RET_TWO[1]} 天、「一個月」＝${RET_MONTH[0]}～${RET_MONTH[1]} 天，各算各的，沒時間等一個月也看得到兩週的。要先在「教學日期」填教學結束日。只算正式評量（不算計時挑戰），同一課同一個字「教完當週」和回測時段都有才算，多次作答取平均。至少要 ${RET_MIN_LESSONS} 課一起算才給保留率（一課的字太少，數字會大起大落），所以下面各課表的保留率都寫「—」，只看各課的正確率；教完當週比前測進步不到 ${RET_MIN_GAIN} 個百分點時也不算。任一時段不到 ${RET_FEW} 題標「資料少」。練習不算進保留率，只註明教完到回測之間在校、回家各練了幾次（卡片上的「期間練習」算到最長的那個回測時段）：期間練得多，保留率可能是複習撐起來的。超過 100% 表示回測比教完當週還好。`;
   /* 卡片的完整版：每個時段一列（正確率、統計幾課幾個字、算不出來的完整原因、期間練習） */
   const sum = gs.map(([name, g]) => { const t = g && g.total;
     return `<tr><td>${name}</td><td>${t && t.v != null ? `${t.v}%` : "—"}</td><td>${t ? esc(retPath(t, name)) + (t.few ? "・資料少" : "") : "還沒有這段時間的正式評量"}${t && t.v == null ? `<br>${esc(t.why)}` : ""}</td><td>${t ? `${t.lessons} 課、${t.chars} 個字` : "—"}</td><td>${t ? esc(retPrac(t)) : "—"}</td></tr>`; }).join("");
@@ -343,7 +344,7 @@ function retentionNote(all, everything){
     .map(({name, x}) => `<tr><td>${esc(lessonLabel(x.lk))}</td><td>${name}</td><td>${x.v == null ? "—" : `${x.v}%`}</td><td>${esc(retPath(x, name))}${x.v == null && x.lessons >= RET_MIN_LESSONS ? `<br>${esc(x.why)}` : ""}</td><td>${x.chars}</td><td>${esc(retPrac(x))}</td></tr>`).join("");
   const table = (head, body) => `<div class="tablewrap"><table class="rec"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
   const any = gs.some(([, g]) => g);
-  return `<details class="note"><summary>學習保留怎麼算的？${any ? "（看完整數字和各課）" : ""}</summary>${how}${any ? `<p style="margin:8px 0 2px"><b>全部課合起來</b></p>${table(["回測", "保留率", "正確率", "統計", "期間練習"], sum)}<p style="margin:8px 0 2px"><b>各課</b></p>${table(["課", "回測", "保留率", "正確率", "字數", "期間練習"], rows)}` : ""}</details>`;
+  return `<details class="note"><summary>學習保留怎麼算的？${any ? "（看完整數字和各課）" : ""}</summary><p style="margin:6px 0">${how}</p>${any ? `<p style="margin:8px 0 2px"><b>全部課合起來</b></p>${table(["回測", "保留率", "正確率", "統計", "期間練習"], sum)}<p style="margin:8px 0 2px"><b>各課</b></p>${table(["課", "回測", "保留率", "正確率", "字數", "期間練習"], rows)}` : ""}</details>`;
 }
 const SIMPLE_CHIPS = 24, SIMPLE_ROWS = 10;
 /* 做過哪些評量目標（依 GOALS 的順序，不認得的舊代號排最後）；「看哪個目標」按鈕用（個人、多位學生，維護者 2026-11-11） */
@@ -385,12 +386,16 @@ function confusedChars(rs){
   const pTxt = `一般的標準是 p 值小於 0.05${st.rows.length > 1 ? `；因為同時比 ${st.rows.length} 種錯誤類型，每一類要小於 ${r1(st.alpha * 1000) / 1000}` : ""}`;
   const unitTxt = "（以「不同的字」為單位：一個字不管錯幾次都只算一個字，同一個字重複錯不會讓結果看起來更確定；一個字可以同時選過好幾類。）";
   const note = v.state === "none" ? "" : v.state === "sig"
-    ? `<p class="note" style="margin:0 0 8px">特別容易選成的錯誤類型：${st.sig.map(o => `<b>${esc(typeName(o.t))}</b>（${st.units} 個錯的字中有 ${o.k} 個選過，亂猜預期約 ${r1(o.e)} 個，統計上顯著，${fmtP(o.p)}）`).join("、")}。${unitTxt}</p>`
+    ? `<p class="note" style="margin:0 0 8px">這位學生最容易選成：<b>${st.sig.map(o => esc(typeName(o.t)) + (TYPE_PLAIN[typeName(o.t)] || "")).join("、")}</b>（統計上顯著，不像是碰巧）。教學時可以多練習分辨這一類的字。</p>
+      <details class="note"><summary>怎麼判斷的？</summary>${st.sig.map(o => `${esc(typeName(o.t))}（${st.units} 個錯的字中有 ${o.k} 個選過，亂猜預期約 ${r1(o.e)} 個，統計上顯著，${fmtP(o.p)}）`).join("、")}。${unitTxt}</details>`
     : v.state === "guess"
-    ? `<p class="note" style="margin:0 0 8px"><b>接近亂猜</b>：做了 ${ab.n} 題，正確率 ${pc100(ab.acc)}%（有 95% 把握不超過 ${pc100(ab.hi)}%），和亂猜水準約 ${pc100(ab.chance)}% 差不多，所以錯誤類型沒有意義。可能是在亂點，也可能是還不認得這些字，從紀錄分不出是哪一種。</p>`
+    ? `<p class="note" style="margin:0 0 8px"><b>接近亂猜</b>：答對的比例和隨便猜差不多，所以看不出特別容易搞混哪一類。可能是在亂點，也可能是還不認得這些字，需要老師在旁邊觀察。</p>
+      <details class="note"><summary>怎麼判斷的？</summary>做了 ${ab.n} 題，正確率 ${pc100(ab.acc)}%（有 95% 把握不超過 ${pc100(ab.hi)}%），和亂猜水準約 ${pc100(ab.chance)}% 差不多。</details>`
     : v.state === "few"
-    ? `<p class="note" style="margin:0 0 8px"><b>資料不夠</b>：錯的字只有 ${st.units} 個（共錯 ${st.n} 題），要累積到至少 ${NO_BIAS_MIN_CHARS} 個不同的錯字，才能判斷有沒有特別容易搞混的錯誤類型（目前沒有達到統計上的顯著，${pTxt}）。${moreTxt}${unitTxt}</p>`
-    : `<p class="note" style="margin:0 0 8px"><b>沒有特定偏向</b>：正確率 ${pc100(ab.acc)}%，明顯高於亂猜水準約 ${pc100(ab.chance)}%，錯的 ${st.units} 個字（共錯 ${st.n} 題）平均分散在各類，沒有哪一類特別多（沒有達到統計上的顯著，${pTxt}）。${unitTxt}</p>`;
+    ? `<p class="note" style="margin:0 0 8px"><b>資料不夠</b>：錯的字只有 ${st.units} 個，還看不出特別容易搞混哪一類，繼續做就會越來越清楚。下面的表可以先參考。</p>
+      <details class="note"><summary>怎麼判斷的？</summary>錯的字只有 ${st.units} 個（共錯 ${st.n} 題），要累積到至少 ${NO_BIAS_MIN_CHARS} 個不同的錯字，才能判斷有沒有特別容易搞混的錯誤類型（目前沒有達到統計上的顯著，${pTxt}）。${moreTxt}${unitTxt}</details>`
+    : `<p class="note" style="margin:0 0 8px"><b>沒有特定偏向</b>：各種錯法都有，沒有哪一類特別多。看下面的表，針對常錯的字練習就好。</p>
+      <details class="note"><summary>怎麼判斷的？</summary>正確率 ${pc100(ab.acc)}%，明顯高於亂猜水準約 ${pc100(ab.chance)}%，錯的 ${st.units} 個字（共錯 ${st.n} 題）平均分散在各類（沒有達到統計上的顯著，${pTxt}）。${unitTxt}</details>`;
   return note + detailTable([["字", r => r.char, true], ["常選成", r => r.pick], ["次數", r => r.n], ["錯誤類型", r => r.type]], rows);
 }
 /* =========================================================
@@ -487,17 +492,22 @@ function partConfusion(rs, kid){
   if(!st.n) return `<p class="note" style="margin:0">還沒有可以分析的紀錄（需要有「給學生選的部件」和「第一次選的部件」，比較早的紀錄可能沒有）。</p>`;
   const tile = (label, value, sub) => `<div class="tstat"><span>${label}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
   const u = partUnit(st);
+  /* 先寫白話結論，算法和數字收進「怎麼判斷的？」（2026-12-24） */
+  const plain = st.n < PART_MIN ? "" : st.guess ? "接近亂猜：選得和隨便選差不多，看不出是忘記還是被干擾。可能是在亂點，也可能是還不認得這些部件，需要老師在旁邊觀察。"
+    : !st.discr ? "資料不夠：還看不出來，要再多做幾題。"
+    : !(st.forgetN + st.disturbN) ? "" : st.pSign < SIG_ALPHA ? (st.forgetN > st.disturbN ? "大多是忘記該選的部件。教學時可以多練習這個字有哪些部件。" : "大多是選到不屬於這個字的部件。教學時可以多練習分辨這些部件。")
+    : "忘記部件和選到不對的部件都有，看不出哪一種比較多。";
   const how = st.isR5 ? "聽音補部件一次只選一個，看不出漏選：選錯的部件如果顯著集中在同一個干擾部件，算被干擾，其他算忘記。" : "漏選的部件算忘記，多選的干擾部件算被干擾。";
   const why = st.n < PART_MIN ? `只有 ${st.n} 題，少於 ${PART_MIN} 題，先多做幾題再判斷。`
     : st.guess ? `接近亂猜：做了 ${st.n} 題，${st.isR5 ? `正確率 ${partPct(st.ability.acc)}，和亂猜水準約 ${partPct(st.ability.chance)} 差不多` : `選到答案部件 ${partPct(st.H)}、選到干擾部件 ${partPct(st.F)}，選得和亂選差不多`}，所以下面不判斷忘記或被干擾。可能是在亂選，也可能是還不認得這些部件，從紀錄分不出是哪一種。`
     : !st.discr ? `資料不夠：選到答案部件的比例（${partPct(st.H)}）${st.isR5 ? "和亂猜（約四分之一）" : `和選到干擾部件的比例（${partPct(st.F)}）`}還看不出明顯差別（統計上沒有達到顯著，${fmtP(st.pDisc)}），但題數也還不夠說他是亂選，所以下面不判斷忘記或被干擾，要再多做幾題。`
     : `選到答案部件的比例（${partPct(st.H)}）${st.isR5 ? "" : `顯著高於選到干擾部件的比例（${partPct(st.F)}）`}，統計上顯著（${fmtP(st.pDisc)}），不像亂猜。${how}${st.forgetN + st.disturbN ? (st.pSign < SIG_ALPHA ? `忘記和被干擾的次數差距顯著（${fmtP(st.pSign)}）。` : "忘記和被干擾的次數差距不夠大，看不出哪一種比較多。") : ""}`;
   const head = `<div class="tstats">${tile("看到的題數", `${st.n} 題`, "只看第一次" + (st.isR5 ? "選" : "送出"))}${tile("第一次就全對", `${partPct(st.okN / st.n)}`, `${st.okN}/${st.n} 題`)}
-    ${tile("選到答案部件", partPct(st.H), "越高越記得")}${tile("選到干擾部件", partPct(st.F), "越高越像亂選")}${tile("判讀", st.tag, `忘記 ${st.forgetN} ${u}・被干擾 ${st.disturbN} ${u}`)}</div><p class="note">${esc(why)}</p>`;
+    ${tile("選到答案部件", partPct(st.H), "越高越好")}${tile("選到干擾部件", partPct(st.F), "越低越好")}${tile("判讀", st.tag, `忘記 ${st.forgetN} ${u}・被干擾 ${st.disturbN} ${u}`)}</div>${plain ? `<p class="note">${esc(plain)}</p><details class="note"><summary>怎麼判斷的？</summary>${esc(why)}</details>` : `<p class="note">${esc(why)}</p>`}`;
   const severity = o => (o.forget ? 100 : 0) + (o.disturb ? 100 : 0) + (o.a - o.h) + o.c;
   const prows = st.parts.filter(o => o.a - o.h + o.c > 0).sort((a, b) => severity(b) - severity(a)).slice(0, SIMPLE_ROWS + 2);
   const verdict = o => [o.forget ? `常忘記（${fmtP(o.pF)}）` : "", o.disturb ? `容易被它干擾（${o.dK}/${o.dU} 個字，${fmtP(o.pD)}）` : ""].filter(Boolean).join("・") || "看不出來";
-  const ptable = prows.length ? `<h4 class="sgrp">哪些部件容易出問題<span>　當答案時第一次選到幾次、當干擾時被誤選幾次；統計上顯著才下判斷，其他寫「看不出來」</span></h4>` + detailTable([["部件", r => r.p], ["當答案時第一次選到", r => r.a ? `${r.h}/${r.a}（${pct(r.h, r.a)}%）` : "—"], ["當干擾時被誤選", r => r.e ? `${r.c}/${r.e}（${pct(r.c, r.e)}%）` : "—"],
+  const ptable = prows.length ? `<h4 class="sgrp">哪些部件容易出問題<span>　統計上顯著才下判斷，其他寫「看不出來」</span></h4>` + detailTable([["部件", r => r.p], ["該選時有選到", r => r.a ? `${r.h}/${r.a}（${pct(r.h, r.a)}%）` : "—"], ["不該選卻選了", r => r.e ? `${r.c}/${r.e}（${pct(r.c, r.e)}%）` : "—"],
     ["判讀", verdict]], prows) : "";
   /* 字 × 部件：聽音補部件＝被遮的部件被誤選成哪一個；聽音選部件＝這個字漏選哪些部件、多選了哪些 */
   const g = new Map();
@@ -532,7 +542,7 @@ function recentByLesson(all, formal){
   const top = rows.sort((a, b) => a.at < b.at ? 1 : -1).slice(0, RECENT_ROWS);
   if(!top.length) return `<p class="note" style="margin:0">還沒有紀錄。</p>`;
   const groups = [...groupBy(top, x => x.k)];   /* 同一課放一起；課次依最近一次的先後排 */
-  const cols = formal ? ["日期", "目標", "前後測", "抽到的字", "正確率", "點錯", "平均反應", "沒有一次答對的字"] : ["日期", "目標", "玩法", "抽到的字", "正確率", "點錯", "平均反應", "沒有一次答對的字"];
+  const cols = formal ? ["日期", "目標", "前後測", "考的字", "正確率", "點錯幾次", "平均反應", "沒有一次答對的字"] : ["日期", "目標", "玩法", "考的字", "正確率", "點錯幾次", "平均反應", "沒有一次答對的字"];
   return groups.map(([k, list]) => {
     const counted = list.filter(x => !x.rs.some(r => r.quit)), a = accOf(counted.flatMap(x => x.rs));
     const head = `<h4 class="sgrp">${esc(lessonLabel(k))}<span>　${formal ? "評量" : "練習"} ${counted.length} 次${a.v == null ? "" : `，平均正確率 ${a.v}%`}</span></h4>`;
@@ -591,7 +601,7 @@ function lessonPrePost(all){
   /* 只看一課、而且這位學生這課有教學結束日時，在教學結束、1 週、2 週、1 個月後的第一次評量前面畫直立線（維護者 2026-10-25）；只是看圖的輔助，不影響前測、後測的標記 */
   const tEnd = sel ? teachFor(sel, T.kid) : {}, events = tEnd.type === "dates" && tEnd.end ? afterEvents(tEnd.end, sess.map(s => s.day)) : [];
   const chips = chipRow([["", "全部課合計"], ...ks.map(k => [k, esc(many ? lessonLabel(k) : lessonName(...splitKey(k)))])], sel, "tlsn");
-  const note = `點上面的課次，可以只看那一課。一次評量考了好幾課時，會自動依課拆開，各課只算自己那幾題。流暢性（計時挑戰）的結果不夠精準，不算在這張圖裡。`;
+  const note = `點上面的課次，可以只看那一課。一次評量考了好幾課時，會自動依課拆開，各課只算自己那幾題。流暢性（計時挑戰）的結果不算在這張圖裡。`;
   if(!sel){
     /* 全部課合計（維護者 2026-11-03）：每課一條線（顏色分課），同一課的前測、後測連在一起；一次評量有好幾課就依課拆開，同一格裡各課各一個點 */
     const series = ks.map((k, i) => { const name = many ? lessonLabel(k) : lessonName(...splitKey(k));
@@ -601,12 +611,12 @@ function lessonPrePost(all){
     const key2 = `<span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="vertical-align:-2px"><circle cx="7" cy="7" r="5" fill="#fff" stroke="var(--muted)" stroke-width="2"/></svg> 前測</span><span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="vertical-align:-2px"><circle cx="7" cy="7" r="5" fill="var(--muted)"/></svg> 後測</span><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px"><path d="M8 1L15 8L8 15L1 8Z" fill="#fff" stroke="var(--muted)" stroke-width="2.5"/></svg> 練習（和前後測連成同一條線）</span>`;
     return `<div class="trow"><span class="tl">看哪一課</span>${chips}</div>
     <div class="tchart">${multiLine(series, {metric: "acc", at, cells: sess.length, dayGroups, legendExtra: key2})}</div>
-    <p class="note">正確率＝第一次就答對的比例。每次評量一格；顏色分課，同一課的前測（空心圓）、練習（空心菱形）、後測（實心圓）依時間連成一條線。各課的前測、後測時間不一樣，所以這張圖不塗背景。同一天做好幾次，用橫軸下面的括號框起來。${note}</p>`;
+    <p class="note">正確率＝第一次就答對的比例。每一條線是一課，由左到右是時間先後：空心圓是前測、菱形是練習、實心圓是後測。${note}</p>`;
   }
   const legend = phaseLegend(pts).replace(/<\/div>$/, `<span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px"><path d="M8 1L15 8L8 15L1 8Z" fill="#fff" stroke="#d98a1a" stroke-width="2.5"/></svg>練習（橘色空心菱形，不分前後測，一起連線）</span></div>`);
   return `<div class="trow"><span class="tl">看哪一課</span>${chips}</div>
     <div class="tchart">${legend}${lineChart(pts, {metric: "acc", extra, joinExtra: true, axisPts: sess, dayGroups, slotBands: true, xLabel: x => at[x] || "", xName: "每次評量一格（前測、後測、練習）", events})}</div>
-    <p class="note">正確率＝第一次就答對的比例。圓點是正式評量的前測、後測（灰色背景是前測、藍色是後測），橘色空心菱形是練習（不分前後測），全部依時間連成一條線；還沒有前測、後測時也會畫出來。背景只蓋前測、後測那幾格，中間的練習不塗色。同一天做好幾次，每次各占一格，用橫軸下面的括號框起來。${pts.length ? "" : "這裡還沒有前測、後測，目前只有練習。"}${note}${events.length ? "直立線是這課教學結束後的時間：畫在「教學結束、滿 1 週、滿 2 週、滿 1 個月（28 天）」之後的第一次評量前面（那段時間沒有評量就不畫），標籤寫那次評量是教學後滿幾週（零頭的天數捨去）。" : ""}</p>`;
+    <p class="note">正確率＝第一次就答對的比例。由左到右是時間先後：灰色背景是前測、藍色背景是後測，橘色菱形是練習。${pts.length ? "" : "這裡還沒有前測、後測，目前只有練習。"}${note}${events.length ? "直線標示這一課教完後過了幾週。" : ""}</p>`;
 }
 function renderSimple(){
   /* 兩個分頁共用同一個版面：個人＝固定看聽音選字；評量目標比較＝可以選評量目標（維護者 2026-11-11）。
@@ -626,17 +636,17 @@ function renderSimple(){
   const head = `<section class="ssec"><h2 class="sname">${esc(kid ? kidLabel(kid) : T.kid)}<small style="font-size:18px;color:var(--muted)">　${esc(goalName(goal))}</small></h2></section>`;
   /* 個人頁：說明只看聽音選字，並列出這位學生其他目標各做了幾題，請到「評量目標比較」看 */
   const others = goalMode ? [] : goalIds.filter(g => g !== MAIN_GOAL).map(g => `${goalName(g)} ${kidRecs.filter(r => isGoal(r, g)).length} 題`);
-  const onlyNote = goalMode ? "" : `<section class="ssec"><p class="note" style="margin:0">這頁只看「${esc(goalName(MAIN_GOAL))}」（聽到題目，從選項中找出是哪個字）。${others.length ? `這位學生還有其他目標的作答：${esc(others.join("、"))}，請到上面的「評量目標比較」看。` : ""}</p></section>`;
+  const onlyNote = goalMode ? "" : `<section class="ssec"><p class="note" style="margin:0">這頁只看「${esc(goalName(MAIN_GOAL))}」（聽到題目，從選項中找出是哪個字）。${others.length ? `這位學生還有其他目標的作答：${esc(others.join("、"))}，請按上面的「評量目標比較」看。` : ""}</p></section>`;
   if(!all.length){
     box.innerHTML = head + onlyNote + `<section class="ssec"><p class="hint" style="margin:0">這位學生還沒有「${esc(goalName(goal))}」的作答紀錄。</p></section>`;
   } else {
     const secSec = metric => metric === "sec" ? `答對的題目，從${goal === "R4" ? "畫面出現" : "題目唸完"}到答對的平均秒數${goal === "R4" ? "（部件重組沒有唸題目，所以不能和聽音選字的反應時間直接比）" : ""}。` : "";
-    const summary = sec("總體紀錄（正式評量＋練習）", simpleSummary(all, partsPage, everything));
+    const summary = sec("總體紀錄（正式評量和練習一起算）", simpleSummary(all, partsPage, everything));
     const accSec = sec("每天的平均正確率", `${granRow()}<div class="tchart">${dailyChart(all, "acc", T.gran)}</div><p class="note">正確率＝第一次就答對的比例。每個點是那一天所有評量和練習的平均；有標前測、後測的那天，日期後面會註明。</p>`);
     const secSecH = sec("每天的平均反應時間（越低越快）", `${granRow()}<div class="tchart">${dailyChart(all, "sec", T.gran)}</div><p class="note">${secSec("sec")}</p>`);
     const common = sec("常錯的字", wrongChars(all)) + sec("反應最慢的字", slowChars(all));
     box.innerHTML = head + onlyNote + (partsPage
-      ? summary + accSec + secSecH + common + sec("容易搞混的部件（是忘記部件、被干擾，還是亂猜）", partConfusion(all, T.kid)) + sec("近期練習紀錄", recentByLesson(everything, false))
+      ? summary + accSec + secSecH + common + sec("容易搞混的部件", partConfusion(all, T.kid)) + sec("近期練習紀錄", recentByLesson(everything, false))
       : summary + accSec + secSecH + sec("每天的流暢性（每分鐘認出幾個字）", fluencySection(all)) + sec("各課前後測正確率", lessonPrePost(all)) + common
         + sec("容易搞混的字", confusedChars(all)) + sec("近期正式評量紀錄", recentByLesson(everything, true)) + sec("近期練習紀錄", recentByLesson(everything, false)));
   }
@@ -706,38 +716,37 @@ function drawTeacher(){
 
 /* 每個分頁上方的「這一頁怎麼用？」：平常收起來，打開後記住（換分頁也維持打開） */
 const TAB_HELP = {
-  one: ["只要選學生，往下捲就看得到（這頁只看「聽音選字」：聽到題目，從選項中找出是哪個字；其他目標到「評量目標比較」看）：總體紀錄、每天的平均正確率和反應時間（折線圖）、各課前後測正確率、常錯的字、反應最慢的字、容易搞混的字、近期正式評量紀錄和近期練習紀錄。" + (ADVANCED_ANALYSIS ? "想看別的數字、匯出 Excel，到「進階分析」。" : ""), [
+  one: ["點學生的名字，往下捲就看得到這位學生的進步、常錯的字和最近的紀錄。這頁只看「聽音選字」，其他題目請按「評量目標比較」。" + (ADVANCED_ANALYSIS ? "想看別的數字、匯出 Excel，到「進階分析」。" : ""), [
     "<b>正確率</b>＝第一次就點對的比例（越高越好）；<b>反應時間</b>＝題目唸完到答對的秒數（越短越熟）。",
-    "統計、每天的折線圖和字的清單，是正式評量加練習全部一起算；「各課前後測正確率」的圓點是正式評量的前測、後測，橘色空心菱形是練習，依時間連成一條線。",
-    "「各課前後測正確率」上面的課次按鈕可以點，看每一課；任何一個字都可以點，看那個字的每一次作答。",
-    "錯誤類型的四種說法：<b>特別容易○○</b>＝某一類錯誤明顯比亂猜多（統計上顯著；以「不同的字」為單位，一個字錯幾次都只算一個字）；<b>接近亂猜</b>＝正確率和亂猜水準差不多（至少做了 30 題），錯誤類型沒有意義，可能是在亂點、也可能還不認得，從紀錄分不出；<b>資料不夠</b>＝題數或錯的字數還不夠下結論（要有至少 35 個不同的錯字，才能說有沒有特定偏向）；<b>沒有特定偏向</b>＝正確率明顯高於亂猜，錯的題目平均分散在各類。"], "one"],
-  write: ["看寫字評量的紀錄（識字的分頁都不含寫字）：選學生，往下捲依序是總體紀錄、寫對率的變化（每天的折線圖，四種模式分開）、錯誤類型和常沒寫對的部件、常寫錯的字（點字看每次寫的筆跡）；最下面是全部學生合計的「程式判斷和老師一不一致」。", [
-    "<b>寫對率</b>＝第一次按「寫好了」就寫對的比例；有老師判斷用老師的，沒有用程式的。只算「寫完再檢查」的題；一筆一筆檢查每一筆都有提示，不算。",
+    "<b>中位數</b>＝把每一題的秒數從快排到慢，排在正中間的那個；有一兩題特別慢時，看中位數比較準。",
+    "正式評量和練習<b>一起算</b>；只有前測和後測的比較，是只看正式評量。",
+    "每個字都可以點，會列出那個字的每一次作答。「各課前後測正確率」上面的課次也可以點，只看那一課。",
+    "「容易搞混的字」有四種結果：<b>特別容易○○</b>＝常常選到某一類的字，而且統計上顯著、不像是碰巧（形近＝長得像、同音＝唸起來一樣、同詞＝同一個語詞裡的另一個字）；<b>沒有特定偏向</b>＝各種錯法都有；<b>接近亂猜</b>＝答對的比例和隨便猜差不多；<b>資料不夠</b>＝要再多做一些才看得出來（至少要有 35 個不同的錯字）。"], "one"],
+  write: ["看學生在「寫字評量」寫字的結果。點學生的名字，往下捲就看得到寫對多少、常寫錯的字；點字可以看每次寫的樣子。", [
+    "<b>寫對率</b>＝第一次按「寫好了」就寫對的比例；有老師判斷用老師的，沒有用程式的。「一筆一筆檢查」每一筆都有提示，所以不算。",
     "<b>老師判斷</b>在「作答紀錄」點一次寫字評量的「看筆跡、改判」：不同意的題按「寫對」或「沒寫對」，看完按「其他題都和程式一樣」。",
-    "<b>一致率</b>＝老師判斷和程式判斷一樣的比例，全部學生合計；達到九成才開正式評量。「程式太鬆」＝程式說寫對、老師說沒寫對；「程式太嚴」相反。",
-    "<b>用存下的筆跡重算</b>：把每一題換成寬、中、嚴重算，看哪一種最接近老師，用來決定寬鬆度的標準要不要調；不會改作答紀錄。筆跡存的是簡化過的，重算結果不一定和當時一樣。"], "write"],
-  goal: ["選一位學生、再選評量目標，版面和「個人」一樣。聽音選字、部件重組用「選字」的版面（選項是字）；聽音補部件、聽音選部件用「選部件」的版面（選項是部件，沒有前後測和流暢性，分析的是忘記部件、被干擾，還是亂猜）。", [
-    "不同目標的難度和計時方式不一樣（亂猜時第一次答對：聽音選字約 25%、聽音選部件全對只有約 5～7%；聽音選字從題目唸完才計時，部件重組從畫面出現就計時），所以不要把不同目標的正確率、反應時間直接拿來比。",
-    "「特別容易搞混」「忘記部件」「被干擾」這類判斷，要統計上顯著（p 值小於 0.05）才寫；沒有達到時，會依情況寫「接近亂猜」「資料不夠」「沒有特定偏向」，不是系統壞了。",
-    "聽音補部件、聽音選部件目前只開放練習，有提示和回饋，數字看學生的狀況，不當前後測比較。",
-    "錯誤類型的四種說法：<b>特別容易○○</b>＝某一類錯誤明顯比亂猜多（統計上顯著；以「不同的字」為單位，一個字錯幾次都只算一個字）；<b>接近亂猜</b>＝正確率和亂猜水準差不多（至少做了 30 題），錯誤類型沒有意義，可能是在亂點、也可能還不認得，從紀錄分不出；<b>資料不夠</b>＝題數或錯的字數還不夠下結論（要有至少 35 個不同的錯字，才能說有沒有特定偏向）；<b>沒有特定偏向</b>＝正確率明顯高於亂猜，錯的題目平均分散在各類。",
-    "聽音補部件、聽音選部件的「接近亂猜」＝選到的答案部件和亂選差不多（至少做了 30 題）；「資料不夠」＝還看不出有沒有分辨力，要再多做幾題。"], "goal"],
+    "最下面的「程式判斷得準不準」要老師改判過才有資料，平常不用看。改判越多，越能知道程式準不準。"], "write"],
+  goal: ["先點學生，再點要看哪一種題目，一次看一種。", [
+    "每種題目的難度不一樣，所以<b>不要拿不同題目的正確率、秒數互相比</b>，看同一種題目有沒有進步就好。",
+    "資料太少或看不出來時，會寫「資料不夠」「接近亂猜」或「沒有特定偏向」，不是系統壞了。",
+    "聽音補部件、聽音選部件目前只能練習，沒有前測和後測。看的是學生<b>忘記</b>該選的部件，還是<b>被干擾</b>（選到不屬於這個字的部件）。",
+    "「容易搞混的字」有四種結果：<b>特別容易○○</b>＝常常選到某一類的字，而且統計上顯著、不像是碰巧（形近＝長得像、同音＝唸起來一樣、同詞＝同一個語詞裡的另一個字）；<b>沒有特定偏向</b>＝各種錯法都有；<b>接近亂猜</b>＝答對的比例和隨便猜差不多；<b>資料不夠</b>＝要再多做一些才看得出來（至少要有 35 個不同的錯字）。"], "goal"],
   charts: ["看一位學生的進步，自己選：由上往下選：看誰 → 看什麼 → 怎麼看，下面再選日期和課次範圍。", [
     "<b>正確率</b>＝第一次就點對的比例（越高越好）；<b>反應時間</b>＝題目唸完到答對的秒數（越短越熟）；<b>流暢性</b>＝計時挑戰每分鐘答對幾個。",
     "<b>依前後測比較</b>最直接看有沒有進步：前測 → 後測。沒標前測或後測的評量放在「未標記」。",
     "結果區的「看明細」是圖上每個數字的表格；任何一個字都可以點，看那個字的每一次作答。",
     "找不到資料時，先把日期改成「全部」、性質改成「全部」。"], "one"],
-  class: ["比較幾位學生：先點上面的學生（最多 8 位，可以存成組別，組別也能在「學生名單」編輯），每一列是一位學生。", [
+  class: ["一次看好幾位學生。先點學生（最多 8 位），常一起看的學生可以存成一組。", [
     "常錯的字、反應最慢的字、容易搞混的字：每位學生各列出前 5 個；任何一個字都可以點，看那位學生那個字的每一次作答。",
-    "最下面是「學生 × 生字」：格子大字＝第一次就答對的比例，小字＝作答次數；藍色越深越好，「—」＝還沒考過。直著看一欄，大家都淺色的字，可能字本身難或教學要調整。",
-    "這頁和「個人」一樣只看聽音選字；其他目標到「評量目標比較」，一次看一位學生。",
-    "「特別容易搞混」「忘記部件」「被干擾」這類判斷，要統計上顯著（p 值小於 0.05）才寫；沒有達到時，會依情況寫「接近亂猜」「資料不夠」「沒有特定偏向」，不是系統壞了。",
-    "組別只存在這台電腦的瀏覽器裡，不會進作答紀錄。"], "class"],
+    "最下面的大表格：顏色越深答對越多，「—」是還沒考過。直著看，如果大家同一個字都是淺色，這個字可以再教一次。",
+    "這頁只看「聽音選字」，其他題目請按「評量目標比較」。",
+    "資料太少或看不出來時，會寫「資料不夠」「接近亂猜」或「沒有特定偏向」，不是系統壞了。",
+    "組別只存在這台電腦。"], "class"],
   home: ["看學生回家用「回家學習單」做練習的狀況：誰有做、做了幾次、答對多少。", [
-    "<b>這裡的資料不算進其他任何頁的統計</b>（個人、多位學生、評量目標比較、進階分析、常錯優先出題都不含）：回家可能有大人幫忙，數字只當作「有沒有練習」的參考，不拿來和課堂成績比。",
-    "每一天一張卡片（新的在上面；學生超過 3 位的日子先折起來，點日期展開）：當天每位學生玩了哪一課（版本課別）、幾點玩、玩什麼（評量目標）、題數、正確率；<b>每一次練習一列</b>，最右邊是<b>這一次答錯的字</b>（第一次沒點對的次數，×2 表示錯了 2 次；沒有答錯寫「全對」）。",
-    "<b>正確率</b>＝第一次就點對的比例，算法和其他頁一樣；沒做完就離開的練習不列入。",
-    "學生要用印出來的 QR code 掃描作答，做完紀錄送到你的 Google 表單，再到「作答紀錄 → 匯入檔案」匯入，這裡才看得到。"], "home"],
+    "<b>回家的練習不會算進其他頁的成績</b>。回家可能有大人幫忙，這裡只用來看「有沒有練習」。",
+    "每一天一張卡片，新的在上面；點日期可以打開或收起來。最右邊是<b>這一次答錯的字</b>，「×2」表示錯了 2 次。",
+    "<b>正確率</b>＝第一次就點對的比例。沒做完就離開的不算。",
+    "看不到資料？學生做完後，紀錄會先送到你的 Google 表單。請從 Google 試算表下載 Excel，再到「作答紀錄」按「匯入檔案」。"], "home"],
   pivot: ["自己決定怎麼分組比較，做法像 Excel 的樞紐分析表：先選要算的數字（指標），再選怎麼分組（列、欄）。", [
     "不知道怎麼選？先按上方的<b>範例</b>，每個範例都附「這在回答什麼、怎麼看」。",
     "<b>列</b>＝表格每一橫列是一組；<b>欄</b>＝每一直欄是一組（可以不選）；每一格是那一組的數字，小字是用了幾筆紀錄。",

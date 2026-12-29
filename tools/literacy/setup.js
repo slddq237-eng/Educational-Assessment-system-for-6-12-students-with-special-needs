@@ -9,17 +9,17 @@
    ========================================================= */
 /* ---------- 快速開始 ----------
    給不想研究細節的老師：選一張卡片，系統自動填好進階設定。
-   每一次作答都會存下來；卡片上標示這次的紀錄是否列入學習分析。 */
+   每一次作答都會存下來；卡片上標示平常上課用，還是可以做前測、後測（2026-12-24 起；以前寫「不列入學習分析」，但老師專區 2026-10-25 起練習和正式評量一起算，所以改掉）。 */
 const PRESETS = [
-  {id:"class", name:"課堂練習", desc:"答錯會出現提示幫忙，適合上課時練習。", rec:"紀錄會存下來，不列入學習分析", off:true,
-   why:"練習時多一點提示，學生比較有成功經驗。這些紀錄另外統計，不會影響小考的成績分析。",
+  {id:"class", name:"課堂練習", desc:"答錯會出現提示幫忙，適合上課時練習。", rec:"平常上課用", off:true,
+   why:"有提示幫忙，學生比較有成功經驗。平常上課用這個就好。",
    apply:() => Object.assign(state, {kind:"practice", mode:"acc", pChoices:"4", pHints:new Set(["word","parts"]), pRule:["next","next","free"]})},
-  {id:"test", name:"正式評量", desc:"條件固定、無提示，看學生真正會多少，可標示前後測", rec:"紀錄會存下來，列入學習分析",
-   why:"每次評量的條件都一樣，前後成績才能比較，看得出教學有沒有效果。要做前後測（例如學習扶助、資源班轉介前介入）時，按「前測」或「後測」，紀錄會標記起來，老師專區就能比較；沒有要比較就選「不標」。",
+  {id:"test", name:"正式評量", desc:"沒有提示，也不告訴學生對錯，看學生真正會多少。", rec:"可以做前測、後測",
+   why:"每次條件都一樣，前後的成績才能比較。想知道教學有沒有效果，就在教學前做一次「前測」、教完再做一次「後測」，老師專區會幫你比較。只是想考一次，選「都不是」就好。",
    apply:() => Object.assign(state, {kind:"formal", mode:"acc"})},
   /* 計時挑戰是練習（2026-10-21 維護者決定）：像遊戲一樣挑戰，結果另外統計；要列入學習分析，到進階設定選「正式評量＋流暢性模式」 */
-  {id:"timed", name:"計時挑戰", desc:"1 分鐘內答對越多越好，看學生熟不熟練（就是進階設定的「流暢性模式」）。", rec:"紀錄會存下來，不列入學習分析", off:true,
-   why:"認得字之後，還要認得快，讀起文章才會順。每分鐘答對幾個，可以看出熟練的程度。這是練習，老師專區把「性質」切到「練習」就看得到；要列入學習分析，請到進階設定選「正式評量」和「流暢性模式」。",
+  {id:"timed", name:"計時挑戰", desc:"1 分鐘內答對越多越好，看學生熟不熟練（就是進階設定的「流暢性模式」）。", rec:"平常上課用", off:true,
+   why:"認得字之後，還要認得快，讀文章才會順。結果在老師專區的「每天的流暢性」看得到。",
    apply:() => Object.assign(state, {kind:"practice", mode:"flu", limit:"60"})}
 ];
 let ui = load(KEYS.ui, "quick");      /* 這台電腦上次用的是快速開始還是進階設定 */
@@ -63,7 +63,7 @@ function renderPresets(){
    前測和後測的條件完全一樣。沒有前後測代號、也不做補考（2026-10-25 維護者決定）：缺席的學生下次再做時，自己標前測或後測就好；
    同一次坐下來考的紀錄本來就有 session（作答場次）。
    教學日期不會自動記，需要時請從右上角「選單」的「教學日期管理」輸入。 */
-const PP_OPTS = [["", "不標", "和一般評量一樣，不放進前後測比較"], ["前測", "前測", "教學前，看學生原本會多少"], ["後測", "後測", "教學後，看學生學會多少"]];
+const PP_OPTS = [["", "都不是", "只是考一次，不用比較"], ["前測", "前測", "還沒教之前做，看學生原本會多少"], ["後測", "後測", "教完之後做，看學生學會多少"]];
 const ppOn = () => state.kind === "formal" && (!isQuick() || state.preset === "test");
 /* 前測、後測和教學日期對不上時的提醒（維護者 2026-10-25）：只提醒、不擋，不改變紀錄；教學日期只用來算「教學後第幾天」，前測、後測還是老師按的為準。
    標「後測」但選到還沒教完的課（標「還沒教」，或結束日還沒到）、標「前測」但選到已經教完的課（結束日是今天或更早）時，把這些課合併成一句。
@@ -88,7 +88,7 @@ function renderPrepost(){
   if(box.hidden) return;
   box.innerHTML = `<b>這次是前測還是後測？</b><div class="group">${PP_OPTS.map(([v, name, d]) =>
       `<button class="opt ${state.prepost === v ? "on" : ""}" data-pp="${v}" aria-pressed="${state.prepost === v}">${name}<small>${d}</small></button>`).join("")}</div>
-    <p class="note" style="margin:0">前測和後測的條件完全一樣。</p>`;
+    <p class="note" style="margin:0">前測和後測的題目、條件都一樣，差別只在什麼時候做。</p>`;
   box.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { state.prepost = b.dataset.pp; render(); });
 }
 
@@ -96,16 +96,16 @@ function renderPrepost(){
    1 選目標和評量方式（快速開始的卡片、進階的正式或練習）→ 2 選學生和課次 → 3 選作答方式（大螢幕、平板）→ 4 選玩法和主題
    （2026-10-24 維護者改的順序：先決定「怎麼玩」，再決定「玩什麼」；右邊的摘要和「開始」只在第 4 步出現）。
    每一步要先完成才能往下；第 3 步只剩一個選項時自動跳過（例如小考：只能大螢幕）。上方的步驟標籤也可以直接點。 */
-const WSTEPS = ["選目標和評量方式", "選學生和課次", "選作答方式", "選玩法和主題"];
+const WSTEPS = ["選題目，練習或評量", "選學生和課次", "選作答方式", "選玩法"];
 /* 寫字組（E3 第 1 版）只有 3 步：不選學生（不留紀錄）、沒有作答方式和玩法（學生寫在紙上），第 3 步換成出題設定（writing.js 的 renderWriting） */
-const WSTEPS_W = ["選目標", "選課次和題數", "出題設定"];
+const WSTEPS_W = ["選題目", "選課次和題數", "出題設定"];
 /* 寫字組的線上書寫（2026-12-21，寫字第 3 版練習版）：和識字一樣 4 步，第 4 步換成書寫設定（writing.js 的 renderWrOnline） */
-const WSTEPS_WO = ["選目標", "選學生和課次", "選作答方式", "書寫設定和玩法"];
+const WSTEPS_WO = ["選模式", "選學生和課次", "選作答方式", "書寫設定和玩法"];
 const wsteps = () => isWrPaper() ? WSTEPS_W : isWriting() ? WSTEPS_WO : WSTEPS;
 let wstep = 1;
 /* 每一步還缺什麼（空字串＝可以往下） */
 /* 聽音補部件（R5）、聽音選部件（R6）、部件拼圖（R8，2026-12-07）先只開放練習的正確率模式（2026-10-31 維護者決定，等 A3 再開放正式評量；流暢性要連續快點，複選不適合） */
-const step1Miss = () => { if(isWriting()) return ""; const g = GOALS.find(x => x.id === state.goal), c = goalCaps(); return g && c.formal === false && state.kind === "formal" ? `「${g.name}」先只能用在練習，請改選「練習」或換評量目標` : g && c.flu === false && state.mode === "flu" ? `「${g.name}」還不能用在流暢性模式，請改選「正確率」` : ""; };
+const step1Miss = () => { if(isWriting()) return ""; const g = GOALS.find(x => x.id === state.goal), c = goalCaps(); return g && c.formal === false && state.kind === "formal" ? `「${g.name}」先只能用在練習，請改選「練習」或換評量目標` : g && c.flu === false && state.mode === "flu" ? `「${g.name}」不能用在流暢性模式，請改選「正確率模式」` : ""; };
 /* 寫字評量一次只能選同一本課本（2026-11-10 維護者決定：考卷表頭、課別才寫得清楚）；從識字評量換過來時可能已選了好幾本 */
 const manyBooksSel = () => new Set(state.lessons.map(k => splitKey(k)[0])).size > 1;
 const step2Miss = () => !isWrPaper() && !selKids().length ? (isQuick() ? "請先點選要做的學生" : "請先點選要評量的學生") : !state.lessons.length ? "請先選課次"
@@ -117,10 +117,10 @@ function step3Miss(){
   if(n < a.min || n > a.max) return `「${a.name}」可以 ${a.min}～${a.max} 位學生，目前 ${n} 位`;
   /* 分區輪流先只開放練習的正確率模式（E14；正式評量等 A3，流暢性是一人一回合，版面不同） */
   if(a.id === "splitturn" && state.kind === "formal") return `「${a.name}」先只能用在練習，正式評量請改選「大螢幕・輪流」`;
-  if(a.id === "splitturn" && state.mode === "flu") return `「${a.name}」還不能用在流暢性模式，請改選「大螢幕・輪流」`;
+  if(a.id === "splitturn" && state.mode === "flu") return `「${a.name}」不能用在流暢性模式，請改選「大螢幕・輪流」`;
   /* 接力（一人一輪，E19）先只開放練習的正確率模式：後面的學生看過前一位作答，不適合正式評量；流暢性本來就是一人一回合 */
   if(a.id === "oneround" && state.kind === "formal") return `「${a.name}」先只能用在練習，正式評量請改選「大螢幕・輪流」`;
-  if(a.id === "oneround" && state.mode === "flu") return `流暢性模式本來就是一人做完一回合再換人，請改選「大螢幕・輪流」`;
+  if(a.id === "oneround" && state.mode === "flu") return `流暢性模式本來就是一人做完再換人，請改選「大螢幕・輪流」`;
   return "";
 }
 /* 能選的作答方式（快速開始只列大螢幕輪流、分區輪流、平板掃 QR code） */
@@ -143,7 +143,7 @@ function renderWizard(){
   $("#wNext").hidden = wstep === wsteps().length;
   $("#layout").dataset.nav = $("#wNext").hidden ? "" : "fix";   /* 有「下一步」時固定在畫面下面（setup.css） */
   $("#wNext").disabled = !can(wstep + 1);
-  $("#wNote").textContent = isWrPaper() && wstep === 3 ? "確認後，按「開始出題」或「產生考卷」。" : wstep === 4 ? "確認摘要後，按「開始」。" : miss[wstep - 1];
+  $("#wNote").textContent = isWrPaper() && wstep === 3 ? "設定好後，按「開始出題」或「產生考卷」。" : wstep === 4 ? "設定好後，按「開始」。" : miss[wstep - 1];
 }
 function showStep(n){
   wstep = Math.min(n, wsteps().length);
@@ -172,9 +172,9 @@ let wrDictGoal = "W1";   /* 線上書寫評量：上次選的默寫題目（從�
    選默寫才接著選原本四種題目（W1～W4） */
 function wrGoalsHtml(btn){
   const dict = !isTeach(), teach = GOALS.filter(g => g.teach), tests = GOALS.filter(g => g.group === "寫字" && !g.teach && !g.off);
-  const dictBtn = `<button class="goal ${dict ? "on" : ""}" data-g="${dict ? state.goal : wrDictGoal}" aria-pressed="${dict}"><b>默寫</b><span class="what">原本四種評量：${tests.map(g => g.name).join("、")}</span><span class="pill">評量</span></button>`;
+  const dictBtn = `<button class="goal ${dict ? "on" : ""}" data-g="${dict ? state.goal : wrDictGoal}" aria-pressed="${dict}"><b>默寫</b><span class="what">不看字，自己寫出來。有四種題目：${tests.map(g => g.name).join("、")}</span><span class="pill">評量</span></button>`;
   return `<div class="gcol"><h3>模式</h3><div class="goals">${teach.map(g => btn(g).replace("</button>", `<span class="pill">教學</span></button>`)).join("")}${dictBtn}</div>
-      <p class="note">描寫、抄寫、遮擋書寫（CCC）是教學模式：每一題先播語詞（例如「考試的試」）、看延伸造詞，學生按「開始寫」才寫，寫完再唸一次語詞。只有練習。</p></div>
+      <p class="note">標「教學」的三種適合剛學生字時用：先聽語詞（例如「考試的試」）、看造詞，學生按「開始寫」再寫。標「評量」的「默寫」適合看學生會不會寫。</p></div>
     ${dict ? `<div class="gcol"><h3>默寫：選題目</h3><div class="goals">${tests.map(btn).join("")}</div></div>` : ""}`;
 }
 function renderGoals(){
@@ -182,12 +182,13 @@ function renderGoals(){
       <b>${g.name}</b><span class="what">${g.what}</span>${g.img ? `<img class="shot" src="${g.img}" alt="${g.name}的作答畫面" loading="lazy">` : ""}${g.off ? `<span class="pill warn">${g.off}</span>` : g.practiceOnly ? `<span class="pill">${g.practiceOnly}</span>` : ""}</button>`;
   const col = grp => {
     const list = GOALS.filter(g => g.group === grp && !g.teach && (showOffGoals || !g.off));   /* 教學模式只在線上書寫評量（wrGoalsHtml） */
-    return `<div class="gcol"><h3>${grp}</h3><div class="goals">${list.length ? list.map(btn).join("") : `<p class="note" style="margin:0">還沒有開放的目標</p>`}</div></div>`;
+    return `<div class="gcol"><h3>${grp}</h3><div class="goals">${list.length ? list.map(btn).join("") : `<p class="note" style="margin:0">還沒有開放的題目</p>`}</div></div>`;
   };
   const offN = GOALS.filter(g => g.off && g.group === AREA).length;   /* 只看這張卡片（識字或寫字，data.js 的 AREA）的目標 */
   /* 回家學習單（homesheet.js）：識字評量最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗 */
-  const hwBox = AREA === "識字" ? `<div><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">印一張 A4 學習單，學生回家用平板或手機掃描練習</span><span class="pill">練習・紀錄標成回家</span></button></div>` : "";
-  $("#h1").textContent = WR_ONLINE_PAGE ? "今天要用哪一種模式？" : "今天要評量哪一個目標？";
+  const hwBox = AREA === "識字" ? `<div><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">印一張有 QR code 的 A4 學習單，學生回家用手機或平板掃描就能練習</span><span class="pill">紀錄在「回家作業」</span></button></div>` : "";
+  $("#partHint").hidden = AREA !== "識字";   /* 第一次用的老師不知道什麼是「部件」（2026-12-24） */
+  $("#h1").textContent = WR_ONLINE_PAGE ? "今天要用哪一種模式？" : "今天要做哪一種題目？";
   $("#goals").innerHTML = `<div class="goalcols one">${WR_ONLINE_PAGE ? wrGoalsHtml(btn) : col(AREA)}</div>${hwBox}
     ${offN ? `<button class="linkbtn" id="goalOff" aria-expanded="${showOffGoals}">${showOffGoals ? "收起準備中的功能" : `顯示準備中的功能（${offN} 個）`}</button>` : ""}`;
   $("#goals").querySelectorAll("button.goal:not(:disabled)").forEach(b => b.onclick = () => {
@@ -217,13 +218,13 @@ function renderKind(){
 
   const c = current();
   if(c.formal || c.flu){
-    $("#choiceArea").innerHTML = `<div class="locked"><span class="lock">固定</span><span>${choiceText(settings.choices)}（${c.flu && !c.formal ? "流暢性模式使用標準條件" : "正式評量的標準條件"}）。<button class="linkbtn" data-open="set">到評量設定修改</button></span></div>`;
+    $("#choiceArea").innerHTML = `<div class="locked"><span class="lock">固定</span><span>${choiceText(settings.choices)}（${c.flu && !c.formal ? "流暢性模式都一樣" : "正式評量都一樣"}）。<button class="linkbtn" data-open="set">到評量設定修改</button></span></div>`;
   } else {
     $("#choiceArea").innerHTML = `<div class="group">${CHOICES.map(([v,t]) => `<button class="chip ${state.pChoices===v?"on":""}" data-c="${v}">${t}</button>`).join("")}</div>
       ${c.choices === "bingo" ? `<p class="note">第 4 步的玩法選了「生字賓果」，這次用賓果卡作答，選項數不適用。</p>` : ""}`;
-    if(state.goal === "R5") $("#choiceArea").innerHTML = `<div class="locked"><span class="lock">固定</span><span>4 個選項（1 個答案、3 個干擾部件）。</span></div>`;
+    if(state.goal === "R5") $("#choiceArea").innerHTML = `<div class="locked"><span class="lock">固定</span><span>4 個選項（1 個是答案，3 個不是）。</span></div>`;
     if(c.choices === "parts") $("#choiceArea").innerHTML = state.goal === "R8"
-      ? `<div class="locked"><span class="lock">固定</span><span>部件卡＝這個字第一層的部件加 3 個干擾部件（2 塊的字 5 張、3 塊的字 6 張）。學生把部件拖進字格裡對的位置，或點部件再點格子；放錯會彈回。</span></div>`
+      ? `<div class="locked"><span class="lock">固定</span><span>除了答案，還會多放 3 張用不到的部件卡。學生把部件拖到對的位置，或先點部件、再點格子；放錯會彈回來。</span></div>`
       : `<div class="locked"><span class="lock">固定</span><span>${choiceText("parts")}。學生選取、再按「送出」。</span></div>`;
     $("#choiceArea").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { state.pChoices = b.dataset.c; render(); });
   }
@@ -232,9 +233,9 @@ function renderKind(){
 /* 提示選項：不適合這個評量目標的提示（data.js 的 HINT_UNFIT）停用，滑鼠移上去看原因 */
 function hintChips(set, onToggle, disabled, goal = state.goal){
   const why = id => unfitWhy(goal, id);   /* 評量設定（所有評量目標共用）傳 goal＝""，不停用 */
-  return LEVELS.map(l => `<div class="lv"><span class="n">${l.n}<br><span class="who">${l.who}</span></span>
+  return LEVELS.map(l => `<div class="lv"><span class="n">第 ${l.n} 種</span>
     <div class="group">${l.items.map(([id,t]) => `<button class="chip ${set.has(id) && !why(id)?"on":""}" data-h="${id}" ${disabled || why(id)?"disabled":""} ${why(id)?`title="${why(id)}"`:""} aria-pressed="${set.has(id) && !why(id)}">${t}</button>`).join("")}</div></div>`).join("")
-    + `<div class="lv"><span class="n">4～7<br><span class="who">老師按鈕</span></span><span class="note" style="margin:0">${TEACHER}：作答畫面上隨時可按，按了就記錄</span></div>`;
+    + `<p class="note">老師在旁邊幫忙時，也可以按按鈕記下來：${TEACHER}。${settings.practiceHintBar ? "作答時按鈕會出現在畫面旁邊。" : "練習時按鈕平常不顯示，要用請到右上角「⚙ 細部設定 → 畫面與聲音」打開。"}</p>`;
 }
 
 function ruleEditor(rule, onChange){
@@ -246,17 +247,17 @@ function ruleEditor(rule, onChange){
 function renderHints(){
   const c = current(), area = $("#hintArea");
   if(c.noHelp){
-    $("#h3hint").textContent = c.flu ? "流暢性模式不給提示，答錯不重答。" : "正式評量不給提示、不回饋對錯，所有學生都一樣，這裡只顯示。";
-    area.innerHTML = `<div class="locked"><span class="lock">固定</span><span>無提示・答錯就記錯，進入下一題</span></div>`;
+    $("#h3hint").textContent = c.flu ? "流暢性模式沒有提示，答錯就換下一題。" : "正式評量沒有提示，也不告訴學生對錯。每位學生都一樣，不用設定。";
+    area.innerHTML = `<div class="locked"><span class="lock">固定</span><span>沒有提示，答錯就直接做下一題</span></div>`;
     return;
   }
   /* 這個評量目標會跳過哪些提示（例如部件重組不用部件提示） */
   const skipped = LEVELS.flatMap(l => l.items).filter(([id]) => unfitWhy(state.goal, id));
-  const skipNote = skipped.length ? `<p class="note" style="margin:8px 0 0">這個評量目標不用：${skipped.map(([id, t]) => `${t}（${unfitWhy(state.goal, id)}）`).join("、")}，系統會自動跳過。</p>` : "";
+  const skipNote = skipped.length ? `<p class="note" style="margin:8px 0 0">這種題目不會出現：${skipped.map(([id, t]) => `${t}（${unfitWhy(state.goal, id)}）`).join("、")}。</p>` : "";
   if(c.formal || isQuick()){
     $("#h3hint").textContent = "所有學生都用同一組提示。要調整，或讓每位學生不同，請切換到「進階設定」。";
     area.innerHTML = `<div class="locked"><span class="lock">全部學生</span><div style="display:grid;gap:8px">${ruleFlow(c.rule, c.hints)}
-      <span class="note" style="margin:0">老師提示（${TEACHER}）可隨時按按鈕記錄。</span></div></div>${skipNote}`;
+      </div></div>${skipNote}`;
     return;
   }
   /* 進階設定的練習：上方選「設定給誰」，全部學生＝共用的一組；點某位學生可以幫他個別設定 */
@@ -264,7 +265,7 @@ function renderHints(){
   if(state.hintFor && !list.includes(state.hintFor)) state.hintFor = "";
   const who = state.hintFor, own = who && state.kidHints[who], k = who && kidBy(who);
   const set = who ? (own ? own.hints : state.pHints) : state.pHints, rule = who ? (own ? own.rule : state.pRule) : state.pRule;
-  $("#h3hint").textContent = "練習可以自由選提示和答錯規則，提示會依層級由少到多出現。也可以點學生，幫某位學生個別設定。";
+  $("#h3hint").textContent = "學生答錯時，提示會一個一個出現，先給幫忙少的，再給幫忙多的。也可以點學生的名字，只改那一位。";
   area.innerHTML = `<div class="hintfor"><b>設定給：</b>${chipRow([["", "全部學生"], ...list.map(code => [code, `${esc(kidLabel(kidBy(code)))}${state.kidHints[code] ? "・個別" : ""}`])], who, "hfor")}</div>
     ${who && !own ? `<p class="note" style="margin:0 0 10px">${esc(kidLabel(k))}目前和全部學生相同：</p>${ruleFlow(current().rule, current().hints)}
       <p><button class="chip" id="hOwn">幫${esc(kidShow(k))}個別設定</button></p>` : `
@@ -293,22 +294,22 @@ function playText(){
 function renderPlay(){
   const c = current(), formal = c.formal, row = (t, body) => `<div class="playrow"><span class="tl">${ROW_ICONS[t] || ""}${t}</span><div>${body}</div></div>`;
   const wo = isWrOnline();   /* 線上書寫（寫字第 3 版練習版第 2 步）：只有一般、主題遊戲（闖關打怪獸），沒有注音、報讀列 */
-  $("#playHint").textContent = formal ? "正式評量的玩法照「評量設定」，從第一次正式評量起每次都一樣，這裡只顯示。" : wo ? "選「主題遊戲」是闖關打怪獸：寫完全部的字打倒一隻怪物，每寫完一個字打一下，愛心越多打得越痛。請學生在下面點一張遊戲卡片；選「一般」點一個主題。" : "練習可以自由選玩法。選「主題遊戲」時，請學生在下面點一張遊戲卡片；其他玩法點一個主題。";
+  $("#playHint").textContent = formal ? "正式評量沒有遊戲，每次都一樣，不用設定。" : wo ? "選「主題遊戲」可以闖關打怪獸：每寫完一個字打一下，寫得越好打得越痛。選好後，請學生在下面點一張喜歡的卡片。" : "選好玩法後，請學生在下面點一張喜歡的卡片。";
   const rows = [];
   if(formal){
     const fid = willFight() ? "game" : "color";
     rows.push(row("玩法", `<div class="locked"><span class="lock">固定</span>${useRewards() ? `<span class="playicon">${PLAYS.find(x => x.id === fid).icon}</span>` : ""}<span>${playText()}。<button class="linkbtn" data-open="set">到評量設定修改</button></span></div>`));
-    rows.push(row("報讀", `<span class="note" style="margin:0">${state.goal === "R4" ? "部件重組沒有報讀" : "不念（正式評量不提示）"}</span>`));
+    
   } else {
     /* 不能用的玩法寫原因（data.js 的 playWhy：流暢性只能一般、分區輪流不能玩賓果） */
     const why = playWhy, cur = playNow();
     /* 三張卡片：小圖示＋名稱＋一句話；不能用的卡片寫原因 */
     rows.push(row("玩法", `<div class="playcards">${PLAYS.map(x => `<button class="opt playcard ${cur === x.id ? "on" : ""}" data-play="${x.id}" aria-pressed="${cur === x.id}" ${why(x.id) ? "disabled" : ""}>
         <span class="playicon">${x.icon}</span><span><b>${x.name}</b><small>${why(x.id) || (wo && x.id === "game" ? WR_GAME_DESC : x.desc) + ((x.id === "game" || x.id === "bingo") && coopPossible() ? (x.id === "game" ? "（大家合作）" : "（大家共用一張卡）") : "")}</small></span></button>`).join("")}</div>`));
-    if(!wo) rows.push(row("注音", `<div class="group">${chipRow([["0", "選項不加"], ["1", "選項加注音"]], settings.practiceBpmf ? "1" : "0", "bpmf")}</div>
-      <p class="note">語詞、句子提示一律有注音。</p>`));
-    if(!wo) rows.push(row("報讀", state.goal === "R4" ? `<span class="note" style="margin:0">部件重組沒有報讀（會念出答案的讀音）。</span>`
-      : `<div class="group">${chipRow([["1", "提示可以按喇叭念出來"], ["0", "不念"]], settings.practiceRead !== false ? "1" : "0", "read")}</div>`));
+    if(!wo) rows.push(row("注音", `<div class="group">${chipRow([["0", "選項沒有注音"], ["1", "選項加注音"]], settings.practiceBpmf ? "1" : "0", "bpmf")}</div>
+      <p class="note">提示裡的語詞和句子一定有注音。</p>`));
+    if(!wo) rows.push(row("報讀", state.goal === "R4" ? `<span class="note" style="margin:0">部件重組沒有報讀，因為會唸出答案。</span>`
+      : `<div class="group">${chipRow([["1", "可以按喇叭聽"], ["0", "不能聽"]], settings.practiceRead !== false ? "1" : "0", "read")}</div>`));
   }
   $("#playArea").innerHTML = rows.join("");
   const bind =(key, f) => $("#playArea").querySelectorAll(`[data-${key}]:not(:disabled)`).forEach(b => b.onclick = () => { f(b.dataset[key]); saveSettings(); render(); });
@@ -382,10 +383,11 @@ function renderLessons(){
 
 /* 出題設定：題數、出題方式、預估時間 */
 const METHODS = [
-  {id:"even",  name:"平均隨機", desc:"各課平均隨機；練習時加入 20% 常用字"},
-  {id:"weak",  name:"常錯優先", desc:"先出常答錯、反應慢的字", need:"需要累積作答紀錄（第 1 版開始記錄）"},
-  {id:"freq",  name:"字頻優先", desc:"先出常用字", need:"需要匯入字頻資料", ok:() => typeof FREQ !== "undefined",
-   okText:"所選課次中，依教育部字頻總表排名最常用的字先出，出題順序打散"}
+  {id:"even",  name:"平均隨機", desc:"隨機出題；練習時多放一些常用字"},
+  {id:"weak",  name:"常錯優先", desc:"先出常答錯、反應慢的字", need:"", ok:() => true,
+   okText:"先出這位學生以前常答錯、答得慢的字；還沒有紀錄時，隨機出題"},
+  {id:"freq",  name:"字頻優先", desc:"先出常用字", need:"常用字資料沒有載入", ok:() => typeof FREQ !== "undefined",
+   okText:"先出生活中最常用到的字（依教育部的統計），順序打散"}
 ];
 const SEC_PER_ITEM = {turn:8, splitturn:8, oneround:8, split:8, present:15};
 const FREQ_SHARE = 0.2; /* 平均隨機中先出常用字的比例 */
@@ -454,7 +456,7 @@ function renderQuiz(){
       <button class="chip ${q.isAll ? "" : "on"}" data-qq="def" aria-pressed="${!q.isAll}">快速隨選</button>
       <button class="chip ${q.isAll ? "on" : ""}" data-qq="all" aria-pressed="${q.isAll}">全課生字</button></div>`;
     /* 剛好 10 個字：兩個按鈕一樣，不顯示也不說明；真的不到 10 個字才寫明 */
-    const note = (practice ? (q.pool < PRACTICE_COUNT ? "不到 10 個字，全課生字都考。" : "") : q.fixedAll ? "前測、後測固定考所選課次的全部字，前後才能比較；要少考請在第 2 步「只考有教的字」調整。" : "要改題數，請切換到「進階設定」。") + extraNote(q);
+    const note = (practice ? (q.pool < PRACTICE_COUNT ? "不到 10 個字，全課生字都考。" : "") : q.fixedAll ? "正式評量會考所選課次的全部字，前測和後測才能比較。有些字還沒教的話，請用上面的「只考有教的字」拿掉。" : "要改題數，請切換到「進階設定」。") + extraNote(q);
     box.innerHTML = `${pick}<p class="time"><b>${q.count} 題，${minutes(q.sec)}</b><span class="note" style="margin:0">${selKids().length > 1 && !isWrPaper() ? "（學生輪流作答）" : ""}${note}</span></p>`;
     box.querySelectorAll("[data-qq]").forEach(b => b.onclick = () => { state.qCount = b.dataset.qq === "all" ? "all" : null; render(); });
     return;
@@ -466,19 +468,19 @@ function renderQuiz(){
   else {
     const head = q.canChoose
       ? `<div class="group"><span>出題方式</span>${METHODS.filter(m => !isWriting() || m.id !== "weak").map(m => `<button class="chip ${q.method===m.id?"on":""}" data-qm="${m.id}">${m.name}</button>`).join("")}</div>`
-      : `<div class="locked"><span class="lock">${q.isDefault ? "預設" : "固定"}</span><span>平均隨機${q.isDefault ? "。改變題數後，練習可以選其他出題方式" : "（正式評量固定，避免只挑難字讓正確率偏低）"}</span></div>`;
+      : `<div class="locked"><span class="lock">${q.isDefault ? "預設" : "固定"}</span><span>隨機出題${q.isDefault ? "。改了題數，就可以選其他出題方式" : "，每個字被抽到的機會一樣"}</span></div>`;
     const m = METHODS.find(x => x.id === q.method);
     const detail = q.method === "even" && !q.freqN
-      ? `<p class="note" style="margin:0">每個字被抽到的機會相同${perText ? `（${perText}）` : ""}。正式評量不額外加常用字，成績才能代表整課的程度。</p>`
+      ? `<p class="note" style="margin:0">每個字被抽到的機會一樣${perText ? `（${perText}）` : ""}。</p>`
       : q.method === "even"
-      ? `<p class="note" style="margin:0">常用字 ${q.freqN} 題（所選課次中字頻最高的字，多複習、先有成功經驗）＋ 平均隨機 ${q.count - q.freqN} 題${perText ? `（${perText}）` : ""}。${typeof FREQ === "undefined" ? `<br><span class="warn">字頻資料匯入前，常用字的部分暫時也用隨機。</span>` : ""}</p>`
+      ? `<p class="note" style="margin:0">常用字 ${q.freqN} 題（生活中最常用到的字）＋ 隨機 ${q.count - q.freqN} 題${perText ? `（${perText}）` : ""}。${typeof FREQ === "undefined" ? `<br><span class="warn">常用字資料沒有載入，這次全部隨機出題；重新整理網頁再試。</span>` : ""}</p>`
       : m.ok && m.ok()
       ? `<p class="note" style="margin:0">${m.okText}。</p>`
-      : `<p class="note warn" style="margin:0">${m.desc}。${m.need}，目前會先用平均隨機。</p>`;
+      : `<p class="note warn" style="margin:0">${m.desc}。${m.need}，這次先隨機出題。</p>`;
     how = head + detail;
   }
   if(q.fixedAll){
-    box.innerHTML = `<div class="locked"><span class="lock">固定</span><span>正式評量（前測、後測）固定考所選課次的全部 ${q.pool} 個字，順序隨機。每次考同一批字，前後測才能比較；要少考，請在第 2 步「只考有教的字」調整。</span></div>
+    box.innerHTML = `<div class="locked"><span class="lock">固定</span><span>正式評量會考所選課次的全部 ${q.pool} 個字，前測和後測才能比較。有些字還沒教的話，請用上面的「只考有教的字」拿掉。</span></div>
     <p class="time"><b>${minutes(q.sec)}</b>　<span class="note" style="margin:0">${isTurnLike(state.answer) && q.n > 1 ? `${q.n} 位學生輪流，每人 ${q.count} 題，` : ""}每題約 ${SEC_PER_ITEM[state.answer] || 8} 秒估算${extraNote(q)}</span></p>`;
     return;
   }
@@ -503,7 +505,7 @@ function renderQuiz(){
 const qrOn = () => state.answer === "qr";
 function renderAnswers(){
   const n = selKids().length;
-  $("#answerHint").textContent = `同一份題目可以用不同方式作答。這次有 ${n} 位學生。`;
+  $("#answerHint").textContent = `這次有 ${n} 位學生。不確定就選「大螢幕・輪流」。`;
   /* 人數不合的作答方式不停用（老師可能要回第 2 步改學生），下方提醒會寫原因 */
   $("#answers").innerHTML = answerList().map(a => `<button class="opt ${state.answer===a.id?"on":""}" data-a="${a.id}" ${answerOff(a)?"disabled":""} aria-pressed="${state.answer===a.id}">${a.name}<small>${answerOff(a) && !a.desc.includes(answerOff(a))?`${a.desc}（${answerOff(a)}）`:a.desc}</small></button>`).join("");
   $("#answers").querySelectorAll("button:not(:disabled)").forEach(b => b.onclick = () => { state.answer = b.dataset.a; render(); });
@@ -536,15 +538,15 @@ function renderKidSheet(){
     <input aria-label="名字" data-f="name" class="${k.name && nameTaken(k.name, k) ? "dup" : ""}" value="${esc(k.name||"")}" maxlength="10" placeholder="${k.name ? "學生看到的名字" : `輸入名字（目前代號 ${esc(k.code)}）`}">
     <select aria-label="年級" data-f="grade">${GRADES.map((g,j) => `<option value="${j+1}" ${kidGrade(k)===j+1?"selected":""}>${g}年級</option>`).join("")}</select>
     <button class="chip ${adjLevel(k) || dosage(p) ? "on" : ""}" data-plan aria-expanded="${open}">本學期安排${adjLevel(k) || dosage(p) ? " ✓" : ""}</button>
-    <button class="chip" data-arch title="不再上課時封存：紀錄和貼紙都保留，只是不在遊玩頁和分析頁出現">封存</button>
+    <button class="chip" data-arch title="不再上課的學生可以先收起來，紀錄和貼紙都會保留">封存</button>
     <button class="chip" data-del>刪除</button></div>
     ${open ? `<div class="plan" data-i="${i}">
-      <p class="note" style="margin:0">${SCHOOL_YEAR} 學年${TERM}學期・選填。每學期分開記錄，換學期時舊資料會保留，分析時用來比較不同安排的效果。</p>
-      <label><input type="checkbox" data-adj ${p.adjust?"checked":""}> 課程有調整（重整）到其他年級${p.adjust ? `：<select data-p="level" aria-label="調整到幾年級">${GRADES.map((g,j) => `<option value="${j+1}" ${(p.level||kidGrade(k))===j+1?"selected":""}>${g}年級</option>`).join("")}</select>` : ""}</label>
+      <p class="note" style="margin:0">${SCHOOL_YEAR} 學年${TERM}學期，可以不填。每學期分開記錄。</p>
+      <label><input type="checkbox" data-adj ${p.adjust?"checked":""}> 這位學生上的是其他年級的課程${p.adjust ? `：<select data-p="level" aria-label="調整到幾年級">${GRADES.map((g,j) => `<option value="${j+1}" ${(p.level||kidGrade(k))===j+1?"selected":""}>${g}年級</option>`).join("")}</select>` : ""}</label>
       ${SERVICES.map(v => `<div class="svc"><b>${v.name}</b>
         <span class="n">${v.parts.map(([id,t]) => `<label>${t} <input type="number" min="0" max="40" data-p="${id}" value="${esc(p[id] ?? "")}" placeholder="0" aria-label="${v.name}${t}節數"> 節</label>`).join("")}</span>
         <label class="start">開始日期（選填）<input type="date" data-d="${v.id}Start" value="${esc(p[v.id+"Start"] || "")}" aria-label="${v.name}開始日期"></label></div>`).join("")}
-      <p class="note" style="margin:0">開始日期留空，代表本學期一開始就有上。學期中才加入的課程請填日期，分析時可以比較加入前後的差異。</p>
+      <p class="note" style="margin:0">學期中才開始上的，請填開始日期；一開學就有上的不用填。</p>
     </div>` : ""}
     ${openAv === k.code ? avatarPanel(k) : ""}`;
   }).join("");
@@ -734,7 +736,7 @@ function renderSummary(){
     $("#kindBadge").innerHTML = `<span class="badge ${p.off?"prac":""}">${p.rec}</span>`;
     const rows = [
       ["今天做什麼", `${p.name}（${g.name}）`],
-      ...(p.id === "test" ? [["前後測", state.prepost || "不標"]] : []),
+      ...(p.id === "test" ? [["前後測", state.prepost || "都不是"]] : []),
       ["學生", n && n <= a.max ? selKids().map(c => esc(kidLabel(kidBy(c)))).join("、") : null, n ? `一次最多 ${a.max} 位學生` : "還沒選"],
       ...(qrOn() ? [["作答方式", "平板掃 QR code"], ["回傳表單", settings.tabletForm ? "你自己的 Google 表單" : null, "按「產生 QR code」後會一步步教你設定"]] : []),
       ["課次", state.lessons.length ? esc(lessonsText()) : null],
@@ -748,14 +750,14 @@ function renderSummary(){
     return;
   }
   $("#go").textContent = "開始評量";
-  $("#kindBadge").innerHTML = c.formal ? `<span class="badge">正式評量・納入學習分析</span>` : `<span class="badge prac">練習・另外統計</span>`;
+  $("#kindBadge").innerHTML = c.formal ? `<span class="badge">正式評量</span>` : `<span class="badge prac">練習</span>`;
   const lessonText = state.lessons.length ? esc(lessonsText()) : null;
   const q = quizPlan();
   const quizText = !state.lessons.length ? null : c.flu ? `時限內隨機出題（${q.pool} 字）` : `${q.count} 題・${methodName(q.method)}・${minutes(q.sec)}`;
   const multi = selKids().length > 1;
   const n = selKids().length, kidsOk = n >= a.min && n <= a.max;
   const rows = [
-    ["評量目標", g.name],
+    ["題目種類", g.name],
     ["評量方式", c.flu ? `流暢性・${LIMITS.find(l => l[0]===state.limit)[1]}` : "正確率模式"],
     ["選項", choiceText(c.choices)],
     ["提示", hintsText(c)],
@@ -763,8 +765,8 @@ function renderSummary(){
     ...(useRewards() ? [["主題", themeText(), "請學生點一個主題"]] : []),
     ["課次", lessonText],
     ["題目", quizText],
-    ...(c.formal ? [["前後測", state.prepost || "不標"]] : []),
-    ["作答模式", a.name],
+    ...(c.formal ? [["前後測", state.prepost || "都不是"]] : []),
+    ["作答方式", a.name],
     ...(qrOn() ? [["回傳表單", settings.tabletForm ? "你自己的 Google 表單" : null, "按「產生 QR code」後會一步步教你設定"]] : []),
     ["學生", n ? (kidsOk ? `${selKids().map(c => esc(kidLabel(kidBy(c)))).join("、")}（${n} 位）` : null) : null, n ? `「${a.name}」需要 ${a.min}～${a.max} 位，目前 ${n} 位` : "還沒選"]
   ];
@@ -780,7 +782,7 @@ $("#go").onclick = () => { if(qrOn()) return settings.tabletForm ? tabletQr() : 
 /* 這一列的教學日期狀態說明（不再判斷評量時機） */
 function dateNote(t){
   if(t.type === "notYet") return "還沒教";
-  if(t.type !== "dates") return "還沒設定";
+  if(t.type !== "dates") return "還沒填日期（可以不填）";
   if(!t.start) return "日期還沒填完整";
   if(!t.end) return `教學從 ${md(t.start)} 開始，還沒填結束日`;
   if(parse(t.end) < parse(t.start)) return "結束日早於開始日，請檢查日期";

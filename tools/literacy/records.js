@@ -192,7 +192,7 @@ function renderRecSheet(){
   /* 學生欄除了代號也寫姓名，老師才好對照（2026-12-09）：姓名優先用現在名單（含封存）裡的，沒有就用紀錄當時存的 kidName，都沒有只寫代號 */
   const who = code => { const k = kidBy(code) || kidsArchived.find(o => o.code === code), nm = (k && k.name) || (records.find(r => r.kid === code && r.kidName) || {}).kidName; return nm ? `${nm}（${code}）` : code; };
   $("#recInfo").textContent = recDb ? `這台電腦共有 ${records.length} 筆作答紀錄、${sessions.length} 次評量。` : "這台電腦的瀏覽器不允許存檔，只看得到這次打開網頁後的紀錄。";
-  $("#recTable").innerHTML = sessions.length ? `<thead><tr><th>日期</th><th>學生</th><th>性質</th><th>方式</th><th>題數</th><th>第一次就答對</th></tr></thead><tbody>${
+  $("#recTable").innerHTML = sessions.length ? `<thead><tr><th>日期</th><th>學生</th><th>正式或練習</th><th>方式</th><th>題數</th><th>第一次就答對</th></tr></thead><tbody>${
     sessions.slice(0, 50).map(([sid, rs]) => {
       const first = rs.filter(r => r.firstCorrect).length, quit = rs.some(r => r.quit);
       return `<tr><td>${new Date(sid).toLocaleString("zh-TW", {hour12:false, month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"})}</td>
@@ -224,7 +224,7 @@ function renderWrDetail(sid){
   const judge = r => r.wOk === true ? "✔ 寫對" : r.wOk === false ? `✘ 沒寫對${r.wErr ? `（${esc(r.wErr.split(" ").join("、"))}）` : ""}` : r.wMode && r.wMode !== "free" ? `一次就寫對 ${r.wTotal}%${r.wErr ? `（寫錯過：${esc(r.wErr.split(" ").join("、"))}）` : ""}` : "— 程式不能判斷";
   box.innerHTML = `<div class="wrdet"><h3>${esc(new Date(sid).toLocaleString("zh-TW", {hour12:false, month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}))} 寫字・${esc(goalName(rs[0].goal))}：看筆跡、改判
       <button class="linkbtn" id="wrdClose">收起來</button></h3>
-    <p class="note" style="margin:0">黑色是學生寫的（第一次按「寫好了」的筆跡；描寫、筆順練習是寫對的筆），淡灰色是標準字。程式判斷不對時，按「寫對」或「沒寫對」改判，記在 Excel 的「寫對（老師判斷）」欄；再按一次取消。看完按最下面的「其他題都和程式一樣」，老師專區「寫字」分頁的一致率才算得到這些題。</p>
+    <p class="note" style="margin:0">黑色是學生寫的，淡灰色是標準字。覺得程式判斷錯了，就按「寫對」或「沒寫對」改過來，再按一次可以取消。全部看完後，按最下面的「其他題都和程式一樣」。</p>
     <div class="wrdgrid">${rs.map((r, i) => {
       const std = (Strokes.ready() && Strokes.each(r.char)) || null, k = kidBy(r.kid);
       return `<figure class="wrdi"><svg viewBox="0 0 512 512" role="img" aria-label="${esc(r.char)}的筆跡">${std ? std.map(d => `<path d="${d}"/>`).join("") : `<text x="256" y="430" text-anchor="middle">${esc(r.char)}</text>`}<g>${inkPolys(r.wInk)}</g></svg>
