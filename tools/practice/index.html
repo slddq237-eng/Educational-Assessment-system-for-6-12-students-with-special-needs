@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 介面字型（圓體）背景載入：學校網路不回應時先用電腦內建字型；紙本不用這個字型 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-29b">
-<link rel="stylesheet" href="../../shared/ruler-cell.css?v=2026-12-29b">
+<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-29c">
+<link rel="stylesheet" href="../../shared/ruler-cell.css?v=2026-12-29c">
 <style>
 @font-face{font-family:"BpmfOnly";font-display:swap;src:url(../../shared/fonts/bpmf-only-fix.woff2) format("woff2")}   /* 修正版：原字型的「左邊留白」資料是 0，各系統解讀不同（有的把注音畫在左半邊、有的畫在右半邊），位置會跑掉；修正版把留白改成字形真正的位置 */
 :root{--cell:1.8cm;--zw:8mm;--g:1.2mm;--sg:2.5mm;--k:6;--kai:"TWKai","BiauKai","DFKai-SB","標楷體",serif;color-scheme:light}
@@ -188,16 +188,16 @@ button,select,textarea,input{font:inherit;color:inherit}
 <div class="foot"><div><span id="msg" role="status"></span><button id="print" class="go">列印</button></div></div>
 
 <!-- 課本資料（shared/lessons.js 會自己載入各本）和注音讀音表、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-29b"></script>
-<script src="../../shared/char-info.js?v=2026-12-29b"></script>
-<script src="../../shared/bpmf.js?v=2026-12-29b"></script>
-<script src="../../shared/parts.js?v=2026-12-29b"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-29b"></script>
-<script src="../../shared/parts-api.js?v=2026-12-29b"></script>
-<script src="../../shared/ruler.js?v=2026-12-29b"></script>
-<script src="../../shared/ruler-cell.js?v=2026-12-29b"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-29b"></script>
-<script src="../../shared/common.js?v=2026-12-29b"></script>
+<script src="../../shared/lessons.js?v=2026-12-29c"></script>
+<script src="../../shared/char-info.js?v=2026-12-29c"></script>
+<script src="../../shared/bpmf.js?v=2026-12-29c"></script>
+<script src="../../shared/parts.js?v=2026-12-29c"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-29c"></script>
+<script src="../../shared/parts-api.js?v=2026-12-29c"></script>
+<script src="../../shared/ruler.js?v=2026-12-29c"></script>
+<script src="../../shared/ruler-cell.js?v=2026-12-29c"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-29c"></script>
+<script src="../../shared/common.js?v=2026-12-29c"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);

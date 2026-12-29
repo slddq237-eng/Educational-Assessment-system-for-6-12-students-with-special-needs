@@ -382,7 +382,8 @@ const termIndex = (grade, term) => (grade - 1) * 2 + (term === "上" ? 0 : 1);
 /* 正式評量的標準條件（存在這台電腦） */
 /* formalTheme：正式評量也用主題和貼紙（預設要用；從基線期起每次都一樣，前後才能比較）
    畫面與聲音（每台電腦自己的設定）：fontScale 作答畫面字的大小、uiScale 設定畫面大小、rate 唸讀速度、sfx 音效開關 */
-const settings = Object.assign({choices:"4", rate:0.85, formalTheme:true,
+/* 預設值另外放一份（SETTINGS_DEFAULT）：平板作答、回家學習單的 QR code 只帶和預設不一樣的設定，網址比較短、比較好掃（tablet.js 的 tabletPack，2026-12-29） */
+const SETTINGS_DEFAULT = Object.freeze({choices:"4", rate:0.85, formalTheme:true,
   fontScale:"1", uiScale:"1", sfx:true, turnStyle:"chime",
   /* 作答時右上角顯示計時：練習預設顯示；正式評量預設不顯示（可能讓學生緊張、影響反應時間），在評量設定打開 */
   clockPractice:true, clockFormal:false,
@@ -406,8 +407,8 @@ const settings = Object.assign({choices:"4", rate:0.85, formalTheme:true,
   hintSide:"right",
   /* 練習時顯示「老師提示紀錄」欄（2026-12-09 維護者決定預設不顯示：回家練習容易一直點到、手機上佔空間；需要的老師在細部設定 → 畫面與聲音打開）。
      正式評量不看這個設定，一律顯示（A3-9）；流暢性、平板作答本來就不顯示 */
-  practiceHintBar:false},
-  load(KEYS.settings, {}));
+  practiceHintBar:false});
+const settings = Object.assign({}, SETTINGS_DEFAULT, load(KEYS.settings, {}));
 /* 以前存的「打怪獸要不要玩」（practiceGame）換成新的玩法設定 */
 if(!settings.practicePlay) settings.practicePlay = settings.practiceGame === false ? "color" : "game";
 if(settings.practicePlay === "monster") settings.practicePlay = "game";   /* 2026-10-24 以前叫「打怪獸」 */

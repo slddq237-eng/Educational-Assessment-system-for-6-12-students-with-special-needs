@@ -7,7 +7,7 @@
    ⑤依課別分區塊（每課一塊），每個 QR code 上方標玩法（評量目標）名稱；一橫排最多 3 個、一頁最多 12 個，放不下就分成多頁 A4；
    ⑥出題方式預設全部生字，也可以每課隨機抽幾題；主題預設每個 QR code 隨機，也可以全部一樣。
    QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單）。 */
-const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 4, HOME_PAGE_MM = 220;
+const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 3, HOME_PAGE_MM = 220;   /* 2026-12-29：QR code 從 34mm 加大到 48mm，一頁從 4 橫排減為 3 橫排 */
 const hw = {kids:new Set(), goals:new Set(HOME_GOALS), ed:null, book:null, lessons:[], count:"all", n:10, theme:"random"};
 const hwMsg = t => { const m = $("#hwMsg"); if(m){ m.textContent = t; m.hidden = !t; } };
 const hwChunks = (a, n) => Array.from({length:Math.ceil(a.length / n)}, (_, i) => a.slice(i * n, i * n + n));
@@ -66,14 +66,14 @@ function hwRenderOpts(){
 }
 
 /* 一頁：標題＋依課別分區塊＋說明。每一課一個區塊（標題是課別），裡面每個評量目標一個 QR code，上方標目標（玩法）名稱，
-   一橫排最多 3 個；一頁最多 4 橫排（12 個）。區塊不拆開跨頁（一課最多 5 個目標＝2 橫排），一頁放不下下一個區塊就換頁 */
+   一橫排最多 3 個；一頁最多 3 橫排（9 個）。區塊不拆開跨頁（一課最多 5 個目標＝2 橫排），一頁放不下下一個區塊就換頁 */
 function hwPages(code, goals, lessons){
   const books = new Set(lessons.map(l => splitKey(l)[0])), lname = l => { const [b, n] = splitKey(l); return (books.size > 1 ? bookName(b) + " " : "") + lessonName(b, n); };
   const blocks = lessons.map(l => ({l, rows:hwChunks(goals, HOME_COLS)}));
-  /* 一頁可用的高度約 225mm（A4 297mm 扣掉邊界、標題、說明）；一個區塊＝標題 9mm＋每橫排 49mm，另加區塊間距 3mm */
+  /* 一頁可用的高度約 225mm（A4 297mm 扣掉邊界、標題、說明）；一個區塊＝標題 9mm＋每橫排 63mm（QR code 48mm＋上下文字），另加區塊間距 3mm */
   const pages = [[]]; let rowsUsed = 0, hUsed = 0;
   for(const bl of blocks){
-    const h = 9 + 49 * bl.rows.length + 3;
+    const h = 9 + 63 * bl.rows.length + 3;
     if(rowsUsed && (rowsUsed + bl.rows.length > HOME_ROWS || hUsed + h > HOME_PAGE_MM)){ pages.push([]); rowsUsed = hUsed = 0; }
     pages[pages.length - 1].push(bl); rowsUsed += bl.rows.length; hUsed += h;
   }
@@ -81,7 +81,7 @@ function hwPages(code, goals, lessons){
   return pages.map((bs, i) => {
     const body = bs.map(({l, rows}) => `<div class="hmblock"><div class="hmbh">${esc(lname(l))}</div>${rows.map(row => `<div class="hmrow">${row.map(id => {
       const {url, count} = homeUrl(code, id, l), qr = qrcode(0, "L"); qr.addData(url); qr.make();
-      return `<div class="hmcell"><b class="lbl">${esc(GOALS.find(x => x.id === id).name)}</b><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:1, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></div>`; }).join("")}</div>`).join("")}</div>`).join("");
+      return `<div class="hmcell"><b class="lbl">${esc(GOALS.find(x => x.id === id).name)}</b><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:4, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></div>`; }).join("")}</div>`).join("")}</div>`).join("");
     return `<section class="hmpage"><div class="hmtop"><h1>回家學習單</h1><div class="hmwho">${Rewards.avatarHtml(code)}<span>${esc(kidShow(kidBy(code)))}</span></div></div>
       <p class="hmwhat">${esc([...books].map(bookName).join("、"))}${pages.length > 1 ? `　第 ${i + 1} / ${pages.length} 頁` : ""}</p>
       ${body}
