@@ -1,0 +1,90 @@
+/* =========================================================
+   老師專區的樣子（2026-12-29「字寶」風格，見 docs/decisions/2026-12-29-teacher-zibao.md）
+   全部寫在 #teacher 底下；圖表的線、顏色和表格的基本樣式在 index.html 的「老師專區」那一段，這裡只換外框、按鈕和底色。
+   規則和設定畫面（setup.css）一樣：選到的是淺綠底＋綠框；楷書只用在字；段落全部打開，往下捲就看得到（2026-10-25 維護者決定）。
+   ========================================================= */
+body:has(> #teacher:not([hidden])){background:#e6f3ec}
+#teacher{--soft:#f2f8f5;--sel:#d5eee2;--muted:#4d6a61;padding-top:18px}
+
+/* ---------- 頂列、分頁 ---------- */
+#teacher .top{margin-bottom:14px}
+#teacher .brand{gap:10px}
+#teacher .stamp{width:72px;height:83px;border:none;border-radius:0;transform:none}
+#teacher .stamp svg{width:72px;height:83px;display:block;overflow:visible}
+#teacher .zk{font-family:var(--kai);font-weight:700}
+#teacher .brand small{letter-spacing:0;font-size:16px}
+#teacher .brand h1{font-family:var(--ui);font-size:clamp(28px,3.4vw,36px);letter-spacing:0}
+#teacher .ghost{border-color:transparent}
+#teacher .ghost:not(:disabled):hover{background:var(--ink);color:#fff}
+#tTabs{display:flex;flex-wrap:wrap;gap:4px;width:fit-content;max-width:100%;padding:5px;border-radius:28px;background:var(--card);margin-bottom:10px}
+#tTabs .chip{border:none;padding:9px 20px;font-size:17px;background:none}
+#tTabs .chip:hover{background:var(--sel)}
+#tTabs .chip.on{background:var(--green);color:#fff}
+#teacher details.thelp{border:none;background:none;padding:2px 8px;margin:0}
+#teacher details.thelp[open]{background:var(--card);border-radius:20px;padding:12px 20px 16px}
+
+/* ---------- 選項：學生、時間單位、課次、組別 ---------- */
+#teacher .trow .tl,#teacher .row .tl{border:none;padding:0}
+#teacher :is(.tcol,.tside) .chip{border:3px solid transparent;background:var(--soft);padding:6px 15px}
+#teacher :is(.tcol,.tside) .chip:not(:disabled):hover{border-color:#b9dccb}
+#teacher :is(.tcol,.tside) .chip.on{background:var(--sel);border-color:var(--green);color:var(--ink)}
+#teacher .tcol :is(.ssec,.tpanel) .ghost,#teacher .tside .ghost{background:var(--soft)}
+#teacher .tcol :is(.ssec,.tpanel) .ghost:not(:disabled):hover,#teacher .tside .ghost:not(:disabled):hover{background:var(--ink)}
+
+/* ---------- 左邊選學生 ---------- */
+#teacher .tbody.hasside{grid-template-columns:210px minmax(0,1fr);gap:20px}
+#teacher .tside{border:none;border-radius:26px;padding:16px;margin-top:12px}
+#teacher .tside:empty{display:none}
+#teacher .tbody.hasside:has(.tside:empty){grid-template-columns:minmax(0,1fr)}
+#teacher .tside .trow .tl{font-size:19px;font-weight:400}
+#teacher .tside .chip{display:flex;align-items:center;border-radius:14px;min-height:44px}
+#teacher .tside .chip.on::after{content:"✓";content:"✓" / "";margin-left:auto;padding-left:8px;color:var(--green);font-weight:700}
+
+/* ---------- 跳到哪一段：捲動時停在最上面 ---------- */
+.tjump{position:sticky;top:6px;z-index:3;display:flex;gap:1px;overflow-x:auto;scrollbar-width:none;margin:12px 0 0;padding:6px;border-radius:26px;background:var(--card);box-shadow:0 6px 16px rgba(31,61,54,.1)}
+.tjump::-webkit-scrollbar{display:none}
+.tjump[hidden]{display:none}
+#teacher .tcol .tjump .chip{flex:none;background:none;padding:5px 8px;font-size:15.5px}
+#teacher .tcol .tjump .chip.on{background:var(--sel)}
+#teacher .ssec{scroll-margin-top:72px}
+#teacher .ttitle:focus{outline:none}
+
+/* ---------- 每一段一張白色卡片 ---------- */
+#teacher :is(#tSimple,#tResult.tflat) .ssec,#teacher .tpanel:not(.tflat){border:none;border-radius:26px;padding:20px clamp(16px,2.2vw,26px);margin-top:16px}
+#teacher .ttitle{font-size:23px;font-weight:700}
+/* 學生名字和「這頁只看…」：不用卡片，當成這一頁的標題 */
+#teacher #tSimple .ssec:has(> .sname),#teacher :is(#tSimple,#tResult.tflat) .ssec:has(> .note:only-child){background:none;padding:0 4px;margin-top:14px}
+#teacher #tSimple .ssec:has(> .sname)+.ssec:has(> .note:only-child){margin-top:2px}
+#teacher #tSimple .sname{margin:0;font-size:32px;line-height:1.3}
+#teacher .ssec>.trow{margin-bottom:12px}
+#teacher .tstat{background:var(--soft);border-radius:18px;padding:12px 16px;align-content:start}
+#teacher .tstat span{font-size:15px}
+#teacher .tstat small{font-size:14px}
+#teacher #tSimple .schips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#teacher #tSimple .schip{border:none;background:var(--soft);padding:8px 10px}
+#teacher table.rec th{font-weight:400;color:var(--muted)}
+#teacher table.rec th.ch,#teacher table.rec tbody th{color:var(--ink)}
+#teacher .homeday{border:none;border-radius:26px;padding:18px clamp(16px,2.2vw,26px)}
+#teacher .homedays{grid-template-columns:minmax(0,1fr)}
+#teacher .homeday{overflow-x:auto}
+#teacher .homeday table.rec{min-width:840px}   /* 平板、手機：表格在卡片裡左右滑動，不把整頁撐寬 */
+#teacher .hchip{border-color:transparent;background:var(--soft)}
+#teacher #homeRange{align-items:center;margin-top:12px}
+#teacher #homeRange .chip:not(.on){background:var(--card)}
+
+/* ---------- 手機的圖：維持看得清楚的大小，左右滑動 ---------- */
+.chartbox svg.yphone,.xphonehint{display:none}
+@media (max-width:620px){
+  .xphone>svg{width:640px!important;max-width:none}
+  .chartbox svg.yphone{display:block;width:calc(var(--yw) * 640px)}
+  .xphonehint{display:block;margin-bottom:8px}
+  #tTabs{display:grid;grid-template-columns:repeat(3,auto);width:100%;border-radius:24px}
+  #tTabs .chip{padding:9px 6px;font-size:16px}
+  #teacher .tbody.hasside{gap:0}
+  #teacher #tSimple .ssec:not(:has(> .sname)):not(:has(> .note:only-child)),#teacher #tResult.tflat .ssec:not(:has(> .note:only-child)){border-radius:22px;padding:16px 14px}
+  #teacher .ttitle{font-size:21px}
+  #teacher .tstat b{font-size:24px}
+  #teacher .tstat{padding:10px 12px}
+  #teacher #tSimple .schips{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){#teacher .tbody.hasside{grid-template-columns:minmax(0,1fr)}#teacher .tside .chip{min-height:40px}#teacher .tside .trow .tl{width:100%}}
