@@ -44,18 +44,18 @@ function renderExamOpts(){
   if(!box) return;
   const g = state.goal, ready = state.lessons.length && quizPlan().count > 0 && !step2Miss();
   box.innerHTML = `
-    <p class="sub">或者印成考卷</p>
+    <h3 id="wrw2">印成考卷</h3>
     <div class="group" role="group" aria-label="試卷版型"><span>試卷版型</span>${EXAM_LAYOUTS.map(([id, t]) => `<button class="chip ${examOpt.layout === id ? "on" : ""}" data-exl="${id}" aria-pressed="${examOpt.layout === id}">${t}</button>`).join("")}</div>
     ${examTwo() ? `<p class="note" style="margin:0 0 8px">左右兩欄都是題目，題號先排左欄再排右欄；沒有摺線、訂正方法和訂正格。</p>` : ""}
-    <p class="note" style="margin:0 0 4px">格子大小和字型尺可以勾好幾種，一次印出好幾個版本（題目和順序都一樣），給不同程度的學生（2026-11-10 維護者要求）。</p>
-    <table class="exvers"><tr><th>格子</th><th>十字格</th><th>字型尺提示</th></tr>
-      ${EXAM_SIZES.map(([id, name, cm]) => `<tr><td>${name}（${cm} 公分）</td>${[false, true].map(r => `<td><input type="checkbox" data-exv="${id}|${r ? 1 : 0}" aria-label="${name}格${r ? "字型尺提示" : "十字格"}" ${examOpt.vers.some(v => v.size === id && v.ruler === r) ? "checked" : ""}></td>`).join("")}</tr>`).join("")}
+    <p class="note" style="margin:0 0 4px">可以勾好幾種，一次印出好幾個版本給不同程度的學生（題目和順序都一樣）。</p>
+    <table class="exvers"><tr><th>格子</th><th>一般（十字格）</th><th>有提示（字形尺）</th></tr>
+      ${EXAM_SIZES.map(([id, name, cm]) => `<tr><td>${name}（${cm} 公分）</td>${[false, true].map(r => `<td><label><input type="checkbox" data-exv="${id}|${r ? 1 : 0}" aria-label="${name}格${r ? "字形尺提示" : "十字格"}" ${examOpt.vers.some(v => v.size === id && v.ruler === r) ? "checked" : ""}></label></td>`).join("")}</tr>`).join("")}
     </table>
-    <p class="note" style="margin:2px 0 8px">字型尺提示：照字的結構畫虛線分區、加淡色底。</p>
+    <p class="note" style="margin:2px 0 8px">字形尺：格子裡用虛線和淡淡的顏色分區，學生看得出字的每一部分要寫多大、放哪裡。</p>
     ${g === "W2" ? `<div class="group" role="group" aria-label="學生寫什麼"><span>考</span>${[["char", "國字（1 格）"], ["word", "語詞（格子照語詞的字數）"]].map(([id, t]) => `<button class="chip ${examOpt.w2 === id ? "on" : ""}" data-exw="${id}" aria-pressed="${examOpt.w2 === id}">${t}</button>`).join("")}</div>
       <p class="note" style="margin:0 0 6px">聽音寫字的考卷只印題號，由老師唸題（考語詞時唸語詞，考國字時唸「蜜蜂的蜂」）。同一個語詞只考一次。</p>` : ""}
-    ${examTwo() ? "" : `<label class="wrchk">訂正寫 <input type="number" id="exTimes" min="1" max="20" inputmode="numeric" value="${esc(examOpt.times)}" placeholder="空白" style="width:5em"> 遍（不填就印「寫 ___ 遍」，老師在紙上自己寫）</label>
-    ${examTeachOk(g) ? `<label class="wrchk"><input type="checkbox" id="exTeach" ${examOpt.teach ? "checked" : ""}> 每題後面加 1 格「正確答案（老師寫）」（老師改完幫學生寫正確答案、訂正時示範）。不勾就留空白，老師可以直接寫在空白處；摺線和訂正區都靠右。</label>` : `<p class="note" style="margin:0 0 6px">${g === "W2" ? "考語詞" : "看注音寫國字"}沒有「老師寫正確答案」的格子（一題不只一個字，放不下）；摺線和訂正區靠右，中間的空白老師可以直接寫答案。</p>`}`}
+    ${examTwo() ? "" : `<label class="wrchk wrtimes">訂正寫 <input type="number" id="exTimes" min="1" max="20" inputmode="numeric" value="${esc(examOpt.times)}" placeholder="空白" style="width:5em"> 遍（可以不填，印出來再用筆寫）</label>
+    ${examTeachOk(g) ? `<label class="wrchk"><input type="checkbox" id="exTeach" ${examOpt.teach ? "checked" : ""}> 每題後面多 1 格，讓老師寫正確答案給學生看</label>` : `<p class="note" style="margin:0 0 6px">這種考卷沒有「老師寫正確答案」的格子，老師可以寫在中間空白的地方。</p>`}`}
     <label class="wrchk"><input type="checkbox" id="exKey" ${examKey(g) ? "checked" : ""}> 另印一張答案頁（給老師${g === "W2" ? "唸題、" : ""}對答案）</label>
     <button class="go" id="exGo" ${ready && examOpt.vers.length ? "" : "disabled"}>產生考卷</button>`;
   box.querySelectorAll("[data-exv]").forEach(c => c.onchange = () => {
@@ -439,10 +439,19 @@ function examRenderOne(land = false){   /* land：這一版橫排（只有大格
   ["--cell", "--aw", "--qw", "--fixn"].forEach(k => P.style.removeProperty(k));
   return {html, vars, land, over, pageN: EX.pageN, fixN, wrapped: EX.items.some(it => two && (it.wrapc || it.wrapq)), hinted: EX.items.some(it => (it.hint || 1) < 1), shrunk: EX.items.some(it => (it.hint || 1) < 1 || (it.hole || 1) < 1 || it.wrapc || it.wrapq), pcShrunk: EX.items.some(it => (it.pc || 1) < 1)};
 }
-const examVerName = (v, land) => `${EXAM_SIZES.find(s => s[0] === v.size)[1]}格（${EXAM_SIZES.find(s => s[0] === v.size)[2]} 公分${land ? "，橫排" : ""}）・${v.ruler ? "字型尺提示" : "十字格"}`;
+const examVerName = (v, land) => `${EXAM_SIZES.find(s => s[0] === v.size)[1]}格（${EXAM_SIZES.find(s => s[0] === v.size)[2]} 公分${land ? "，橫排" : ""}）・${v.ruler ? "字形尺提示" : "十字格"}`;
 /* 每一個版本各排一次（格子大小不同，訂正格數、縮小的題目也不同），依序接在一起，最後放一張答案頁 */
+/* 預覽照畫面寬度縮小（手機也看得到整張）；排版要用原本大小量，所以 examRender 一開始先還原。列印時 setup.css 改回原本大小 */
+function examFit(){
+  const P = $("#exPages"); P.style.zoom = "";
+  if(!EX || $("#wexam").hidden) return;
+  const w = Math.max(0, ...[...P.querySelectorAll(".exsheet, .exlandwrap")].map(e => e.offsetWidth)), z = (P.clientWidth - 16) / w;
+  if(w && z < 1) P.style.zoom = z.toFixed(4);
+}
+addEventListener("resize", examFit);
 function examRender(){
   const g = EX.goal, P = $("#exPages"), done = [];
+  P.style.zoom = "";
   for(const v of examOpt.vers){
     Object.assign(examOpt, v);
     /* 大格先照直排排一次；題目放不下（要縮小或少訂正格，例如考三個字以上的語詞、看注音寫國字的長語詞）才改橫排（2026-11-11 維護者決定） */
@@ -455,6 +464,7 @@ function examRender(){
   const merged = EX.picked - EX.items.length;
   const hasLand = done.some(d => d.land);
   $("#exInfo").textContent = `${hasLand ? "↻ 橫排的考卷（直排放不下的題目）：紙是直的、內容轉了 90 度，印好後把紙橫過來看（順時針轉）。" : ""}${EX.items.length} 題；${done.map(d => `${examVerName(d.v, d.land)} ${d.pageN} 頁${d.fixN < EXAM_FIX ? `（訂正格 ${d.fixN} 格）` : ""}`).join("、")}${keyN ? `，另有答案 ${keyN} 頁` : ""}${g === "W2" ? `；考${examOpt.w2 === "word" ? "語詞" : "國字"}` : ""}${merged > 0 ? `；同一個語詞的字合併成一題（${EX.picked} 個字）` : ""}${done.some(d => d.wrapped) ? "；太長的語詞在欄內換行（格子不縮小）" : ""}${done.some(d => (d.wrapped ? d.hinted : d.shrunk) || d.pcShrunk) ? "；比較長的題目字縮小了一點，才排得下一行" : ""}。單元、課別、考試方法可以直接點文字修改。`;
+  examFit();
 }
 $("#exPrint").onclick = () => window.print();
 $("#exBack").onclick = () => { EX = null; showScreen("#setup"); render(); };

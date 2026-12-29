@@ -1,6 +1,7 @@
 /* =========================================================
    識字評量：設定畫面的樣子（2026-12-24「字寶」風格，見 docs/decisions/2026-12-24-setup-zibao.md）
-   全部寫在 #setup 底下，只管設定畫面；作答畫面、老師專區、視窗的樣式在 index.html，不受影響。
+   主要寫在 #setup 底下，只管設定畫面；作答畫面、老師專區、視窗的樣式在 index.html，不受影響。
+   最下面是寫字評量卷的考卷預覽（#wexam）和大螢幕出題（#wplay）按鈕列（2026-12-29）；考卷本身（紙本）的樣式在 index.html 的 .exsheet，不寫在這裡。
    規則：
    1. 選到的東西只有一種樣子：淺綠底＋綠框＋右上角的勾。
    2. 紅色只給「下一步」「開始」。
@@ -139,3 +140,68 @@ html:has(#setup:not([hidden])){scroll-padding-bottom:110px}   /* 用鍵盤移動
 }
 /* 進階設定「提示」的層級旁邊那兩個字（系統、老師按鈕）：不要套到作答畫面「輪到誰」的深色底 */
 #setup .lv .who{display:inline;padding:0;border-radius:0;background:none;color:var(--muted);font-size:14px}
+
+/* =================== 寫字評量卷（2026-12-29，見 docs/decisions/2026-12-29-paper-tools-zibao.md） =================== */
+/* ---------- 第 3 步：上面是這次的題目，下面兩張卡片各是一種用法 ---------- */
+#setup .wrsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#setup .wrsum dt{margin-right:-8px;padding:8px 0 8px 16px;border-radius:12px 0 0 12px;background:var(--soft);font-weight:400}
+#setup .wrsum dd{margin-right:4px;padding:8px 16px 8px 10px;border-radius:0 12px 12px 0;background:var(--soft)}
+#setup :is(.wradj,.wrset){border:none;border-radius:20px;padding:12px 18px;background:var(--soft)}
+#setup .wradj summary{color:var(--green)}
+#setup .wrways{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+@media (min-width:900px){#setup .wrways{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+#setup .wrway{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border-radius:22px;padding:20px 22px 24px;background:var(--soft)}
+#setup .wrway>*{margin:0!important}
+#setup .wrway h3{font-size:22px;line-height:1.3}
+#setup .wrway .chip:not(.on){background:var(--card)}
+#setup .wrway>.go{margin-top:auto!important}
+#setup .wrway .group{gap:8px 10px}
+#setup .wrchk{line-height:1.45}
+#setup .wrtimes{display:block}
+#setup .wrchk input[type=checkbox]{flex:none;accent-color:var(--green)}
+#setup .wrchk input[type=number]{width:5em;height:auto;padding:4px 8px;border:2px solid #b9ccc4;border-radius:10px;background:var(--card);font:inherit}
+/* 考卷版本：每一格都可以按，勾了是淺綠底＋綠框 */
+#setup .exvers{border-collapse:separate;border-spacing:8px 6px;margin-left:-8px!important;max-width:calc(100% + 16px)}
+#setup .exvers :is(th,td){border:none;padding:0}
+#setup .exvers th{padding:0 4px;font-weight:400;font-size:16px;color:var(--muted)}
+#setup .exvers td:first-child{padding-right:8px}
+#setup .exvers label{display:grid;place-items:center;min-width:92px;min-height:46px;border:3px solid transparent;border-radius:14px;background:var(--card);cursor:pointer}
+#setup .exvers label:hover{border-color:#b9dccb}
+#setup .exvers label:has(input:checked){background:var(--sel);border-color:var(--green)}
+#setup .exvers input{accent-color:var(--green)}
+
+/* ---------- 考卷預覽：說明在上面，按鈕固定在最下面 ---------- */
+body:has(> :is(#wexam,#wplay):not([hidden])){background:#e6f3ec}
+.extop{max-width:1000px;margin:0 auto;padding:18px 16px 0}
+.extop h1{margin:0;font-family:var(--ui);font-size:clamp(24px,3vw,30px);letter-spacing:0}
+.extop .note{margin:4px 0 0;color:#4d6a61}
+#wexam .warnbar{max-width:968px;margin:12px auto 0!important}
+#wexam .exadj{max-width:968px;margin:12px auto 0;border:none;border-radius:20px;padding:12px 18px}
+#wexam .exadj summary{color:var(--green)}
+#wexam .exadj>div{overflow-x:auto}
+@media (max-width:1000px){#wexam :is(.warnbar,.exadj){margin-inline:14px!important}}
+.exbar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px max(16px,calc(50% - 484px)) calc(env(safe-area-inset-bottom,0px) + 16px);background:var(--card)}
+.exbar .ghost,#wplay .ghost{border-color:transparent;font-size:18px;padding:11px 24px}
+.exbar .ghost{background:#f2f8f5}
+:is(.exbar,#wplay) .ghost:not(:disabled):hover{background:var(--ink);color:#fff}
+.exbar .go{margin-left:auto;padding:12px 44px;font-size:22px;box-shadow:0 5px 0 #8f2a1e}
+@media (max-width:620px){.exbar{gap:8px;padding-inline:12px}.exbar .ghost{padding:10px 14px;font-size:16px}.exbar .go{padding:11px 26px;font-size:20px}}
+@media print{#exPages{zoom:1!important}}
+
+/* ---------- 大螢幕出題：只換底色和按鈕，題目的大小、位置不變 ---------- */
+#wplay .wplay{background:#e6f3ec}
+#wplay .wnavq .ghost{font-size:1.3rem}
+@media (max-width:620px){
+  #setup .wrsum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 0}
+  #setup .wrsum :is(dt,dd){margin:0}
+  #setup .wrway{padding:18px 16px 22px}
+  #setup .exvers{border-spacing:6px}
+  #setup .exvers td:first-child{white-space:nowrap;padding-right:2px;font-size:15px}
+  #setup .exvers th{font-size:14px;line-height:1.3}
+  #setup .exvers label{min-width:64px}
+}
+/* 調整題目、調整注音裡的字和輸入框：和其他選項同一種樣子 */
+#setup .wradj .chip:not(.on){background:var(--card)}
+:is(#setup .wradj,#wexam .exadj) :is(input:not([type=checkbox]),select){border:2px solid #b9ccc4;border-radius:10px;background:var(--card);color:var(--ink);padding:6px 10px;font-size:16px}
+#wexam .exadj input:not([type=checkbox]){max-width:9em}
+#wexam .exadj input[type=checkbox]{width:22px;height:22px;accent-color:var(--green)}
