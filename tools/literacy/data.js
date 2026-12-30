@@ -159,6 +159,9 @@ const wrChkKey = (goal = state.goal) => isTeach(goal) ? goal : "dict";   /* 「�
 const wrChecked = (goal = state.goal) => goal !== "W7" && !!state.wr.chk[wrChkKey(goal)];
 const wrRetry = (goal = state.goal) => goal === "W7" ? Math.max(1, state.wr.retry) : state.wr.retry;
 const wrMode = (goal = state.goal) => !wrChecked(goal) ? "free" : goal === "W5" ? "trace" : "order";
+/* 學生看到的成績要不要看筆畫和筆順（2026-12-30 維護者決定，docs/decisions/2026-12-30-writing-show-shape-only.md）：只影響學生的螢幕，
+   程式一樣全部計算、存進紀錄。一筆一筆檢查本來就在看筆畫和筆順，一定算有看 */
+const wrShowFull = (goal = state.goal) => wrChecked(goal) || state.wr.full;
 const WR_LOOKS = [2, 3, 5];   /* 遮擋書寫：範字給學生看幾秒（預設 3 秒，老師可以改） */
 /* 線上書寫的闖關打怪獸（寫字第 3 版練習版第 2 步，writing-v3.md 第 4、7 節）：寫完這次全部的字是一關、一隻怪物（2026-12-23 維護者決定，
    原本「每幾個字一關」不直觀），血量＝全部字數 × 5 顆愛心，每寫完一個字打一下、打掉這個字的愛心數（4-4 C）；
@@ -491,7 +494,7 @@ const state = {
   kids:new Set(),
   /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
      一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、遮擋書寫看幾秒 look */
-  wOnline:false, wr:{retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3}
+  wOnline:false, wr:{retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3, full:true}
 };
 let dBook = "h2";
 /* 名稱（2026-12-28 維護者改）：?area=wonline 現在叫「寫字評量」（原本「線上書寫評量」），?area=write 叫「寫字評量卷」；下面和其他檔案的註解有些還是舊名稱。 */

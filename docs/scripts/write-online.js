@@ -14,6 +14,8 @@
         教學模式先唸語詞、出現語詞（這個字標顏色）和延伸造詞，按「開始寫」才寫（寫的時候格子左邊不放語詞、只留喇叭），寫完再出現語詞；抄寫旁邊有範字；
         遮擋書寫（CCC）範字看幾秒才遮住（看得到時不能寫）、格子上倒數，可以「再看一次」（一樣倒數），寫錯打開比較、標出錯的筆，蓋起來再寫（沒有訂正，2026-12-24）；
         描寫預設一筆一筆檢查；紀錄記 W5～W7、檢查方式、用到的提示、看範字次數
+     10. 學生看到的成績「看筆畫和筆順」（2026-12-30）：有選時，順序全部顛倒算寫對、愛心變少、提醒注意筆順；沒選時，前兩筆連成一筆、順序顛倒都是「寫對了！」5 顆，
+        結果畫面照學生看到的算；少寫一筆仍然沒寫對；兩種設定的作答紀錄（程式判斷、答錯次數、錯誤類型、四個百分率）完全一樣；一筆一筆檢查時不能選
      8b. 看遮擋寫國字的題目（連注音）在筆電（1280×800）、平板橫放（1180×820）不會跑出左邊的題目欄（2026-12-23 截圖發現左半邊被切掉）
      7. 闖關打怪獸（第 2 步；2026-12-23 改成寫完全部的字一關）：第 4 步沒有「每關」；一位學生寫 5 個字是一隻外星人（25 格血），
         每寫完一個字打一下、打掉這個字的愛心數，中間沒有過關，最後打敗外星人，紀錄記遊戲和主題、最後抽到貼紙
@@ -291,6 +293,55 @@ module.exports = async function writeOnline(browser, base){
       const r5 = x.r5[0] || {};
       if (r5.goal !== 'W5' || r5.wMode !== 'free' || r5.tol !== 'strict') errs.push(`描寫（寫完再檢查）的紀錄要記 W5、寬鬆度嚴一級：${JSON.stringify(x.r5)}`);
       if (x.xl !== '寫字・遮擋書寫（CCC）') errs.push(`Excel「評量目標」應該是「寫字・遮擋書寫（CCC）」，現在「${x.xl}」`);
+    }
+    /* 10. 學生看到的成績：只換學生的螢幕，紀錄不變。同三個字、同樣的寫法（連成一筆、順序顛倒、少寫一筆），有選和沒選各寫一次 */
+    const s10 = await page.evaluate(async () => {
+      const out = {}, keys = ["wOk", "firstCorrect", "wrongCount", "passed", "wErr", "wTotal", "wStroke", "wOrder", "wStruct", "wInk"];
+      for (const full of [true, false]) {
+        __setup("free", {qCount: 3}); state.wr.retry = 0; showStep(4); render();
+        const b = document.querySelector("[data-wfull]"); if (!b) return {err: '第 4 步沒有「看筆畫和筆順」'};
+        if (state.wr.full !== full) b.click();
+        const o = out[full] = {on: document.querySelector("[data-wfull]").getAttribute("aria-pressed"), sum: document.querySelector("#sum").textContent, q: []};
+        await __start();
+        const cs = Object.keys(BOOKS).flatMap(bk => Object.values(BOOKS[bk].lessons).flatMap(l => [...l.write])).filter((c, i, a) => a.indexOf(c) === i && (Strokes.track(c) || []).length === 5).slice(0, 3);
+        G.queue.forEach((it, i) => { it.c = cs[i]; });
+        newItem(G.queue[0]); await __wait(50);
+        for (let q = 0; q < 3; q++) {
+          const t = Strokes.track(G.cur.it.c);
+          __write(q === 0 ? [[...t[0], ...t[1]], ...t.slice(2)] : q === 1 ? t.slice().reverse() : t.slice(0, -1));
+          document.querySelector("#wpDone").click(); await __wait(50);
+          o.q.push({v: document.querySelector(".wrverdict").textContent, h: document.querySelectorAll(".wrhearts .on").length, turn: !!document.querySelector(".wrturn"), miss: document.querySelectorAll(".wrcmp .std .miss").length});
+          await __next();
+        }
+        await __wait(300);
+        o.first = document.querySelector("#rList .big").textContent;
+        o.recs = JSON.stringify(records.filter(r => r.session === G.session).map(r => keys.map(k => r[k])));
+        o.wOk = records.filter(r => r.session === G.session).map(r => r.wOk);
+      }
+      /* 只看字形準不準（課本字每 40 個挑一個、筆跡加一點固定的抖動）：連兩筆、連三筆多半要算對，少一筆多半要抓到 */
+      let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647 - .5;
+      const cs = Object.keys(STROKE_TRACK).filter((c, i) => i % 40 === 4 && Strokes.track(c).length >= 4), n = {two: 0, three: 0, less: 0, all: cs.length};
+      for (const c of cs) {
+        const m = Strokes.track(c).map(s => { const dx = rnd() * 40, dy = rnd() * 40; return s.map(([x, y]) => [(x + dx) * .7 + 60, (y + dy) * .7 + 50]); }), h = Math.floor(m.length / 2) - 1;
+        const good = w => Handwriting.cover(c, w).correct || Handwriting.unjoin(c, w).correct;
+        if (good([...m.slice(0, h), [...m[h], ...m[h + 1]], ...m.slice(h + 2)])) n.two++;
+        if (good([...m.slice(0, h), [...m[h], ...m[h + 1], ...m[h + 2]], ...m.slice(h + 3)])) n.three++;
+        if (good(m.filter((_, i) => i !== h))) n.less++;
+      }
+      out.sim = n;
+      __setup("order"); showStep(4); render(); out.chk = !!document.querySelector("[data-wfull]"); state.wr.full = false; out.chkFull = wrShowFull(); state.wr.full = true;
+      return out;
+    });
+    if (s10.err) errs.push(s10.err);
+    else {
+      const f = s10.true, n = s10.false, ok = q => q.v === '寫對了！';
+      if (f.on !== 'true' || n.on !== 'false' || !/看筆畫和筆順/.test(f.sum) || !/只看字形/.test(n.sum)) errs.push('「看筆畫和筆順」按了要切換，摘要跟著變');
+      if (ok(f.q[0]) || !ok(f.q[1]) || f.q[1].h >= 5 || !f.q[1].turn || ok(f.q[2]) || f.first !== '1 題') errs.push(`有選「看筆畫和筆順」：連成一筆沒寫對、順序顛倒寫對但愛心變少並提醒、少一筆沒寫對，結果畫面 1 題：${JSON.stringify([f.q, f.first])}`);
+      if (!ok(n.q[0]) || n.q[0].h !== 5 || !ok(n.q[1]) || n.q[1].h !== 5 || n.q[1].turn || ok(n.q[2]) || !n.q[2].miss || n.first !== '2 題') errs.push(`沒選「看筆畫和筆順」：連成一筆、順序顛倒都寫對 5 顆，少一筆沒寫對、標出來，結果畫面 2 題：${JSON.stringify([n.q, n.first])}`);
+      if (f.recs !== n.recs || f.wOk.join() !== 'false,true,false') errs.push(`有沒有選「看筆畫和筆順」，作答紀錄要一樣（都看筆畫）：${f.wOk}／${n.wOk}`);
+      const m = s10.sim;
+      if (m.all < 20 || m.two < m.all * .85 || m.three < m.all * .8 || m.less > m.all * .15) errs.push(`只看字形（手有點抖）：試了 ${m.all} 個字，連兩筆算對 ${m.two}、連三筆算對 ${m.three}（要八成以上）、少一筆卻算對 ${m.less}（不能超過一成五）`);
+      if (s10.chk || !s10.chkFull) errs.push('一筆一筆檢查一定看筆畫和筆順，第 4 步不能選');
     }
     /* 8b. 看遮擋寫國字的題目不能跑出題目欄（題目欄比遮擋字窄時要跟著縮小） */
     for (const vp of [{width: 1280, height: 800}, {width: 1180, height: 820}]) {
