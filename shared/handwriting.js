@@ -28,10 +28,12 @@
      對齊：描寫不移動；筆順練習的第一筆用格子本身（長度先縮放成和標準一樣，位置放寬），之後用前面寫對的筆算縮放和平移。
    Handwriting.frame(字, 第k筆, 前面寫對的筆)：筆順練習的提示要畫在哪裡（2026-12-21）。回傳學生座標換到標準字座標的 T（和 score 的 T 一樣），
      提示用反過來的換法畫，就會跟著學生的字的大小、位置，同一塊部件寫對 2 筆以上時跟著這塊部件；還沒有寫對的筆時回傳 null（畫在標準位置）。
-   Handwriting.cover(字, 學生的筆畫, 寬鬆度)：字形吻合（2026-12-18 試驗，只在試寫頁給老師比較，不影響 score 的寫對）。
+   Handwriting.cover(字, 學生的筆畫, 寬鬆度)：字形吻合（2026-12-18；試寫頁給老師比較，2026-12-30 起線上書寫沒選「看筆畫和筆順」時，學生看到的對錯和愛心用這個），不影響 score 的寫對和紀錄。
      不管寫了幾筆、先寫哪一筆，對齊後看每一筆標準筆畫有幾成被學生的筆跡蓋到、學生的筆跡有幾成離標準字太遠（多出來的）；
      兩筆一筆寫完（連筆）也算寫到。看不出筆順、方向，也分不出差一點點的形近字（例如末和未、己和已）。
-     回傳 {pct 字形吻合度 0～100, correct 每一筆都蓋到八成以上而且多出來的不到一成, per 每一筆蓋到幾成 0～1, missing 沒蓋到八成的是第幾筆（0 起算）, extra 多出來的比例 0～1}；沒有軌跡回傳 null
+     回傳 {pct 字形吻合度 0～100, correct 每一筆都蓋到八成以上而且多出來的不到一成, per 每一筆蓋到幾成 0～1, missing 沒蓋到八成的是第幾筆（0 起算）, extra 多出來的比例 0～1, T 對齊（同 score 的 T）}；沒有軌跡回傳 null
+   Handwriting.unjoin(字, 學生的筆畫, 寬鬆度)：連筆切開再比（2026-12-30，線上書寫沒選「看筆畫和筆順」時和 cover 一起用）。
+     寫的筆數比標準少時，把沒寫對的筆在轉折的地方切開，再用 score 比；字寫得抖、cover 對不上時，這個比較認得出來。回傳和 score 一樣（用切開後的筆算），不影響 score 本身和紀錄。
    ========================================================= */
 window.Handwriting = (() => {
   /* 門檻都是「字的大小」的比例，方向和走向是角度（和原型一樣；要調整改這裡，記得寬鬆度改了以前的分數也會不同） */
@@ -431,8 +433,45 @@ window.Handwriting = (() => {
     let best = null;
     for(const a of rough.slice(0, 2)){ const x = refine(a.T); if(better(x, best)) best = x; if(better(a, best)) best = a; }
     const missing = best.per.map((v, j) => v < COVER_OK ? j : -1).filter(j => j >= 0);
-    return {c, tol, pct: Math.round(100 * best.fill * (1 - best.extra)), correct: !missing.length && best.extra <= EXTRA_OK, per: best.per, missing, extra: best.extra};
+    return {c, tol, pct: Math.round(100 * best.fill * (1 - best.extra)), correct: !missing.length && best.extra <= EXTRA_OK, per: best.per, missing, extra: best.extra, T: best.T};
   }
 
-  return {score, check, frame, cover, hearts, TOL, TOL_NAME, HOOK};
+  /* ---------- 連筆切開再比（2026-12-30；說明見最上面 Handwriting.unjoin） ---------- */
+  /* 轉折的地方（筆跡每隔一小段取一點，前後走向差 40 度以上，最多 6 個，照轉得多大挑） */
+  function corners(pts){
+    const n = Math.max(12, Math.min(60, Math.round(lenOf(pts) / 9))), a = resample(pts, n), w = Math.max(2, Math.round(n / 14)), turn = Array(n).fill(0);
+    for(let i = w; i < n - w; i++){
+      const u = Math.atan2(a[i][1] - a[i - w][1], a[i][0] - a[i - w][0]), v = Math.atan2(a[i + w][1] - a[i][1], a[i + w][0] - a[i][0]);
+      let d = Math.abs(u - v) * 180 / Math.PI; if(d > 180) d = 360 - d; turn[i] = d;
+    }
+    const top = [];
+    for(const i of turn.map((_, i) => i).filter(i => turn[i] > 40).sort((x, y) => turn[y] - turn[x])) if(top.length < 6 && top.every(k => Math.abs(k - i) > w)) top.push(i);
+    return {a, at: top.sort((x, y) => x - y)};
+  }
+  function unjoin(c, strokes, tol = "mid"){
+    /* cut：從連筆切出來的一段。每一輪挑切了以後寫對最多筆的切法，切了沒有變好就停；
+       從 x 切開，y 在 x 後面時中間那一段先留著（可能是一筆，也可能只是連過去的線） */
+    let ss = (strokes || []).filter(s => s && s.length).map(p => ({p})), r = score(c, ss.map(s => s.p), tol);
+    if(!r || r.correct || ss.length >= r.n) return r;
+    const good = x => x.per.filter(p => p.ok).length;
+    for(;;){
+      let best = null;
+      r.per.forEach((q, i) => {
+        if(q.ok) return;
+        const {a, at} = corners(ss[i].p);
+        at.forEach((x, k) => [x, ...at.slice(k + 1)].forEach(y => {
+          const cut = [a.slice(0, x + 1), ...(y > x ? [a.slice(x, y + 1)] : []), a.slice(y)].map(p => ({p, cut: true}));
+          const s2 = [...ss.slice(0, i), ...cut, ...ss.slice(i + 1)], r2 = score(c, s2.map(s => s.p), tol);
+          if(!best || good(r2) > good(best.r2)) best = {r2, s2};
+        }));
+      });
+      if(!best || good(best.r2) <= good(r)) break;
+      r = best.r2; ss = best.s2;
+    }
+    /* 切出來但配不到標準筆畫的一段＝連過去的線，拿掉；學生原本多寫的筆不拿掉 */
+    const keep = ss.filter((s, i) => !(s.cut && r.per[i].j < 0));
+    return keep.length < ss.length ? score(c, keep.map(s => s.p), tol) : r;
+  }
+
+  return {score, check, frame, cover, unjoin, hearts, TOL, TOL_NAME, HOOK};
 })();

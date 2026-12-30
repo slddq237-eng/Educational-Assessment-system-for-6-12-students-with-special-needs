@@ -527,7 +527,7 @@ function startSession(){
      提示設定、答錯規則照第 4 步的書寫設定（writing.js 的 wrHintSet、wrRule），存進紀錄的「提示設定」「答錯規則」 */
   if(isWrOnline()){
     const hs = wrHintSet(), rule = wrRule();
-    Object.assign(G, {wr: {...state.wr, hints: hs, mode: wrMode(), retry: wrRetry()}, layout: "pad", choices: 0, shared: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
+    Object.assign(G, {wr: {...state.wr, hints: hs, mode: wrMode(), retry: wrRetry(), full: wrShowFull()}, layout: "pad", choices: 0, shared: false, bpmf: false, read: false, useStrokes: Strokes.ready(),
       per: Object.fromEntries(list.map(k => [k, {hints: hs, rule}]))});
   }
   G.game = gameFor(G); G.gameType = G.game ? (gameCard(G.theme) || {}).type || "" : "";
@@ -1171,7 +1171,8 @@ function endItem(passed, correctSec, revealed){
     if(cur.wr){ const h = WrPlay.damage(cur); G.hits += h; G.blockHits += h; }
     else if(rec.firstCorrect || G.kind === "formal"){ G.hits++; G.blockHits++; } }
   const t = G.tally[it.kid];
-  t.n++; if(rec.firstCorrect) t.first++; if(passed){ t.passed++; t.secs.push(correctSec); } else t.wrong++;
+  t.n++; if(cur.wr ? WrPlay.firstOk(cur, rec) : rec.firstCorrect) t.first++;   /* 線上書寫：結果畫面照學生看到的對錯算，紀錄不變 */
+  if(passed){ t.passed++; t.secs.push(correctSec); } else t.wrong++;
   if(G.mode === "flu"){
     if(rec.firstCorrect) G.round.correct++; else G.round.wrong++;
     $("#pProg").textContent = `答對 ${G.round.correct} 個`;

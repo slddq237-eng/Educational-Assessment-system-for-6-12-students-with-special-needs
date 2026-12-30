@@ -12,6 +12,7 @@
        寫完看標準字時再唸一次語詞、語詞出現在左邊。
    兩種檢查方式（G.wr.mode：第 4 步提示「一筆一筆檢查」有沒有勾，data.js 的 wrMode）：
      寫完再檢查（free）：寫完按「寫好了」，Handwriting.score 判斷；看標準字、對照自己寫的（錯的筆標紅色）和愛心（4-2，每 20% 一顆）。
+       學生看到的對錯、愛心照第 4 步「看筆畫和筆順」有沒有選（G.wr.full，2026-12-30 維護者決定）：由 shown 決定，紀錄一律用 Handwriting.score 的結果。
        寫錯了照老師選的（7-2）：看答案就下一題，或看答案再寫一次（最多 1～3 次）。提示：提示下一筆（7-3）；默寫沒有描寫範字（2026-12-24 拿掉，要描就用描寫模式）。
        沒有教育部書寫軌跡的字：程式不能判斷，寫完顯示「請老師看」，紀錄的程式判斷空白（records.md）。
      一筆一筆檢查（描寫是 trace，其他模式是 order）：寫一筆就檢查，規則同試寫頁的 write-practice.js（writing-v3.md 第 6 節）：
@@ -261,19 +262,37 @@ window.WrPlay = (() => {
     if(!cur.strokes.length) return status("還沒有寫喔，寫好了再按「寫好了」。");
     const now = performance.now(), gc = G.cur;
     const r = tracks().length ? Handwriting.score(cur.c, cur.strokes, cur.tol) : null;
-    const t = {strokes: cur.strokes, res: r, firstAt: cur.firstAt, doneAt: now};
+    const t = {strokes: cur.strokes, res: r, show: shown(r), firstAt: cur.firstAt, doneAt: now};
     cur.tries.push(t);
     if(gc.firstSec === null) gc.firstSec = sec(now - gc.tShown);
     const ok = !r || r.correct;   /* 程式不能判斷：請老師看，這一題就結束 */
     if(r && !r.correct) gc.wrong++;
-    const more = !ok && cur.tries.length <= G.wr.retry;
+    const more = !!t.show && !t.show.correct && cur.tries.length <= G.wr.retry;   /* 要不要再寫一次照學生看到的對錯；上面的答錯次數、存進紀錄的對錯照程式判斷 */
     cur.res = t;
-    if(r) (r.correct ? sfx.right : sfx.wrong)();
+    if(r) (t.show.correct ? sfx.right : sfx.wrong)();
     showResult(t, more, () => {
       if(more){ cur.res = null; cur.strokes = []; cur.firstAt = null; reset(); return; }
       endItem(ok, ok ? sec(now - gc.tShown) : null, gc.wrong > 0);
     });
   }
+  /* 學生看到的對錯和愛心（2026-12-30 維護者決定，docs/decisions/2026-12-30-writing-show-shape-only.md）；r 是 Handwriting.score 的結果，紀錄只用 r，這裡不改它。
+     看筆畫和筆順：對錯和紀錄一樣；愛心只算筆形、位置、筆順都對的筆，turn＝順序或方向不對的有幾筆。
+     只看字形：Handwriting.cover（不管寫幾筆、先寫哪一筆）和 unjoin（連筆切開再比，手抖的字比較認得出來）有一個寫對就算對；程式判斷寫對的一定也算對，不會比原本嚴。
+     回傳 {correct, hearts, turn, T 對齊, std 標準字第 j 筆的顏色, ink 學生第 i 筆的顏色, extra 多寫了}；程式不能判斷的字回傳 null */
+  function shown(r){
+    if(!r) return null;
+    if(G.wr.full){
+      const good = r.per.filter(p => p.ok && p.order).length, miss = new Set(r.missing), bad = new Set(r.per.filter(p => p.j >= 0 && !p.ok).map(p => p.j));
+      return {correct: r.correct, hearts: Handwriting.hearts(Math.round(100 * good / Math.max(r.n, r.m))), turn: r.per.filter(p => p.j >= 0 && !p.order).length, T: r.T,
+        std: j => miss.has(j) ? "miss" : bad.has(j) ? "bad" : "", ink: i => r.per[i].j < 0 ? "extra" : r.per[i].ok ? "ok" : "bad"};
+    }
+    const v = Handwriting.cover(cur.c, cur.strokes, cur.tol), u = r.correct || v.correct ? r : Handwriting.unjoin(cur.c, cur.strokes, cur.tol), correct = v.correct || u.correct;
+    /* 標出沒寫好的筆：兩種都說沒寫到的；沒有這種筆時用 cover 的 */
+    const got = new Set(u.per.filter(p => p.ok).map(p => p.j)), both = v.missing.filter(j => !got.has(j)), miss = new Set(correct ? [] : both.length ? both : v.missing);
+    return {correct, hearts: correct ? 5 : Handwriting.hearts(Math.max(v.pct, u.pct.total)), turn: 0, T: v.T, std: j => miss.has(j) ? "miss" : "", ink: () => "ok", extra: !correct && !miss.size};
+  }
+  /* 結果畫面「你第一次就寫對了幾題」：照學生看到的第一次（一筆一筆檢查、程式不能判斷的字照紀錄） */
+  const firstOk = (gc, rec) => { const t = gc.wr.mode === "free" && gc.wr.tries[0]; return t && t.show ? t.show.correct : rec.firstCorrect; };
   /* 再寫一次：格子清空，題目留著 */
   function reset(){
     const it = cur.it;
@@ -283,17 +302,16 @@ window.WrPlay = (() => {
   /* 結果：學生看到對錯、愛心、標準字（沒寫對的筆紅色、少寫的筆橘色）和自己寫的（對齊到標準字，錯的筆紅色、多寫紫色）；
      遮擋書寫一樣標（2026-12-24 維護者決定，原本 11-1 不標） */
   function showResult(t, more, next){
-    const r = t.res, s = std(), c = cur.c, ccc = G.goal === "W7", ok = r && r.correct;
-    const bad = new Set(r ? r.per.filter(p => p.j >= 0 && !p.ok).map(p => p.j) : []), miss = new Set(r ? r.missing : []);
+    const r = t.show, s = std(), ccc = G.goal === "W7", ok = r && r.correct;   /* r：學生看到的結果（shown） */
     const T = r && r.T, tf = p => T ? [T.ax * p[0] + T.bx, T.ay * p[1] + T.by] : p;
-    const mine = s.map(d => `<path d="${d}"/>`).join("") + t.strokes.map((st, i) => {
-      const p = r && r.per[i], cls = !r ? "ok" : p.j < 0 ? "extra" : p.ok ? "ok" : "bad";
-      return `<polyline class="${cls}" points="${ptsAttr(st.map(tf))}"/>`;
-    }).join("");
+    const inkCls = t.strokes.map((_, i) => r ? r.ink(i) : "ok"), stdCls = s.map((_, j) => r ? r.std(j) : "");
+    const mine = s.map(d => `<path d="${d}"/>`).join("") + t.strokes.map((st, i) => `<polyline class="${inkCls[i]}" points="${ptsAttr(st.map(tf))}"/>`).join("");
     const verdict = !r ? "寫好了！請老師看看" : ok ? "寫對了！" : ccc ? (more ? "打開來比一比，再寫一次" : "打開來比一比，記住它的樣子") : more ? "看看標準字，再寫一次" : "看看標準字，記住它的樣子";
-    const legend = !r || ok ? "" : `<p class="wrlegend"><i style="background:#c0392b"></i>沒寫對${miss.size ? '<i style="background:#f39c12"></i>少寫' : ""}${t.strokes.some((_, i) => r.per[i].j < 0) ? '<i style="background:#8e44ad"></i>多寫' : ""}</p>`;
+    const key = (on, color, name) => on ? `<i style="background:${color}"></i>${name}` : "";
+    const legend = (!r || ok ? "" : `<p class="wrlegend">${key(G.wr.full, "#c0392b", "沒寫對")}${key(stdCls.includes("miss"), "#f39c12", G.wr.full ? "少寫" : "沒寫好")}${key(inkCls.includes("extra"), "#8e44ad", "多寫")}${r.extra ? "有多寫的地方" : ""}</p>`)
+      + (r && r.turn ? `<p class="wrturn">注意筆順：有 ${r.turn} 筆的順序或方向不對${s.length ? "，按「看筆順」看一次" : ""}</p>` : "");
     result(`<p class="wrverdict ${ok ? "ok" : r ? "no" : ""}">${verdict}</p>${r ? hearts(r.hearts) : ""}
-      <div class="wrcmp">${stdFig(s, j => ok ? "" : miss.has(j) ? "miss" : bad.has(j) ? "bad" : "")}
+      <div class="wrcmp">${stdFig(s, j => stdCls[j])}
         <figure><svg class="mine" viewBox="0 0 512 512">${mine}</svg><figcaption>你寫的</figcaption></figure></div>${legend}`,
       more ? "再寫一次" : "下一題", next);
   }
@@ -473,7 +491,7 @@ window.WrPlay = (() => {
   function damage(gc){
     const x = gc.wr;
     if(x.mode !== "free") return x.res ? x.res.hearts : 0;
-    const rs = x.tries.map(t => t.res);
+    const rs = x.tries.map(t => t.show);   /* 學生看到的愛心 */
     if(!rs.length) return 0;
     return rs.some(r => !r) ? WR_NOTRACK_HEARTS : Math.max(...rs.map(r => r.hearts));
   }
@@ -511,5 +529,5 @@ window.WrPlay = (() => {
     setTimeout(() => { if(G === g && !g.over) sfx.fanfare(); }, r.bannerAt);
     setTimeout(() => { if(G === g && !g.over) finish(); }, r.delay);
   }
-  return {item, intro, rec, ink, damage, gameStart, beat};
+  return {item, intro, rec, ink, damage, firstOk, gameStart, beat};
 })();
