@@ -214,7 +214,7 @@ function spanBar(span){
     ${span ? `<p class="note" style="margin:8px 0 0">總體紀錄、常錯的字、反應最慢的字、容易搞混的${goalCaps(T.simpleGoal || MAIN_GOAL).partsAnswer && T.tab === "goal" ? "部件" : "字"}只算這段時間；折線圖、前後測、近期紀錄照舊看全部日期。</p>` : ""}</section>`;
 }
 /* 考了哪些課：同一冊的課次連在一起就合併，例如「康軒 二上：1～3、5 課」 */
-function lessonsText(rs){
+function spanLessons(rs){
   const by = groupBy([...new Set(rs.filter(r => r.book && r.lesson != null && r.lesson !== "").map(r => key(r.book, r.lesson)))].sort(lessonOrder), k => splitKey(k)[0]);
   return [...by].map(([b, ks]) => {
     if(!BOOKS[b]) return ks.join("、");
@@ -234,7 +234,7 @@ function spanCompare(before, now, span){
   const table = `<div class="tablewrap"><table class="rec spancmp"><thead><tr><th></th><th>之前</th><th>${esc(name)}</th></tr></thead><tbody>${
     row("日期", rs => { const d = rs.map(dayOf).sort(), a = d[0], b = d[d.length - 1], y = x => `${x.slice(0, 4)}/${shortDay(x)}`; return a === b ? y(a) : `${y(a)}～${a.slice(0, 4) === b.slice(0, 4) ? shortDay(b) : y(b)}`; })
     + row("題數", rs => `${rs.length} 題${few(rs)}`) + row("正確率", rs => `${accOf(rs).v}%`) + row("平均反應時間", sec)
-    + row("練習占多少", rs => `${pct(rs.filter(r => r.kind !== "formal").length, rs.length)}%`) + row("考了哪些課", lessonsText)}</tbody></table></div>`;
+    + row("練習占多少", rs => `${pct(rs.filter(r => r.kind !== "formal").length, rs.length)}%`) + row("考了哪些課", spanLessons)}</tbody></table></div>`;
   /* 之前錯過的字，這段時間怎麼樣 */
   const nowBy = groupBy(now, r => r.char);
   const old = [...groupBy(before, r => r.char)].map(([c, l]) => { const n = nowBy.get(c) || []; return {c, w: l.filter(r => !r.firstCorrect).length, n: n.length, ok: n.filter(r => r.firstCorrect).length}; })
