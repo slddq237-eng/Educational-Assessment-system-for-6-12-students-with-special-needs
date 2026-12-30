@@ -10,33 +10,38 @@
   老師選一個字、在平板上用手指或觸控筆寫，按「寫好了」看程式怎麼判斷：學生看到的愛心和標準字，老師看的四個百分比、錯誤類型、沒寫對的部件。
   用來在學校平板實測：手指和觸控筆寫起來順不順、程式判斷和老師判斷一不一樣（一致率）、寬鬆度選哪一級。
   判斷方法在 shared/handwriting.js（window.Handwriting），標準答案是教育部的書寫軌跡 shared/stroke-track.js（Strokes.track）。
-  不存任何東西、不連外網、不讀這台電腦存的資料；最下面的「複製結果」貼到問題回報表單（不寫學生姓名）。
+  不存任何東西、除了和其他頁一樣的介面字型不連外網、不讀這台電腦存的資料；最下面的「複製結果」貼到問題回報表單（不寫學生姓名）。
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Google 字型背景載入：學校網路不回應時先用電腦內建字型（和其他頁一樣） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
+<!-- 標準楷書：字寶抱著的字、要練習的字 -->
+<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-30d">
+<!-- 兩個測試頁共用的樣式 -->
+<link rel="stylesheet" href="check.css?v=2026-12-30d">
 <style>
-:root{color-scheme:light}
-*{box-sizing:border-box}
-[hidden]{display:none!important}   /* 有 display 的元素（例如表格、按鈕列）設 hidden 也要藏起來 */
-body{margin:0 auto;max-width:1000px;padding:16px;background:#f7f6f2;color:#222;line-height:1.6;
-  font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-h1{font-size:1.5rem;margin:.2em 0}
-h2{font-size:1.15rem;margin:1.2em 0 .4em}
-.note{color:#555;margin:.3em 0}
-.box{background:#fff;border:1px solid #ddd;border-radius:12px;padding:10px 12px;margin:8px 0}
-.warn{color:#b03a2e;font-weight:600}
-button,select,input[type=text]{font:inherit;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid #999;background:#fff}
-button{cursor:pointer}
-button.go{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:600}
-button:disabled{opacity:.45;cursor:default}
+/* 這頁自己的樣式；共用的在 check.css */
 .pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.chars{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chars button{min-width:48px;font-size:1.5rem;padding:2px 8px;font-family:"BpmfKai","DFKai-SB","BiauKai","Kaiti TC",serif}
-.chars button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
-.chars button.no{color:#999;border-style:dashed}
-.tol label{margin-right:10px;white-space:nowrap}
-.tol input{width:20px;height:20px;vertical-align:-4px}
-.work{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.padwrap{flex:0 0 auto}
-#pad{display:block;width:min(92vw,62vh,520px);height:min(92vw,62vh,520px);background:#fff;border:3px solid #c0392b;border-radius:6px;
+.chars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chars button{min-width:50px;font-size:1.6rem;line-height:1.3;padding:2px 8px;border-radius:14px;font-family:var(--kai)}
+.chars button.on{background:var(--sel);border-color:var(--green)}
+.chars button.no{color:var(--muted);border:2px dashed var(--line)}
+/* 寬鬆度、練習方式：選到的淺綠底加綠框 */
+.tol{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:14px 0 0}
+.tol .t{flex:1 0 100%;font-size:16px;color:var(--muted)}
+.tol .t b{color:var(--ink);font-size:17px}
+.tol label,.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 16px;border:2px solid transparent;border-radius:999px;background:var(--soft);cursor:pointer;line-height:1.4}
+.tol label:hover{border-color:var(--line)}
+.tol label:has(input:checked){background:var(--sel);border-color:var(--green)}
+#hintOpt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;flex:1 0 100%}
+@media(max-width:480px){.tol label{padding-inline:11px;gap:6px}.tol{gap:6px}}
+/* 寬的畫面：說明和選字左右並排，寫字的格子才不會太下面 */
+@media(min-width:900px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}}
+/* 寫字的格子（左）和判斷結果（右） */
+.work{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-start}
+.padwrap{flex:0 0 auto;width:min(100%,62vh,520px);min-width:min(100%,300px)}
+#pad{display:block;width:100%;aspect-ratio:1;background:#fff;border:3px solid #c0392b;border-radius:10px;
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 #pad .grid line{stroke:#e8a49c;stroke-width:2;stroke-dasharray:10 8}
 #pad .ink polyline{fill:none;stroke:#222;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
@@ -47,51 +52,62 @@ button:disabled{opacity:.45;cursor:default}
 #pad .fx line{stroke:#e53935;stroke-width:24;stroke-linecap:round}#pad .fx circle,#pad .hint circle{fill:#f39c12;stroke:#fff;stroke-width:5}
 #pad .fx g{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
 #pad .fx g{transform-box:fill-box;transform-origin:center}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .side{flex:1 1 300px;min-width:0}
-.big{font-size:1.25rem}
+.wait{flex:1 1 260px;align-self:center;text-align:center;color:var(--muted)}
+#result:not([hidden]) ~ .wait{display:none}
+.big{font-size:1.4rem;font-weight:700;margin:0}
 .hearts{display:flex;gap:4px;margin:4px 0}
 .hearts svg{width:44px;height:44px}
 .hearts .on{fill:#e8457a}.hearts .off{fill:none;stroke:#bbb;stroke-width:1.6}
 .cmp{display:flex;flex-wrap:wrap;gap:10px}
-.cmp figure{margin:0;text-align:center}
-.cmp svg{width:min(42vw,220px);height:min(42vw,220px);background:#fff;border:1px solid #ccc;border-radius:6px}
-.cmp figcaption{font-size:.9rem;color:#555}
+.cmp figure{margin:0;text-align:center;flex:1 1 130px;min-width:0;max-width:220px}
+.cmp svg{display:block;width:100%;aspect-ratio:1;background:#fff;border:2px solid var(--line);border-radius:14px}
+.cmp figcaption{font-size:16px;color:var(--muted)}
 .cmp .std path{fill:#333}.cmp .std path.bad{fill:#c0392b}.cmp .std path.miss{fill:#f39c12}
 .cmp .std path.hide{opacity:0}.cmp .std path.now{fill:#2d6cdf}
 .cmp .mine path{fill:#ddd}
 .cmp .mine polyline{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .cmp .mine .ok{stroke:#2e8b3d}.cmp .mine .bad{stroke:#c0392b}.cmp .mine .extra{stroke:#8e44ad}
-.legend{font-size:.85rem;color:#555}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 3px 0 8px;vertical-align:-1px}
-details.teacher{background:#fffbea;border:1px solid #e0c97a;border-radius:12px;padding:8px 12px;margin-top:10px}
-details.teacher summary{font-weight:600;cursor:pointer}
-table{border-collapse:collapse;margin:6px 0;font-size:.95rem}
-td,th{border:1px solid #ddd;padding:3px 8px;text-align:left;vertical-align:top}
-th{background:#f3f0e4;font-weight:600;white-space:nowrap}
+.legend{font-size:16px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin:0 4px 0 10px;vertical-align:-1px}
+.legend i:first-child{margin-left:0}
+/* 給老師看的詳細結果 */
+details.teacher{background:var(--soft);border-radius:18px;padding:10px 16px;margin-top:14px}
+summary{font-weight:700;cursor:pointer;min-height:32px}
+table{border-collapse:collapse;margin:6px 0;font-size:16px}
+td,th{border-bottom:1px solid var(--line);padding:5px 10px;text-align:left;vertical-align:top}
+th{font-weight:700;white-space:nowrap;color:var(--muted)}
 #tolTbl,table.how{display:block;max-width:100%;overflow-x:auto}   /* 欄位多，窄的時候可以左右捲動 */
-#how{margin-top:10px;border-top:1px dashed #e0c97a;padding-top:6px}
-#how summary{font-weight:600;cursor:pointer}
-#how ol,#how ul{margin:4px 0;padding-left:1.4em;font-size:.92rem;line-height:1.6}
+#how{margin-top:12px;border-top:2px solid #fff;padding-top:8px}
+#how ol,#how ul{margin:4px 0;padding-left:1.4em;font-size:16px;line-height:1.6}
 #how td{white-space:nowrap}#how td:nth-child(n+3){text-align:center}
-.judge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-.judge button.on{background:#3a8f4b;border-color:#3a8f4b;color:#fff}
-.judge button.no.on{background:#c0392b;border-color:#c0392b}
-textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #bbb;border-radius:8px}
+.judge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.judge button{background:#fff}
+.judge button.on{background:var(--green);color:#fff}
+.judge button.no.on{background:var(--bad)}
+.judge button.on::before{content:"✓ "}
 </style>
 </head>
 <body>
-<h1>線上書寫試寫頁</h1>
-<p class="note">給老師自己試寫：看看「寫字評量」的程式怎麼判斷寫得對不對。這裡<b>不會存紀錄</b>，關掉就沒了。</p>
-<ol class="note" style="padding-left:1.4em">
+<main>
+<div class="top">
+  <div class="brand"><svg aria-hidden="true" viewBox="-24 -36 168 194"><rect x="14" y="146" width="92" height="9" rx="4.5" fill="#1f3d36" opacity=".13"/><rect x="30" y="132" width="16" height="18" rx="7" fill="#3f78bd"/><rect x="74" y="132" width="16" height="18" rx="7" fill="#3f78bd"/><rect width="120" height="140" rx="30" fill="#8fbdf0"/><circle cx="42" cy="22" r="7" fill="#1f3d36"/><circle cx="78" cy="22" r="7" fill="#1f3d36"/><circle cx="44.5" cy="19.5" r="2.3" fill="#fff"/><circle cx="80.5" cy="19.5" r="2.3" fill="#fff"/><path d="M54 27q6 6 12 0" stroke="#1f3d36" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="5.5" fill="#3f78bd" opacity=".55"/><circle cx="94" cy="31" r="5.5" fill="#3f78bd" opacity=".55"/><g transform="translate(16 42)"><rect width="88" height="88" rx="10.56" fill="#fff"/><path d="M44 6.16V81.84M6.16 44H81.84" stroke="#e6b9b1" stroke-width="1.41" stroke-dasharray="4.4 3.52"/><text x="44" y="72.16" font-size="73.92" text-anchor="middle" class="zk" fill="#1f3d36">試</text></g></svg><div><small>學習評量平台</small><h1>線上書寫試寫頁</h1></div></div>
+  <div class="nav"><a href="./">回識字評量</a><a href="../../">回平台首頁</a></div>
+</div>
+<p class="lead">給老師自己試寫：看看「寫字評量」的程式怎麼判斷寫得對不對。這裡<b>不會存紀錄</b>，關掉就沒了。</p>
+<p class="warn" id="loading">正在下載筆畫資料…</p>
+<div class="two">
+<section class="card">
+<h2>怎麼用</h2>
+<ol class="steps">
   <li>選課本和課次（或自己打字），點一個字。</li>
   <li>用手指或觸控筆在紅框裡寫，寫完按「寫好了」，看程式的判斷。</li>
   <li>覺得程式判斷錯了，按「老師判斷」的「寫對」或「沒寫對」，再按最下面的「複製結果」，貼到<a href="https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform" target="_blank" rel="noopener">問題回報表單</a>告訴我們（請不要寫學生姓名）。</li></ol>
 <p class="note">「練習方式」也可以選<b>描寫練習</b>（照著淡淡的字描）或<b>筆順練習</b>（在空白格子裡寫）：每寫一筆就檢查一次，寫錯會出現紅色 ✘，並亮出正確的那一筆，再寫一次就好。</p>
-<p class="box" id="dev"></p>
-<p class="warn" id="loading">正在下載筆畫資料…</p>
-
-<div class="box">
+</section>
+<section class="card">
+  <h2>選字和練習方式</h2>
   <div class="pick">
     <select id="book" aria-label="課本"></select>
     <select id="lesson" aria-label="課次"></select>
@@ -99,21 +115,22 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
   </div>
   <div class="chars" id="chars"></div>
   <p class="note" id="noTrack" hidden></p>
-  <p class="tol" style="margin:8px 0 0"><b>寬鬆度</b>（程式判斷要多嚴格）
+  <p class="tol"><span class="t"><b>寬鬆度</b>（程式判斷要多嚴格）</span>
     <label><input type="radio" name="tol" value="loose"> 寬</label>
     <label><input type="radio" name="tol" value="mid" checked> 中（正式評量固定用中）</label>
     <label><input type="radio" name="tol" value="strict"> 嚴</label></p>
   <!-- 練習方式（2026-12-21）：描寫練習、筆順練習是「寫一筆就檢查」，程式在 write-practice.js -->
-  <p class="tol" style="margin:8px 0 0"><b>練習方式</b>
+  <p class="tol"><span class="t"><b>練習方式</b></span>
     <label><input type="radio" name="mode" value="free" checked> 自己寫（寫完再判斷）</label>
     <label><input type="radio" name="mode" value="trace"> 描寫練習</label>
     <label><input type="radio" name="mode" value="order"> 筆順練習</label>
-    <span id="hintOpt" hidden>　<b>提示</b> <label><input type="radio" name="phint" value="none" checked> 不提示</label>
+    <span id="hintOpt" hidden><b>提示</b> <label><input type="radio" name="phint" value="none" checked> 不提示</label>
       <label><input type="radio" name="phint" value="next"> 亮下一筆</label></span></p>
   <p class="note" id="modeNote" hidden></p>
+</section>
 </div>
 
-<div class="work">
+<section class="card work">
   <div class="padwrap">
     <svg id="pad" viewBox="0 0 512 512" aria-label="寫字的格子">
       <g class="grid"><line x1="256" y1="0" x2="256" y2="512"/><line x1="0" y1="256" x2="512" y2="256"/></g>
@@ -128,7 +145,7 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
       <button id="undo">復原一筆</button>
       <button id="clear">清除</button>
       <button id="next1">提示下一筆</button>
-      <label style="align-self:center" id="traceLbl"><input type="checkbox" id="trace" style="width:20px;height:20px;vertical-align:-4px"> 描寫範字</label>
+      <label class="chk" id="traceLbl"><input type="checkbox" id="trace"> 描寫範字</label>
     </div>
     <p hidden id="oopsP"><button id="oops">老師：剛剛那一筆其實是對的</button></p>
     <p class="note" id="status"></p>
@@ -161,27 +178,33 @@ textarea{width:100%;font:inherit;font-size:.85rem;padding:8px;border:1px solid #
       <details id="how"><summary>計分怎麼算（想知道細節再點開）</summary><div id="howBody"></div></details>
     </details>
   </div>
-</div>
+  <p class="wait">寫完按「寫好了」，<br>程式的判斷會出現在這裡。</p>
+</section>
 
+<section class="card">
 <h2>結果</h2>
 <p class="note" id="tally">還沒有判斷過的字。</p>
 <p class="pick"><button id="copy">複製結果</button>
-  <label><input type="checkbox" id="withInk" style="width:20px;height:20px;vertical-align:-4px"> 附上寫字的線條（讓我們看得出是怎麼寫的；沒有姓名）</label></p>
+  <label><input type="checkbox" id="withInk"> 附上寫字的線條（讓我們看得出是怎麼寫的；沒有姓名）</label></p>
 <textarea id="out" rows="10" readonly aria-label="結果文字"></textarea>
-<p class="note"><a href="index.html">回識字評量</a>　筆畫資料：教育部《國字標準字體筆順學習網》</p>
+</section>
+
+<p class="note" id="dev"></p>
+<p class="note">筆畫資料：教育部《國字標準字體筆順學習網》</p>
+</main>
 
 <!-- 課本資料（shared/lessons.js 會再載入各本課本的檔案）、部件表（第一層部件名稱）、教育部筆畫入口、書寫計分、課本名稱（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-30c"></script>
-<script src="../../shared/parts.js?v=2026-12-30c"></script>
-<script src="../../shared/parts-layers.js?v=2026-12-30c"></script>
-<script src="../../shared/parts-api.js?v=2026-12-30c"></script>
-<script src="../../shared/strokes-api.js?v=2026-12-30c"></script>
-<script src="../../shared/handwriting.js?v=2026-12-30c"></script>
-<script src="../../shared/common.js?v=2026-12-30c"></script>
+<script src="../../shared/lessons.js?v=2026-12-30d"></script>
+<script src="../../shared/parts.js?v=2026-12-30d"></script>
+<script src="../../shared/parts-layers.js?v=2026-12-30d"></script>
+<script src="../../shared/parts-api.js?v=2026-12-30d"></script>
+<script src="../../shared/strokes-api.js?v=2026-12-30d"></script>
+<script src="../../shared/handwriting.js?v=2026-12-30d"></script>
+<script src="../../shared/common.js?v=2026-12-30d"></script>
 <!-- 描寫練習、筆順練習（write-practice.js 的 window.Practice）：用到下面頁面程式的名稱，按下去才呼叫 -->
-<script src="write-practice.js?v=2026-12-30c"></script>
+<script src="write-practice.js?v=2026-12-30d"></script>
 <!-- 計分怎麼算（write-explain.js 的 window.Explain） -->
-<script src="write-explain.js?v=2026-12-30c"></script>
+<script src="write-explain.js?v=2026-12-30d"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
