@@ -47,6 +47,9 @@ const EXPECT = [
   {kid: 'X07', who: '庚', tab: 'goal', goal: 'R5', verdict: '主要是忘記部件', has: ['忘記 31 題・被干擾 14 題'], part: ['口', '容易被它干擾（9/9 個字，p < 0.001）']},
 ];
 
+/* 時間軸比較的標準答案：列名|之前|近 1 個月 */
+const SPAN_EXPECT = ['日期|2026/9/7～10/9|2026/10/12～11/2', '題數|244 題|88 題', '正確率|66%|81%', '平均反應時間|3.1 秒|2.4 秒', '練習占多少|56%|18%'];
+
 /* 判讀用的門檻（維護者 2026-11-11 決定，說明見 docs/design/analysis-parts-confusion.md「接近亂猜」那一節）。
    有些門檻改了，上面 9 位假學生的判讀剛好不變（例如丁離「接近亂猜」的界線很近），所以門檻本身也對一次：改門檻要先討論、寫決策紀錄 */
 const THRESHOLDS = {SIG_ALPHA: 0.05, ABILITY_MARGIN: 0.15, ABILITY_MIN_N: 30, NO_BIAS_MIN_CHARS: 35, TYPE_MIN_DIFF: 0.15, PART_MIN: 5};
@@ -94,6 +97,21 @@ module.exports = async function analysisErrors(browser, base) {
       for (const s of x.has || []) if (!got.text.includes(s) && !got.all.includes(s)) errs.push(`${where}：說明裡應該有「${s}」，沒有找到`);
       if (x.part && !got.rows.some(r => r[0] === x.part[0] && r.some(c => c.includes(x.part[1]))))
         errs.push(`${where}：部件別表應該有「${x.part[0]}」標「${x.part[1]}」，沒有找到`);
+    }
+    /* 時間軸比較（2026-12-30，docs/plans/learning-profile.md 第 1 節）：假學生甲選「近 1 個月」（今天固定 2026-11-12，所以是 10/12 起），
+       數字是另外用原始資料算好的；兩段不能重疊、加起來要等於全部；存檔後要回到「全部」 */
+    const span = await page.evaluate(() => {
+      const flat = s => s.replace(/\s+/g, ' ').trim(), rows = () => [...document.querySelectorAll('#tSimple .spancmp tbody tr')].map(r => [...r.cells].map(c => flat(c.innerText)).join('|'));
+      T.tab = 'one'; T.kid = 'X01'; T.span = 'all'; renderTeacher();
+      const none = rows().length; document.querySelector('[data-tspan="m1"]').click(); const cmp = rows(); saveT();
+      const saved = load(TEACH_UI, {}).span; T.span = 'all'; renderTeacher();
+      return {none, cmp, saved};
+    }).catch(e => ({fail: e.message.split('\n')[0]}));
+    if (span.fail) errs.push(`時間軸比較：畫不出來（${span.fail}）`);
+    else {
+      if (span.none) errs.push('時間軸比較：看「全部」時不應該有「和之前比」的表');
+      if (span.saved !== 'all') errs.push('時間軸比較：選的時段被存起來了，下次打開應該回到「全部」（維護者 2026-12-29 決定）');
+      for (const s of SPAN_EXPECT) if (!span.cmp.includes(s)) errs.push(`時間軸比較：假學生甲近 1 個月應該有「${s}」，畫面上是「${span.cmp.join('；')}」`);
     }
   } catch (e) { errs.push(`打不開：${e.message.split('\n')[0]}`); }
   await page.close();

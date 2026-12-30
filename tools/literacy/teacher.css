@@ -72,6 +72,13 @@ body:has(> #teacher:not([hidden])){background:#e6f3ec}
 #teacher #homeRange{align-items:center;margin-top:12px}
 #teacher #homeRange .chip:not(.on){background:var(--card)}
 
+/* ---------- 看哪段時間、和之前比（2026-12-30） ---------- */
+#teacher .chartbox .band.inspan{fill:var(--sel)}
+#teacher .spankey{display:inline-block;width:18px;height:12px;border-radius:3px;background:var(--sel);border:1px solid var(--green);margin-right:6px}
+#teacher #tSimple .schip .okmark{font-size:inherit;font-weight:700;color:var(--green)}
+#teacher .spancmp :is(th,td){white-space:normal;vertical-align:top}
+#teacher .spancmp tbody th{min-width:6em;font-weight:400}
+
 /* ---------- 手機的圖：維持看得清楚的大小，左右滑動 ---------- */
 .chartbox svg.yphone,.xphonehint{display:none}
 @media (max-width:620px){

@@ -13,8 +13,8 @@
    ========================================================= */
 const TEACH_UI = KEYS.teacher;
 const T = Object.assign({tab:"one", kid:"", metric:"acc", view:"time", axis:"date", split:"lesson", range:"term", from:"", to:"",
-  kind:"formal", goal:"", book:"", lesson:"", gap:"after", top:"300", adv:"charts", simpleLesson:"", simpleGoal:"", classKids:[], groups:[], classLesson:"", gran:"day"}, load(TEACH_UI, {}));
-const saveT = () => store(TEACH_UI, {...T, simpleGoal:"", groups: getGroups()});   /* 組別由 getGroups／saveGroups 管，這裡不蓋掉；「評量目標比較」的目標不存，每次打開都回到整體（維護者 2026-11-11） */
+  kind:"formal", goal:"", book:"", lesson:"", gap:"after", top:"300", adv:"charts", simpleLesson:"", simpleGoal:"", classKids:[], groups:[], classLesson:"", gran:"day", span:"all", spanFrom:"", spanTo:""}, load(TEACH_UI, {}));
+const saveT = () => store(TEACH_UI, {...T, simpleGoal:"", span:"all", spanFrom:"", spanTo:"", groups: getGroups()});   /* 組別由 getGroups／saveGroups 管，這裡不蓋掉；「評量目標比較」的目標不存，每次打開都回到整體（維護者 2026-11-11）；看哪段時間（span）也不存，每次打開都是全部日期（維護者 2026-12-29：預設維持全部） */
 const hasFreq = () => typeof FREQ !== "undefined";
 
 /* 看什麼：trend＝可以依時間／課別／時期看變化；list＝用排序表或分布呈現 */
@@ -171,22 +171,81 @@ const lessonsText2 = list => { const ks = [...new Set(list.map(r => key(r.book, 
 const GRANS = [["day", "每天"], ["week", "每週"], ["month", "每月"]];
 const bucketOf = (d, gran) => { if(gran === "month") return d.slice(0, 7) + "-01"; if(gran !== "week") return d; const t = parse(d); t.setDate(t.getDate() - (t.getDay() + 6) % 7); return iso(t); };   /* 週＝週一到週日，用週一的日期當代表 */
 const granRow = () => `<div class="trow"><span class="tl">時間單位</span>${chipRow(GRANS, T.gran, "tgran")}</div>`;
-function dailyChart(rs, metric, gran = "day"){
+function dailyChart(rs, metric, gran = "day", span = null){
   const g = groupBy(rs, r => bucketOf(dayOf(r), gran)), days = [...g.keys()].sort(), first = days[0];
   const fn = metric === "acc" ? accOf : metric === "sec" ? secOf : fluOf, at = {};
   const pts = days.map(d => {
     const list = g.get(d), t = tagText(list), x = daysBetween(first, d), m = parse(d).getMonth() + 1;
     at[x] = gran === "month" ? `${m} 月` : gran === "week" ? shortDay(d) + " 起" : shortDay(d);
-    return {x, day: d, label: (gran === "month" ? `${m} 月` : gran === "week" ? `${shortDay(d)} 起那一週` : shortDay(d)) + (t ? `（${t}）` : ""), rs: list, ...fn(list)};
+    return {x, day: d, label: (gran === "month" ? `${m} 月` : gran === "week" ? `${shortDay(d)} 起那一週` : shortDay(d)) + (t ? `（${t}）` : ""), rs: list, ...fn(list), inSpan: !!span && list.some(r => inSpan(r, span))};
   });
-  return lineChart(pts, {metric, noPhase: true, xLabel: x => at[x] || "", xName: "", scroll: true});
+  return lineChart(pts, {metric, markSpan: !!span, noPhase: true, xLabel: x => at[x] || "", xName: "", scroll: true});
 }
 /* 流暢性（計時挑戰、流暢性模式）：每一回合＝一位學生做完一次，每分鐘第一次就答對幾個；一天一個點，正式評量和練習的回合全部算 */
-function fluencySection(all){
+function fluencySection(all, span = null){
   const flu = all.filter(r => r.mode === "flu" && r.timeLimit);
   if(!flu.length) return `<p class="note" style="margin:0">還沒有流暢性的紀錄。做過「計時挑戰」（就是流暢性模式），這裡就會出現每天每分鐘認出幾個字。</p>`;
   const n = rounds(flu).length;
-  return `<div class="tchart">${dailyChart(flu, "flu")}</div><p class="note">流暢性就是認字又快又正確的程度。每個點是那一天平均每分鐘第一次就答對幾個字，越高越熟練。共做了 ${n} 回，正式評量和練習都算。</p>`;
+  return `<div class="tchart">${dailyChart(flu, "flu", "day", span)}</div>${spanChartNote(span)}<p class="note">流暢性就是認字又快又正確的程度。每個點是那一天平均每分鐘第一次就答對幾個字，越高越熟練。共做了 ${n} 回，正式評量和練習都算。</p>`;
+}
+/* =========================================================
+   時間軸比較（路線圖 C8，2026-12-29 維護者提出、12-30 定案；docs/plans/learning-profile.md 第 1 節）
+   個人、評量目標比較兩頁共用：選一段時間，總體紀錄、常錯的字、反應最慢的字、容易搞混的字只算那一段；另外多一個「和之前比」的表。
+   「之前」＝選到的時段開始以前的全部紀錄，兩段不重疊（近 2 個月不和近 6 個月比，因為後者已經包含前者，差距會變小）。
+   前後測、學習保留、折線圖、近期紀錄一律看全部日期。只讀紀錄，不改紀錄格式。
+   ========================================================= */
+const SPANS = [["all","全部"],["m1","近 1 個月"],["m2","近 2 個月"],["m6","近 6 個月"],["term","本學期"],["custom","自訂日期"]];
+const SPAN_FEW = 30, SPAN_CHARS = 12, DAY0 = "0000-01-01", DAY9 = "9999-12-31";   /* 不到 30 題標「僅供參考」；之前錯過的字每組最多列 12 個 */
+/* 幾個月前的同一天；那個月沒有這一天（例如 12/31 往前 1 個月）就用那個月的最後一天 */
+function monthsAgo(n){ const d = new Date(), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); }
+/* 回傳 [從, 到]（含頭尾）；全部日期（或自訂但兩個日期都沒填）回傳 null */
+function spanDates(id = T.span){
+  if(/^m\d$/.test(id)) return [monthsAgo(+id[1]), DAY9];
+  if(id === "term") return termRange(0);
+  if(id === "custom" && (T.spanFrom || T.spanTo)) return [T.spanFrom || DAY0, T.spanTo || DAY9].sort();   /* 開始和結束填反了就對調 */
+  return null;
+}
+const inSpan = (r, [a, b]) => { const d = dayOf(r); return d >= a && d <= b; };
+const spanName = ([a, b]) => T.span !== "custom" ? SPANS.find(x => x[0] === T.span)[1] : `${a === DAY0 ? "最早" : a}～${b === DAY9 ? "現在" : b}`;
+const spanChartNote = span => span ? `<p class="note"><span class="spankey"></span>淺色底：${esc(spanName(span))}</p>` : "";
+function spanBar(span){
+  return `<section class="ssec" id="tSpan"><div class="trow"><span class="tl">看哪段時間</span>${chipRow(SPANS, T.span, "tspan")}</div>
+    ${T.span === "custom" ? `<div class="trow" style="margin:0"><label>從 <input type="date" id="tSpanFrom" value="${esc(T.spanFrom)}"></label><label>到 <input type="date" id="tSpanTo" value="${esc(T.spanTo)}"></label><button class="ghost" id="tSpanGo">看這段時間</button></div>` : ""}
+    ${span ? `<p class="note" style="margin:8px 0 0">總體紀錄、常錯的字、反應最慢的字、容易搞混的${goalCaps(T.simpleGoal || MAIN_GOAL).partsAnswer && T.tab === "goal" ? "部件" : "字"}只算這段時間；折線圖、前後測、近期紀錄照舊看全部日期。</p>` : ""}</section>`;
+}
+/* 考了哪些課：同一冊的課次連在一起就合併，例如「康軒 二上：1～3、5 課」 */
+function lessonsText(rs){
+  const by = groupBy([...new Set(rs.filter(r => r.book && r.lesson != null && r.lesson !== "").map(r => key(r.book, r.lesson)))].sort(lessonOrder), k => splitKey(k)[0]);
+  return [...by].map(([b, ks]) => {
+    if(!BOOKS[b]) return ks.join("、");
+    const ns = ks.map(k => +splitKey(k)[1]), runs = [];
+    ns.filter(n => n > 0).forEach(n => { const l = runs[runs.length - 1]; if(l && n === l[1] + 1) l[1] = n; else runs.push([n, n]); });
+    const nums = runs.map(([x, y]) => x === y ? x : `${x}～${y}`).join("、");
+    return `${bookName(b)}：${[ns.includes(0) ? lessonName(b, "0") : "", nums ? `第 ${nums} 課` : ""].filter(Boolean).join("、")}`;
+  }).join("；") || "—";
+}
+/* 「和之前比」：before＝時段開始以前的全部，now＝選到的時段 */
+function spanCompare(before, now, span){
+  const name = T.span === "custom" ? "這段時間" : spanName(span);
+  if(!before.length) return `<p class="note" style="margin:0">${esc(span[0] === DAY0 ? "選的時段從最早開始" : `${span[0]} 以前沒有紀錄`)}，沒有更早的資料可以比。</p>`;
+  const few = rs => rs.length < SPAN_FEW ? "（題數少，僅供參考）" : "";
+  const row = (label, fn) => `<tr><th scope="row">${label}</th>${[before, now].map(rs => `<td>${esc(fn(rs))}</td>`).join("")}</tr>`;
+  const sec = rs => { const s = secList(rs); return s.length ? `${avg(s)} 秒` : "—"; };
+  const table = `<div class="tablewrap"><table class="rec spancmp"><thead><tr><th></th><th>之前</th><th>${esc(name)}</th></tr></thead><tbody>${
+    row("日期", rs => { const d = rs.map(dayOf).sort(), a = d[0], b = d[d.length - 1], y = x => `${x.slice(0, 4)}/${shortDay(x)}`; return a === b ? y(a) : `${y(a)}～${a.slice(0, 4) === b.slice(0, 4) ? shortDay(b) : y(b)}`; })
+    + row("題數", rs => `${rs.length} 題${few(rs)}`) + row("正確率", rs => `${accOf(rs).v}%`) + row("平均反應時間", sec)
+    + row("練習占多少", rs => `${pct(rs.filter(r => r.kind !== "formal").length, rs.length)}%`) + row("考了哪些課", lessonsText)}</tbody></table></div>`;
+  /* 之前錯過的字，這段時間怎麼樣 */
+  const nowBy = groupBy(now, r => r.char);
+  const old = [...groupBy(before, r => r.char)].map(([c, l]) => { const n = nowBy.get(c) || []; return {c, w: l.filter(r => !r.firstCorrect).length, n: n.length, ok: n.filter(r => r.firstCorrect).length}; })
+    .filter(x => x.w).sort((a, b) => b.w - a.w || b.n - a.n);
+  const group = (title, list, show) => list.length ? `<h4 class="sgrp">${title}<span>　${list.length} 個字${list.length > SPAN_CHARS && show ? `，列出之前錯最多次的 ${SPAN_CHARS} 個` : ""}</span></h4>${show
+    ? `<div class="schips">${list.slice(0, SPAN_CHARS).map(x => `<div class="schip">${charLink(x.c, T.kid)}<span>之前錯 ${x.w} 次<br>這段 ${x.n} 次對 ${x.ok} 次</span></div>`).join("")}</div>`
+    : `<p class="schars" style="margin:4px 0">${list.slice(0, SPAN_CHARS * 3).map(x => charLink(x.c, T.kid)).join("、")}${list.length > SPAN_CHARS * 3 ? "…" : ""}</p><p class="note" style="margin:0">還不知道現在會不會，可以再考一次。</p>`}` : "";
+  return table + `<details class="note"><summary>正確率變了，就是進步或退步嗎？</summary>不一定。考的課比較簡單或比較難、重複考同一批字、練習占得比較多（練習有提示），都會讓正確率改變，所以要連「考了哪些課」和「練習占多少」一起看。想確定有沒有進步，看同一個字的前測和後測最準。</details>`
+    + group("之前錯過，這段時間還會錯", old.filter(x => x.n && x.ok < x.n), true)
+    + group("之前錯過，這段時間都答對", old.filter(x => x.n && x.ok === x.n), true)
+    + group("之前錯過，這段時間沒有再考", old.filter(x => !x.n), false);
 }
 /* 第五張卡「常見錯誤類型」（維護者 2026-11-11：要和下面「容易搞混的字／部件」同步，沒有統計顯著就寫「不確定」，不要寫成已經有結論）：
    選字版面＝和「容易搞混的字」用同一個判斷（sigTypes）；選部件版面＝和「容易搞混的部件」用同一個判讀（partStats） */
@@ -251,7 +310,8 @@ function prePostGain(all){
     better: lessons.filter(x => x.b > x.a + 1e-9).length, worse: lessons.filter(x => x.b < x.a - 1e-9).length, lessons: lessons.length,
     later: [...later.values()].sort((x, y) => x.i - y.i)};
 }
-function simpleSummary(rs, partsPage, everything = rs){
+/* rs＝選到的時段；all＝全部日期（前後測進步、學習保留一律看全部日期，不然前測會被切掉）；span＝null 時兩者相同 */
+function simpleSummary(rs, partsPage, everything = rs, all = rs, span = null){
   const sess = sessionsOf(rs), days = [...new Set(rs.map(dayOf))].sort(), a = accOf(rs), secs = secList(rs);
   const lastDay = days[days.length - 1], lastAcc = accOf(rs.filter(r => dayOf(r) === lastDay));
   let speed = ["—", "資料還不到一週"];
@@ -260,9 +320,13 @@ function simpleSummary(rs, partsPage, everything = rs){
     if(w1 != null && w2 != null){ const d = Math.round((w2 - w1) * 10) / 10; speed = [d < 0 ? `快 ${-d} 秒` : d > 0 ? `慢 ${d} 秒` : "一樣快", `第一週 ${w1} → 最近一週 ${w2}`]; }
   }
   const tile = (label, value, sub) => `<div class="tstat"><span>${label}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
-  return `<div class="tstats">${tile("做過", `${sess.length} 次`, `${days.length} 天・${rs.length} 題`)}${tile("整體正確率", a.v == null ? "—" : `${a.v}%`, `最近一天 ${lastAcc.v == null ? "—" : lastAcc.v + "%"}`)}
-    ${tile("平均反應時間", secs.length ? `${avg(secs)} 秒` : "—", secs.length ? `中位數 ${median(secs)} 秒` : "")}${tile("反應速度變化", speed[0], speed[1])}${tile(...errorTile(rs, partsPage))}${gainTile(rs, partsPage)}${retentionTile(rs, everything, partsPage)}</div>`
-    + (partsPage || !prePostGain(rs) ? "" : gainNote(rs)) + (partsPage ? "" : retentionNote(rs, everything));
+  /* 看全部日期時，順便寫近 2 個月的正確率：總體數字會被很久以前的紀錄拉低，提醒老師可以切換時段。全部紀錄都在近 2 個月內就不寫（數字一樣） */
+  const two = spanDates("m2"), rs2 = rs.filter(r => inSpan(r, two)), recent = !span && rs2.length && rs2.length < rs.length ? `・近 2 個月 ${accOf(rs2).v}%` : "";
+  const always = `${gainTile(all, partsPage)}${retentionTile(all, everything, partsPage)}`;
+  return `<div class="tstats">${tile("做過", `${sess.length} 次`, `${days.length} 天・${rs.length} 題`)}${tile("整體正確率", a.v == null ? "—" : `${a.v}%`, `最近一天 ${lastAcc.v == null ? "—" : lastAcc.v + "%"}${recent}${span && rs.length < SPAN_FEW ? "・題數少，僅供參考" : ""}`)}
+    ${tile("平均反應時間", secs.length ? `${avg(secs)} 秒` : "—", secs.length ? `中位數 ${median(secs)} 秒` : "")}${tile("反應速度變化", speed[0], speed[1])}${tile(...errorTile(rs, partsPage))}${span ? "" : always}</div>`
+    + (span && !partsPage ? `<p class="note" style="margin:14px 0 6px">下面兩張卡片一律看全部日期，不會跟著時段變：</p><div class="tstats">${always}</div>` : "")
+    + (partsPage || !prePostGain(all) ? "" : gainNote(all)) + (partsPage ? "" : retentionNote(all, everything));
 }
 /* 卡片：主數字是進步幅度（後測正確率 − 前測正確率，百分點），小字寫前測 → 後測、檢定結果和進步退步幾個字（維護者 2026-12-02：要有清楚的進步幅度數字、不要太多解釋）。
    維持情形（g.later）還在 prePostGain 裡算，之後要放回畫面再用 */
@@ -356,10 +420,10 @@ const MAIN_GOAL = "R3";
 const goalsOf = rs => [...new Set(rs.map(r => goalKey(r.goal)))].sort((a, b) => { const i = GOALS.findIndex(g => g.id === a), j = GOALS.findIndex(g => g.id === b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
 function wrongChars(rs){
   const by = groupBy(rs, r => r.char);
-  const list = [...by].map(([c, l]) => ({c, n: l.length, w: l.filter(r => !r.firstCorrect).length})).filter(x => x.w >= 1)
+  const list = [...by].map(([c, l]) => ({c, n: l.length, w: l.filter(r => !r.firstCorrect).length, ok: l.reduce((a, b) => b.at > a.at ? b : a).firstCorrect})).filter(x => x.w >= 1)
     .sort((a, b) => b.w - a.w || a.n - b.n).slice(0, SIMPLE_CHIPS);
   if(!list.length) return `<p class="note" style="margin:0">還沒有選錯的字。</p>`;
-  return `<div class="schips">${list.map(x => `<div class="schip">${charLink(x.c, T.kid)}<span>錯 ${x.w} 次<br>正確率 ${pct(x.n - x.w, x.n)}%</span></div>`).join("")}</div>`;
+  return `<div class="schips">${list.map(x => `<div class="schip">${charLink(x.c, T.kid)}<span>錯 ${x.w} 次<br>正確率 ${pct(x.n - x.w, x.n)}%${x.ok ? `<br><span class="okmark">最近一次對</span>` : ""}</span></div>`).join("")}</div>`;
 }
 function slowChars(rs){
   const by = groupBy(rs, r => r.char);
@@ -641,20 +705,27 @@ function renderSimple(){
     box.innerHTML = head + onlyNote + `<section class="ssec"><p class="hint" style="margin:0">這位學生還沒有「${esc(goalName(goal))}」的作答紀錄。</p></section>`;
   } else {
     const secSec = metric => metric === "sec" ? `答對的題目，從${goal === "R4" ? "畫面出現" : "題目唸完"}到答對的平均秒數${goal === "R4" ? "（部件重組沒有唸題目，所以不能和聽音選字的反應時間直接比）" : ""}。` : "";
-    const summary = sec("總體紀錄（正式評量和練習一起算）", simpleSummary(all, partsPage, everything));
-    const accSec = sec("每天的平均正確率", `${granRow()}<div class="tchart">${dailyChart(all, "acc", T.gran)}</div><p class="note">正確率＝第一次就答對的比例。每個點是那一天所有評量和練習的平均；有標前測、後測的那天，日期後面會註明。</p>`);
-    const secSecH = sec("每天的平均反應時間（越低越快）", `${granRow()}<div class="tchart">${dailyChart(all, "sec", T.gran)}</div><p class="note">${secSec("sec")}</p>`);
-    const common = sec("常錯的字", wrongChars(all)) + sec("反應最慢的字", slowChars(all));
+    const span = spanDates(), now = span ? all.filter(r => inSpan(r, span)) : all, tag = span ? `（${esc(spanName(span))}）` : "";
+    const summary = spanBar(span) + (!now.length ? sec(`總體紀錄${tag}`, `<p class="note" style="margin:0">這段時間沒有作答紀錄，請換一段時間。</p>`)
+      : sec(span ? `總體紀錄（${esc(spanName(span))}，正式評量和練習一起算）` : "總體紀錄（正式評量和練習一起算）", simpleSummary(now, partsPage, everything, all, span))
+        + (span ? sec("和之前比", spanCompare(all.filter(r => dayOf(r) < span[0]), now, span)) : ""));
+    const mark = now.length ? span : null;   /* 這段時間沒有紀錄，圖上就不用標 */
+    const ranged = (title, fn) => now.length ? sec(title + tag, fn(now)) : "";   /* 會跟著時段變的段落 */
+    const accSec = sec("每天的平均正確率", `${granRow()}<div class="tchart">${dailyChart(all, "acc", T.gran, mark)}</div>${spanChartNote(mark)}<p class="note">正確率＝第一次就答對的比例。每個點是那一天所有評量和練習的平均；有標前測、後測的那天，日期後面會註明。</p>`);
+    const secSecH = sec("每天的平均反應時間（越低越快）", `${granRow()}<div class="tchart">${dailyChart(all, "sec", T.gran, mark)}</div>${spanChartNote(mark)}<p class="note">${secSec("sec")}</p>`);
+    const common = ranged("常錯的字", wrongChars) + ranged("反應最慢的字", slowChars);
     box.innerHTML = head + onlyNote + (partsPage
-      ? summary + accSec + secSecH + common + sec("容易搞混的部件", partConfusion(all, T.kid)) + sec("近期練習紀錄", recentByLesson(everything, false))
-      : summary + accSec + secSecH + sec("每天的流暢性（每分鐘認出幾個字）", fluencySection(all)) + sec("各課前後測正確率", lessonPrePost(all)) + common
-        + sec("容易搞混的字", confusedChars(all)) + sec("近期正式評量紀錄", recentByLesson(everything, true)) + sec("近期練習紀錄", recentByLesson(everything, false)));
+      ? summary + accSec + secSecH + common + ranged("容易搞混的部件", rs => partConfusion(rs, T.kid)) + sec("近期練習紀錄", recentByLesson(everything, false))
+      : summary + accSec + secSecH + sec("每天的流暢性（每分鐘認出幾個字）", fluencySection(all, mark)) + sec("各課前後測正確率", lessonPrePost(all)) + common
+        + ranged("容易搞混的字", confusedChars) + sec("近期正式評量紀錄", recentByLesson(everything, true)) + sec("近期練習紀錄", recentByLesson(everything, false)));
   }
   const re = () => { const y = window.scrollY; saveT(); renderTeacher(); window.scrollTo(0, y); };   /* 重畫後回到原本捲到的位置 */
   side.querySelectorAll("[data-tkid2]").forEach(b => b.onclick = () => { T.kid = b.dataset.tkid2; T.simpleGoal = ""; re(); });   /* 換學生就回到預設的目標 */
   side.querySelectorAll("[data-tgoal2]").forEach(b => b.onclick = () => { T.simpleGoal = b.dataset.tgoal2; re(); });
   box.querySelectorAll("[data-tlsn]").forEach(b => b.onclick = () => { T.simpleLesson = b.dataset.tlsn; re(); });
   box.querySelectorAll("[data-tgran]").forEach(b => b.onclick = () => { T.gran = b.dataset.tgran; re(); });   /* 平均正確率、平均反應時間的圖：每天／每週／每月 */
+  box.querySelectorAll("[data-tspan]").forEach(b => b.onclick = () => { T.span = b.dataset.tspan; re(); const on = box.querySelector("[data-tspan].on"); if(on) on.focus({preventScroll: true}); });
+  if($("#tSpanGo")) $("#tSpanGo").onclick = () => { T.spanFrom = $("#tSpanFrom").value; T.spanTo = $("#tSpanTo").value; re(); };   /* 按了才算：一邊打日期一邊重畫，會打到一半被打斷 */
   box.querySelectorAll("[data-char]").forEach(el => el.onclick = () => openCharLog(el.dataset.kid || T.kid, el.dataset.char));
   bindChart(box);
 }
@@ -720,6 +791,7 @@ const TAB_HELP = {
     "<b>正確率</b>＝第一次就點對的比例（越高越好）；<b>反應時間</b>＝題目唸完到答對的秒數（越短越熟）。",
     "<b>中位數</b>＝把每一題的秒數從快排到慢，排在正中間的那個；有一兩題特別慢時，看中位數比較準。",
     "正式評量和練習<b>一起算</b>；只有前測和後測的比較，是只看正式評量。",
+    "學生最近進步很多時，「全部」的數字會被以前的紀錄拉低。按<b>看哪段時間</b>可以只看最近，也會列出和之前比的表；每次打開都會回到「全部」。",
     "每個字都可以點，會列出那個字的每一次作答。「各課前後測正確率」上面的課次也可以點，只看那一課。",
     "「容易搞混的字」有四種結果：<b>特別容易○○</b>＝常常選到某一類的字，而且統計上顯著、不像是碰巧（形近＝長得像、同音＝唸起來一樣、同詞＝同一個語詞裡的另一個字）；<b>沒有特定偏向</b>＝各種錯法都有；<b>接近亂猜</b>＝答對的比例和隨便猜差不多；<b>資料不夠</b>＝要再多做一些才看得出來（至少要有 35 個不同的錯字）。"], "one"],
   write: ["看學生在「寫字評量」寫字的結果。點學生的名字，往下捲就看得到寫對多少、常寫錯的字；點字可以看每次寫的樣子。", [
@@ -1039,6 +1111,13 @@ function lineChart(pts, o){
     g += `<rect class="band ${phaseCls(s.phase)}" x="${a.toFixed(1)}" y="${Tp}" width="${Math.max(0, b - a).toFixed(1)}" height="${ih}"><title>${esc(s.phase)}</title></rect>`;
     if(i) lines += `<line class="phaseline" x1="${a}" x2="${a}" y1="${Tp}" y2="${Tp + ih}"/>`;
   });
+  /* 老師選了時段（markSpan，2026-12-30）：圖還是全部日期，只把那一段塗上淺色底 */
+  const si = o.markSpan ? pts.map((p, i) => p.inSpan ? i : -1).filter(i => i >= 0) : [];
+  if(si.length){
+    const i0 = si[0], i1 = si[si.length - 1], half = (i, j) => pts[j] ? Math.min(24, Math.abs(X(pts[j].x) - X(pts[i].x)) / 2) : 24;
+    const a = Math.max(L, X(pts[i0].x) - half(i0, i0 - 1)), b = Math.min(W - R, X(pts[i1].x) + half(i1, i1 + 1));
+    g += `<rect class="band inspan" x="${a.toFixed(1)}" y="${Tp}" width="${Math.max(0, b - a).toFixed(1)}" height="${ih}"/>`;
+  }
   g += ticks.map(t => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${L - 8}" y="${Y(t) + 4}" text-anchor="end">${t}${unit}</text>`).join("") + lines;
   if(o.title) g += `<text class="paneltitle" x="${L}" y="${Tp - 9}">${esc(o.title)}</text>`;
   (o.events || []).forEach(e => { const x = X(e.x); g += `<line class="event ${e.cls || ""}" x1="${x}" x2="${x}" y1="${Tp}" y2="${Tp + ih}"/>${evText(e, x, Tp + ih - 6)}`; });
