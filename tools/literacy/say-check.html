@@ -13,15 +13,15 @@
   不存任何東西、除了和其他頁一樣的介面字型不連外網、不讀這台電腦存的資料（唸讀速度用這頁的拉桿，預設和識字評量一樣 0.85）。
 -->
 <!-- 注音字型：題目的語詞和字加上注音，看得出應該唸哪個音 -->
-<link rel="stylesheet" href="../../shared/fonts/bpmf-kai.css?v=2026-12-30b">
+<link rel="stylesheet" href="../../shared/fonts/bpmf-kai.css?v=2026-12-30d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Google 字型背景載入：學校網路不回應時先用電腦內建字型（和其他頁一樣） -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
 <!-- 標準楷書：字寶抱著的字 -->
-<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-30b">
+<link rel="stylesheet" href="../../shared/fonts/tw-kai.css?v=2026-12-30d">
 <!-- 兩個測試頁共用的樣式 -->
-<link rel="stylesheet" href="check.css?v=2026-12-30b">
+<link rel="stylesheet" href="check.css?v=2026-12-30d">
 <style>
 /* 這頁自己的樣式；共用的在 check.css */
 .rate{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
@@ -92,9 +92,9 @@
 <div class="foot"><button class="go" id="copy">複製結果</button><span id="count"></span><span id="copyMsg" class="note" role="status"></span></div>
 
 <!-- 教材資料（shared/lessons.js 會再載入各本課本的檔案）、注音和語音替換字（shared/bpmf.js）、課本名稱和語詞（shared/common.js） -->
-<script src="../../shared/lessons.js?v=2026-12-30b"></script>
-<script src="../../shared/bpmf.js?v=2026-12-30b"></script>
-<script src="../../shared/common.js?v=2026-12-30b"></script>
+<script src="../../shared/lessons.js?v=2026-12-30d"></script>
+<script src="../../shared/bpmf.js?v=2026-12-30d"></script>
+<script src="../../shared/common.js?v=2026-12-30d"></script>
 <script>
 /* 1. 找出所有唸法換過字的題目：每本課本、每一課的字，評量唸「語詞的字」；
       Bpmf.say 唸出來的和原本的「語詞的字」不一樣，就是換過字的。同一題出現在好幾課只列一次，記下出現在哪幾課 */
