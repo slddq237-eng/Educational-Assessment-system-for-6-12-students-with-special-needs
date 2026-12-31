@@ -406,7 +406,62 @@ module.exports = async function writeOnline(browser, base){
       const back = await page.evaluate(packs => { const rs = []; for (const s of packs) { const d = JSON.parse(s); for (const row of d.records) rs.push(tabletUnpack(d.head, row)); } return rs.map(r => ({ink: !!r.wInk, mode: r.wMode, ans: r.answer, tol: r.wTol})); }, packs);
       if (back.length !== t6.n || back.some(r => !r.ink || r.mode !== 'free' || r.ans !== 'qr')) errs.push(`老師電腦拆包後的寫字紀錄不完整（${back.length}／${t6.n} 題）`);
     }
-    await tp.close(); await page.close();
+    await tp.close();
+    /* 9. 寫字的回家學習單（2026-12-31）：第 1 步的卡片 → 預設勾描寫、抄寫，每課抽 5 題 → 產生 QR code；書寫設定用預設值（不跟著老師在第 4 步改過的）；
+       平板打開 → 寫 → 紀錄標成回家（place＝home）；老師專區「回家作業」看得到，程式不能判斷的字不算答錯 */
+    const hs = await page.evaluate(async () => {
+      __setup("free"); state.wr.tol = "loose"; settings.tabletForm = {id: "TESTFORM", entry: "123"};
+      const before = JSON.stringify([state.goal, state.wr.tol, state.lessons]);
+      showStep(1); const card = document.querySelector("#hwCard"); if (!card) return {err: '寫字評量第 1 步沒有「回家學習單」卡片'};
+      card.click();
+      const on = [...document.querySelectorAll("#hmOpts [data-g]")], out = {all: on.map(i => i.dataset.g).join(), on: on.filter(i => i.checked).map(i => i.dataset.g).join()};
+      document.querySelector("#hmOpts [data-s]").click(); document.querySelector("#hwLessons [data-k]").click(); document.querySelector("#hwMake").click();
+      for (let i = 0; i < 50 && !document.querySelector("#hmPages .hmqr svg"); i++) await __wait(100);
+      Object.assign(out, {qr: document.querySelectorAll("#hmPages .hmqr svg").length, text: document.querySelector("#hmPages").textContent, urls: Object.fromEntries(HOME_GOALS.map(g => [g, homeUrl("T1", g, hw.lessons[0]).url]))});
+      out.same = before === JSON.stringify([state.goal, state.wr.tol, state.lessons]);
+      document.querySelector("#hmClose").click();
+      return out;
+    });
+    if (hs.err) errs.push(hs.err);
+    else {
+      if (hs.all !== 'W5,W6,W7,W1,W2,W3,W4' || hs.on !== 'W5,W6') errs.push(`寫字的回家學習單應該有 7 種、預設勾描寫和抄寫：有 ${hs.all}，勾 ${hs.on}`);
+      if (hs.qr !== 2 || !/描寫/.test(hs.text) || !/抄寫/.test(hs.text) || (hs.text.match(/5 題/g) || []).length !== 2) errs.push(`寫字的回家學習單應該有描寫、抄寫 2 個 QR code、各 5 題（畫出 ${hs.qr} 個）`);
+      if (!hs.same) errs.push('產生回家學習單以後，老師原本的設定被改掉了');
+      for (const [g, url] of Object.entries(hs.urls)) {
+        const hp = await open(url.slice(base.length), {width: 820, height: 1180});
+        await hp.waitForFunction(() => document.querySelector("#tpLoad").hidden, null, {timeout: 30000}).catch(() => errs.push(`回家學習單 ${g}：平板一直停在下載畫面`));
+        await hp.evaluate(HELP);
+        const r = await hp.evaluate(async () => {
+          const out = {goal: state.goal, wo: state.wOnline, tol: state.wr.tol, n: state.qCount};
+          document.querySelector("#tpList button").click(); await __wait(150);
+          document.querySelector("#tpConfirm .go").click(); await __wait(400);
+          if (document.querySelector("#introGo") && !document.querySelector("#wpPad")) { document.querySelector("#introGo").click(); await __wait(300); }
+          await __go(); out.pad = !!document.querySelector("#wpPad"); out.home = !!(TABLET && TABLET.h); out.len = G ? G.queue.length : 0;
+          return out;
+        });
+        if (r.goal !== g || !r.wo || !r.home || !r.pad || r.tol !== 'mid' || r.len !== 5) errs.push(`回家學習單 ${g}：平板打開後不對（${JSON.stringify(r)}）`);
+        if (g === 'W6') {   /* 抄寫整份寫完，看紀錄 */
+          const home = [];
+          hp.on('request', q => { if (q.url().startsWith('https://docs.google.com/')) home.push([...new URLSearchParams(q.postData() || '').values()][0] || ''); });
+          await hp.evaluate(async () => { for (let i = 0; i < 20 && G && !G.over && document.querySelector("#wpPad"); i++) {
+            __write(Strokes.track(G.cur.it.c) || [[[100, 100], [300, 300]]]); document.querySelector("#wpDone").click(); await __wait(1500); await __next(); await __wait(1500); } await __wait(1500); });
+          const tb = await page.evaluate(async packs => {
+            const rs = packs.flatMap(s => { const d = JSON.parse(s); return d.records.map(row => tabletUnpack(d.head, row)); });
+            const out = {n: rs.length, home: rs.every(r => isHome(r) && r.goal === "W6")};
+            if (!rs.length) return out;
+            rs.forEach(r => { r.wOk = r.firstCorrect = true; r.wTeacher = ""; }); rs[0].wOk = rs[0].firstCorrect = ""; rs[1].wOk = rs[1].firstCorrect = false; rs[1].wTeacher = true;   /* 一題程式不能判斷、一題老師改判成寫對 */
+            const keep = records; records = rs;
+            await loadTeacher();
+            T.homeRange = "all"; renderHome(); out.text = document.querySelector("#tResult").textContent; records = keep;
+            return out;
+          }, home);
+          if (tb.n !== 5 || !tb.home) errs.push(`回家學習單寫完送出的紀錄應該 5 題、都標成回家：${tb.n} 題、${tb.home}`);
+          else if (!/抄寫/.test(tb.text) || !/100%/.test(tb.text) || !/1 題等老師看筆跡/.test(tb.text)) errs.push(`老師專區「回家作業」的寫字紀錄不對：${(tb.text || "").slice(-120)}`);
+        }
+        await hp.close();
+      }
+    }
+    await page.close();
   } catch (e) { errs.push(`測試中斷：${e.message.split('\n')[0]}`); }
   return errs;
 };

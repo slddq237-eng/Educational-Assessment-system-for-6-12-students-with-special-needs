@@ -25,7 +25,7 @@ function homeUrl(code, goal, lesson){
     Object.assign(state, {goal, lessons:[lesson], kind:"practice", mode:"acc", prepost:"", kids:new Set(), qMethod:"even", qCount:hw.count === "all" ? "all" : hw.n, wr:wrDefault()});
     const pool = hw.theme === "random" ? hwThemes() : [hw.theme];
     state.themePick = pool[Math.floor(Math.random() * pool.length)];
-    return {url:location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(tabletPack([code], true))), count:quizPlan().count};
+    return {url:location.href.split(/[?#]/)[0] + "#t=" + b64url(JSON.stringify(tabletPack([code], true))), count:quizPlan().count};
   } finally { Object.assign(state, was); }
 }
 

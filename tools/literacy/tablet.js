@@ -114,6 +114,7 @@ function tabletGuide(goQr = true){
 const isEmpty = v => v === "" || v == null || (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
 const dropEmpty = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !isEmpty(v)));
 const sameDefault = (k, v) => k in SETTINGS_DEFAULT && JSON.stringify(SETTINGS_DEFAULT[k]) === JSON.stringify(v);
+const wrPack = w => JSON.stringify({...w, hints:[...w.hints]});
 function tabletPack(codes = selKids(), home = false){
   const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
   return {
@@ -133,7 +134,8 @@ function tabletPack(codes = selKids(), home = false){
       pChoices:state.pChoices, pHints:[...state.pHints], pRule:state.pRule, qCount:state.qCount, qMethod:state.qMethod,
       themePick:state.themePick,
       /* 線上書寫（寫字第 3 版練習版，2026-12-21）：第 4 步的書寫設定（練習方式、提示、寫錯了、寬鬆度） */
-      ...(isWrOnline() ? {wo:{...state.wr, hints:[...state.wr.hints]}} : {}),
+      /* 全部都是預設值時只帶 1（寫字的回家學習單，2026-12-31），網址短、比較好掃 */
+      ...(isWrOnline() ? {wo:wrPack(state.wr) === wrPack(wrDefault()) ? 1 : {...state.wr, hints:[...state.wr.hints]}} : {}),
       ow:home ? {} : Object.fromEntries(codes.map(c => [c, ownPack(c)])),   /* 每位學生已收集哪幾張（平板的貼紙簿用） */
       av:Object.fromEntries(codes.map(c => [c, Rewards.get(c).avatar || {}]).filter(([, a]) => a.type === "animal").map(([c, a]) => [c, a.id])),   /* 老師電腦選的動物頭像（2026-12-09 維護者要求：手機、平板上和電腦一樣）；照片太大不帶，平板顯示預設動物 */
       kidHints:isQuick() || home ? {} : Object.fromEntries(codes.filter(c => state.kidHints[c]).map(c => [c, {hints:[...state.kidHints[c].hints], rule:state.kidHints[c].rule}]))
@@ -218,7 +220,7 @@ function tabletStart(){
   Object.assign(state, {kind:s.kind === "formal" ? "formal" : "practice", prepost:s.kind === "formal" ? (s.prepost || "") : "", answer:"qr", goal:s.goal, mode:s.mode, limit:s.limit, lessons:s.lessons,
     pChoices:s.pChoices, pHints:new Set(s.pHints), pRule:s.pRule, qCount:s.qCount, qMethod:s.qMethod,
     themePick:s.themePick || "none",
-    wOnline:!!s.wo, ...(s.wo ? {wr:{...state.wr, ...s.wo, hints:new Set(s.wo.hints || [])}} : {}),
+    wOnline:!!s.wo, ...(s.wo ? {wr:{...state.wr, ...s.wo, hints:new Set(s.wo === 1 ? state.wr.hints : s.wo.hints || [])}} : {}),
     kidHints:Object.fromEntries(Object.entries(s.kidHints || {}).map(([c, v]) => [c, {hints:new Set(v.hints), rule:v.rule}]))});
   const g = GOALS.find(x => x.id === state.goal);
   $("#tpInfo").textContent = `今天${state.kind === "formal" ? "評量" : "練習"}：${lessonsText()}（${g.name}）`;
