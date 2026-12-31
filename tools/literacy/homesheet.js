@@ -8,11 +8,11 @@
    ⑥出題方式預設全部生字，也可以每課隨機抽幾題；主題預設每個 QR code 隨機，也可以全部一樣。
    QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單）。
    寫字評量（線上書寫，WR_ONLINE_PAGE）也有這張卡片（2026-12-31 維護者決定，docs/decisions/2026-12-31-writing-home-sheet.md）：
-   可以選描寫、抄寫、遮擋書寫和四種默寫，預設只勾描寫、抄寫（在家沒有老師帶，看得到字比較不會卡住）；預設每課隨機抽 5 題（寫字比點選花時間）；
+   可以選描寫、抄寫、遮擋書寫和四種默寫，預設只勾描寫、抄寫（在家沒有老師帶，看得到字比較不會卡住）；預設每課隨機抽 10 題（寫字比點選花時間，不用全部生字；原本 5 題，2026-12-31 維護者改）；
    書寫設定（提示、寫錯了、寬鬆度）一律用預設值（data.js 的 wrDefault）。 */
 const HOME_WR = WR_ONLINE_PAGE;   /* 寫字的回家學習單 */
 const HOME_GOALS = HOME_WR ? ["W5", "W6", "W7", "W1", "W2", "W3", "W4"] : ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 3, HOME_PAGE_MM = 220;   /* 2026-12-29：QR code 從 34mm 加大到 48mm，一頁從 4 橫排減為 3 橫排 */
-const hw = {kids:new Set(), goals:new Set(HOME_WR ? ["W5", "W6"] : HOME_GOALS), ed:null, book:null, lessons:[], count:HOME_WR ? "n" : "all", n:HOME_WR ? 5 : 10, theme:"random"};
+const hw = {kids:new Set(), goals:new Set(HOME_WR ? ["W5", "W6"] : HOME_GOALS), ed:null, book:null, lessons:[], count:HOME_WR ? "n" : "all", n:10, theme:"random"};
 const hwMsg = t => { const m = $("#hwMsg"); if(m){ m.textContent = t; m.hidden = !t; } };
 const hwName = id => (HOME_WR && !isTeach(id) ? "默寫・" : "") + GOALS.find(x => x.id === id).name;   /* W1～W4 是默寫（不看字自己寫），標出來才分得出描寫、抄寫 */
 const hwChunks = (a, n) => Array.from({length:Math.ceil(a.length / n)}, (_, i) => a.slice(i * n, i * n + n));
@@ -46,7 +46,7 @@ function hwRenderOpts(){
       <p class="note" style="margin:6px 0 0">已選：${hw.lessons.length ? esc(hw.lessons.map(k => { const [b, n] = splitKey(k); return bookName(b) + " " + lessonName(b, n); }).join("、")) : "還沒選"}</p></div>
     <div><h3>3. 出題方式</h3><div class="row">
       <label class="chip"><input type="radio" name="hwc" value="all" ${hw.count === "all" ? "checked" : ""}> 每課全部生字${HOME_WR ? "" : "（預設）"}</label>
-      <label class="chip"><input type="radio" name="hwc" value="n" ${hw.count === "n" ? "checked" : ""}> 每課隨機抽 <input type="number" id="hwN" min="1" max="60" value="${hw.n}" style="width:4.5em"> 題${HOME_WR ? "（預設 5 題）" : ""}</label></div></div>
+      <label class="chip"><input type="radio" name="hwc" value="n" ${hw.count === "n" ? "checked" : ""}> 每課隨機抽 <input type="number" id="hwN" min="1" max="60" value="${hw.n}" style="width:4.5em"> 題${HOME_WR ? "（預設 10 題）" : ""}</label></div></div>
     <div><h3>4. 主題</h3><div class="row"><select id="hwTheme"><option value="random" ${hw.theme === "random" ? "selected" : ""}>每個 QR code 隨機（預設）</option>
       ${hwThemes().map(t => `<option value="${t}" ${hw.theme === t ? "selected" : ""}>全部都用「${esc(themeName(t))}」</option>`).join("")}</select></div></div>
     <div class="row"><button class="save" id="hwMake">產生學習單</button><span class="note" id="hmCount" style="margin:0"></span></div>
