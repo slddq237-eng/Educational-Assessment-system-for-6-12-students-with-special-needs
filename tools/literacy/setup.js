@@ -185,8 +185,8 @@ function renderGoals(){
     return `<div class="gcol"><h3>${grp}</h3><div class="goals">${list.length ? list.map(btn).join("") : `<p class="note" style="margin:0">還沒有開放的題目</p>`}</div></div>`;
   };
   const offN = GOALS.filter(g => g.off && g.group === AREA).length;   /* 只看這張卡片（識字或寫字，data.js 的 AREA）的目標 */
-  /* 回家學習單（homesheet.js）：識字評量最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗 */
-  const hwBox = AREA === "識字" ? `<div><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">印一張有 QR code 的 A4 學習單，學生回家用手機或平板掃描就能練習</span><span class="pill">紀錄在「回家作業」</span></button></div>` : "";
+  /* 回家學習單（homesheet.js）：識字評量、寫字評量（線上書寫，2026-12-31）最後一張卡片，點了不是選目標，而是開啟輸出 QR code 學習單的視窗；紙本的寫字評量卷沒有 */
+  const hwBox = AREA === "識字" || WR_ONLINE_PAGE ? `<div><button class="hwcard" id="hwCard"><b>回家學習單（QR code）</b><span class="what">印一張有 QR code 的 A4 學習單，${WR_ONLINE_PAGE ? "學生回家用平板掃描就能練習寫字" : "學生回家用手機或平板掃描就能練習"}</span><span class="pill">紀錄在「回家作業」</span></button></div>` : "";
   $("#partHint").hidden = AREA !== "識字";   /* 第一次用的老師不知道什麼是「部件」（2026-12-24） */
   $("#h1").textContent = WR_ONLINE_PAGE ? "今天要用哪一種模式？" : "今天要做哪一種題目？";
   $("#goals").innerHTML = `<div class="goalcols one">${WR_ONLINE_PAGE ? wrGoalsHtml(btn) : col(AREA)}</div>${hwBox}

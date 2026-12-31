@@ -6,18 +6,23 @@
    ③只開放練習；④一個 QR code ＝ 一課 × 一個評量目標；
    ⑤依課別分區塊（每課一塊），每個 QR code 上方標玩法（評量目標）名稱；一橫排最多 3 個、一頁最多 12 個，放不下就分成多頁 A4；
    ⑥出題方式預設全部生字，也可以每課隨機抽幾題；主題預設每個 QR code 隨機，也可以全部一樣。
-   QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單）。 */
-const HOME_GOALS = ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 3, HOME_PAGE_MM = 220;   /* 2026-12-29：QR code 從 34mm 加大到 48mm，一頁從 4 橫排減為 3 橫排 */
-const hw = {kids:new Set(), goals:new Set(HOME_GOALS), ed:null, book:null, lessons:[], count:"all", n:10, theme:"random"};
+   QR code 內容和平板作答同一套（tablet.js 的 tabletPack，h:1 表示回家學習單）。
+   寫字評量（線上書寫，WR_ONLINE_PAGE）也有這張卡片（2026-12-31 維護者決定，docs/decisions/2026-12-31-writing-home-sheet.md）：
+   可以選描寫、抄寫、遮擋書寫和四種默寫，預設只勾描寫、抄寫（在家沒有老師帶，看得到字比較不會卡住）；預設每課隨機抽 5 題（寫字比點選花時間）；
+   書寫設定（提示、寫錯了、寬鬆度）一律用預設值（data.js 的 wrDefault）。 */
+const HOME_WR = WR_ONLINE_PAGE;   /* 寫字的回家學習單 */
+const HOME_GOALS = HOME_WR ? ["W5", "W6", "W7", "W1", "W2", "W3", "W4"] : ["R3", "R4", "R5", "R6", "R8"], HOME_MAX_LESSONS = 6, HOME_COLS = 3, HOME_ROWS = 3, HOME_PAGE_MM = 220;   /* 2026-12-29：QR code 從 34mm 加大到 48mm，一頁從 4 橫排減為 3 橫排 */
+const hw = {kids:new Set(), goals:new Set(HOME_WR ? ["W5", "W6"] : HOME_GOALS), ed:null, book:null, lessons:[], count:HOME_WR ? "n" : "all", n:HOME_WR ? 5 : 10, theme:"random"};
 const hwMsg = t => { const m = $("#hwMsg"); if(m){ m.textContent = t; m.hidden = !t; } };
+const hwName = id => (HOME_WR && !isTeach(id) ? "默寫・" : "") + GOALS.find(x => x.id === id).name;   /* W1～W4 是默寫（不看字自己寫），標出來才分得出描寫、抄寫 */
 const hwChunks = (a, n) => Array.from({length:Math.ceil(a.length / n)}, (_, i) => a.slice(i * n, i * n + n));
 const hwThemes = () => settings.practicePlay === "game" ? GAME_CARDS.map(c => c.theme) : Themes.ids;   /* 玩遊戲時主題一定要有遊戲 */
 
 /* 一課、一個目標的 QR code 網址：暫時把設定改成這一課、這個目標（練習、題數、主題），打包後還原 */
 function homeUrl(code, goal, lesson){
-  const was = {goal:state.goal, qCount:state.qCount, qMethod:state.qMethod, themePick:state.themePick, lessons:state.lessons, kind:state.kind, mode:state.mode, prepost:state.prepost, kids:state.kids};
+  const was = {goal:state.goal, qCount:state.qCount, qMethod:state.qMethod, themePick:state.themePick, lessons:state.lessons, kind:state.kind, mode:state.mode, prepost:state.prepost, kids:state.kids, wr:state.wr};
   try {
-    Object.assign(state, {goal, lessons:[lesson], kind:"practice", mode:"acc", prepost:"", kids:new Set(), qMethod:"even", qCount:hw.count === "all" ? "all" : hw.n});
+    Object.assign(state, {goal, lessons:[lesson], kind:"practice", mode:"acc", prepost:"", kids:new Set(), qMethod:"even", qCount:hw.count === "all" ? "all" : hw.n, wr:wrDefault()});
     const pool = hw.theme === "random" ? hwThemes() : [hw.theme];
     state.themePick = pool[Math.floor(Math.random() * pool.length)];
     return {url:location.href.split("#")[0] + "#t=" + b64url(JSON.stringify(tabletPack([code], true))), count:quizPlan().count};
@@ -31,7 +36,8 @@ function hwRenderOpts(){
   $("#hmOpts").innerHTML = `
     <div><h3>0. 學生（每位學生印一份，紙上有名字）</h3><div class="row">${kl.length ? kl.map(k => `<label class="chip"><input type="checkbox" data-s="${esc(k.code)}" ${hw.kids.has(k.code) ? "checked" : ""}> ${esc(kidLabel(k))}</label>`).join("") : `<span class="note">還沒有學生名單，請先到「選單 → 學生名單」新增。</span>`}
       <button class="linkbtn" id="hwAll">全選</button><button class="linkbtn" id="hwNone">全部取消</button></div></div>
-    <div><h3>1. 評量目標（可複選）</h3><div class="row">${HOME_GOALS.map(id => chk(id, GOALS.find(x => x.id === id).name, hw.goals.has(id))).join("")}</div></div>
+    <div><h3>1. ${HOME_WR ? "模式" : "評量目標"}（可複選）</h3><div class="row">${HOME_GOALS.map(id => chk(id, hwName(id), hw.goals.has(id))).join("")}</div>
+      ${HOME_WR ? `<p class="note" style="margin:6px 0 0">描寫、抄寫看得到字，適合在家自己練習。遮擋書寫、默寫要靠記憶寫，建議給已經會寫的學生。</p>` : ""}</div>
     <div><h3>2. 版本和課別（最多 ${HOME_MAX_LESSONS} 課，可以跨冊）</h3>
       <div class="row" id="hwEds">${EDITIONS.map(e => `<button class="opt ${hw.ed === e ? "on" : ""}" data-e="${esc(e)}">${esc(e)}</button>`).join("")}</div>
       <div class="row" id="hwBooks" style="margin-top:6px">${books.map(b => `<button class="chip ${hw.book === b ? "on" : ""}" data-b="${b}">${esc(gradeTerm(b))}</button>`).join("")}</div>
@@ -39,8 +45,8 @@ function hwRenderOpts(){
         return `<button class="chip ${hw.lessons.includes(k) ? "on" : ""}" data-k="${k}">${esc(lessonName(hw.book, n))}（${lessonSize(k)} 字）</button>`; }).join("")}</div>
       <p class="note" style="margin:6px 0 0">已選：${hw.lessons.length ? esc(hw.lessons.map(k => { const [b, n] = splitKey(k); return bookName(b) + " " + lessonName(b, n); }).join("、")) : "還沒選"}</p></div>
     <div><h3>3. 出題方式</h3><div class="row">
-      <label class="chip"><input type="radio" name="hwc" value="all" ${hw.count === "all" ? "checked" : ""}> 每課全部生字（預設）</label>
-      <label class="chip"><input type="radio" name="hwc" value="n" ${hw.count === "n" ? "checked" : ""}> 每課隨機抽 <input type="number" id="hwN" min="1" max="60" value="${hw.n}" style="width:4.5em"> 題</label></div></div>
+      <label class="chip"><input type="radio" name="hwc" value="all" ${hw.count === "all" ? "checked" : ""}> 每課全部生字${HOME_WR ? "" : "（預設）"}</label>
+      <label class="chip"><input type="radio" name="hwc" value="n" ${hw.count === "n" ? "checked" : ""}> 每課隨機抽 <input type="number" id="hwN" min="1" max="60" value="${hw.n}" style="width:4.5em"> 題${HOME_WR ? "（預設 5 題）" : ""}</label></div></div>
     <div><h3>4. 主題</h3><div class="row"><select id="hwTheme"><option value="random" ${hw.theme === "random" ? "selected" : ""}>每個 QR code 隨機（預設）</option>
       ${hwThemes().map(t => `<option value="${t}" ${hw.theme === t ? "selected" : ""}>全部都用「${esc(themeName(t))}」</option>`).join("")}</select></div></div>
     <div class="row"><button class="save" id="hwMake">產生學習單</button><span class="note" id="hmCount" style="margin:0"></span></div>
@@ -81,17 +87,17 @@ function hwPages(code, goals, lessons){
   return pages.map((bs, i) => {
     const body = bs.map(({l, rows}) => `<div class="hmblock"><div class="hmbh">${esc(lname(l))}</div>${rows.map(row => `<div class="hmrow">${row.map(id => {
       const {url, count} = homeUrl(code, id, l), qr = qrcode(0, "L"); qr.addData(url); qr.make();
-      return `<div class="hmcell"><b class="lbl">${esc(GOALS.find(x => x.id === id).name)}</b><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:4, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></div>`; }).join("")}</div>`).join("")}</div>`).join("");
-    return `<section class="hmpage"><div class="hmtop"><h1>回家學習單</h1><div class="hmwho">${Rewards.avatarHtml(code)}<span>${esc(kidShow(kidBy(code)))}</span></div></div>
+      return `<div class="hmcell"><b class="lbl">${esc(hwName(id))}</b><div class="hmqr">${qr.createSvgTag({cellSize:4, margin:4, scalable:true, alt:"回家學習單的 QR code"})}</div><small>${count} 題</small></div>`; }).join("")}</div>`).join("")}</div>`).join("");
+    return `<section class="hmpage"><div class="hmtop"><h1>回家學習單${HOME_WR ? "・寫字" : ""}</h1><div class="hmwho">${Rewards.avatarHtml(code)}<span>${esc(kidShow(kidBy(code)))}</span></div></div>
       <p class="hmwhat">${esc([...books].map(bookName).join("、"))}${pages.length > 1 ? `　第 ${i + 1} / ${pages.length} 頁` : ""}</p>
       ${body}
-      <ol class="hmsteps"><li>找到這一課的區塊，選一個想玩的玩法（QR code 上方的名字），用平板或手機的相機對準它，點出現的網址。</li><li>點自己的頭像，再按「是我，開始！」。</li><li>聽題目，點出答案，做完就完成了！想玩哪個都可以。</li></ol>
+      <ol class="hmsteps"><li>${HOME_WR ? "找到這一課的區塊，選一種寫字練習（QR code 上方的名字），用平板的相機對準它，點出現的網址。手機也可以，但是格子比較小。" : "找到這一課的區塊，選一個想玩的玩法（QR code 上方的名字），用平板或手機的相機對準它，點出現的網址。"}</li><li>點自己的頭像，再按「是我，開始！」。</li><li>${HOME_WR ? "看題目、聽題目，用手指或觸控筆在格子裡寫字，全部寫完就完成了！" : "聽題目，點出答案，做完就完成了！想玩哪個都可以。"}</li></ol>
       <p class="hmnote">這是回家練習，不會打分數。要有網路才打得開，做完會自動把紀錄送給老師。（${esc(today)}）</p></section>`; });
 }
 function hwMake(){
   const goals = HOME_GOALS.filter(id => hw.goals.has(id)), codes = [...hw.kids].filter(c => kidBy(c));
   if(!codes.length) return hwMsg("請先選學生。");
-  if(!goals.length) return hwMsg("請至少勾一個評量目標。");
+  if(!goals.length) return hwMsg(`請至少勾一個${HOME_WR ? "模式" : "評量目標"}。`);
   if(!hw.lessons.length) return hwMsg("請先選課別。");
   if(location.protocol === "file:") return hwMsg("這個網頁是從電腦裡的檔案打開的，學生掃了打不開。請用網站網址打開識字評量，再產生。");
   if(!settings.tabletForm){ $("#hmPrint").hidden = true; return tabletGuide(false); }   /* 還沒貼 Google 表單網址：先跳出教學，貼好再按一次卡片 */

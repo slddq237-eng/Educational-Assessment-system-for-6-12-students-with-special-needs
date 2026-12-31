@@ -482,6 +482,8 @@ const saveTeach = () => store(KEYS.teach, teach);
 /* 某位學生在某一課實際用的教學日期：有個別設定就用個別的，沒有就用全班預設 */
 const teachFor = (k, code) => { const t = teach[k] || {}; return (code && t.kids && t.kids[code]) || t; };
 
+/* 線上書寫的預設設定（說明見 state 的 wr）。寫字的回家學習單一律用這份，不跟著老師在第 4 步改過的（homesheet.js，2026-12-31） */
+const wrDefault = () => ({retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3, full:true});
 const state = {
   theme:"",   /* 這次實際用的主題（""＝不用主題） */
   themePick:"",   /* 第 4 步學生點的主題：""＝還沒點、none＝不用主題、或主題代號；選好才能開始，再玩一次沿用 */
@@ -494,7 +496,7 @@ const state = {
   kids:new Set(),
   /* 寫字評量：紙本出卷或線上書寫（wOnline，跟著入口：WR_ONLINE_PAGE）；線上書寫的設定 wr：答錯後再寫幾次 retry（0＝看答案就下一題）、提示 hints、
      一筆一筆檢查 chk（每個模式各一個，描寫預設勾）、一筆一筆檢查要不要亮下一筆 pre、寬鬆度 tol（練習老師選，預設中）、遮擋書寫看幾秒 look */
-  wOnline:false, wr:{retry:1, hints:new Set(["next"]), chk:{W5:true}, pre:false, tol:"mid", look:3, full:true}
+  wOnline:false, wr:wrDefault()
 };
 let dBook = "h2";
 /* 名稱（2026-12-28 維護者改）：?area=wonline 現在叫「寫字評量」（原本「線上書寫評量」），?area=write 叫「寫字評量卷」；下面和其他檔案的註解有些還是舊名稱。 */
