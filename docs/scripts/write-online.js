@@ -407,7 +407,7 @@ module.exports = async function writeOnline(browser, base){
       if (back.length !== t6.n || back.some(r => !r.ink || r.mode !== 'free' || r.ans !== 'qr')) errs.push(`老師電腦拆包後的寫字紀錄不完整（${back.length}／${t6.n} 題）`);
     }
     await tp.close();
-    /* 9. 寫字的回家學習單（2026-12-31）：第 1 步的卡片 → 預設勾描寫、抄寫，每課抽 5 題 → 產生 QR code；書寫設定用預設值（不跟著老師在第 4 步改過的）；
+    /* 9. 寫字的回家學習單（2026-12-31）：第 1 步的卡片 → 預設勾描寫、抄寫，每課抽 10 題 → 產生 QR code；書寫設定用預設值（不跟著老師在第 4 步改過的）；
        平板打開 → 寫 → 紀錄標成回家（place＝home）；老師專區「回家作業」看得到，程式不能判斷的字不算答錯 */
     const hs = await page.evaluate(async () => {
       __setup("free"); state.wr.tol = "loose"; settings.tabletForm = {id: "TESTFORM", entry: "123"};
@@ -425,7 +425,7 @@ module.exports = async function writeOnline(browser, base){
     if (hs.err) errs.push(hs.err);
     else {
       if (hs.all !== 'W5,W6,W7,W1,W2,W3,W4' || hs.on !== 'W5,W6') errs.push(`寫字的回家學習單應該有 7 種、預設勾描寫和抄寫：有 ${hs.all}，勾 ${hs.on}`);
-      if (hs.qr !== 2 || !/描寫/.test(hs.text) || !/抄寫/.test(hs.text) || (hs.text.match(/5 題/g) || []).length !== 2) errs.push(`寫字的回家學習單應該有描寫、抄寫 2 個 QR code、各 5 題（畫出 ${hs.qr} 個）`);
+      if (hs.qr !== 2 || !/描寫/.test(hs.text) || !/抄寫/.test(hs.text) || (hs.text.match(/10 題/g) || []).length !== 2) errs.push(`寫字的回家學習單應該有描寫、抄寫 2 個 QR code、各 10 題（畫出 ${hs.qr} 個）`);
       if (!hs.same) errs.push('產生回家學習單以後，老師原本的設定被改掉了');
       for (const [g, url] of Object.entries(hs.urls)) {
         const hp = await open(url.slice(base.length), {width: 820, height: 1180});
@@ -439,7 +439,7 @@ module.exports = async function writeOnline(browser, base){
           await __go(); out.pad = !!document.querySelector("#wpPad"); out.home = !!(TABLET && TABLET.h); out.len = G ? G.queue.length : 0;
           return out;
         });
-        if (r.goal !== g || !r.wo || !r.home || !r.pad || r.tol !== 'mid' || r.len !== 5) errs.push(`回家學習單 ${g}：平板打開後不對（${JSON.stringify(r)}）`);
+        if (r.goal !== g || !r.wo || !r.home || !r.pad || r.tol !== 'mid' || r.len !== 10) errs.push(`回家學習單 ${g}：平板打開後不對（${JSON.stringify(r)}）`);
         if (g === 'W6') {   /* 抄寫整份寫完，看紀錄 */
           const home = [];
           hp.on('request', q => { if (q.url().startsWith('https://docs.google.com/')) home.push([...new URLSearchParams(q.postData() || '').values()][0] || ''); });
@@ -455,7 +455,7 @@ module.exports = async function writeOnline(browser, base){
             T.homeRange = "all"; renderHome(); out.text = document.querySelector("#tResult").textContent; records = keep;
             return out;
           }, home);
-          if (tb.n !== 5 || !tb.home) errs.push(`回家學習單寫完送出的紀錄應該 5 題、都標成回家：${tb.n} 題、${tb.home}`);
+          if (tb.n !== 10 || !tb.home) errs.push(`回家學習單寫完送出的紀錄應該 10 題、都標成回家：${tb.n} 題、${tb.home}`);
           else if (!/抄寫/.test(tb.text) || !/100%/.test(tb.text) || !/1 題等老師看筆跡/.test(tb.text)) errs.push(`老師專區「回家作業」的寫字紀錄不對：${(tb.text || "").slice(-120)}`);
         }
         await hp.close();
