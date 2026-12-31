@@ -33,6 +33,17 @@ window.WrPlay = (() => {
   const INTRO = {W1: "看注音，在格子裡寫出國字。", W2: "聽聽看，在格子裡寫出這個字。", W3: "看拆開的部件，在格子裡寫出組成的字。", W4: "看被遮住一部分的字，在格子裡寫出完整的字。",
     W5: "先聽聽看、看看這個字的語詞，按「開始寫」，再照著格子裡淡淡的字描。", W6: "先聽聽看、看看這個字的語詞，按「開始寫」，再看著旁邊的字，在格子裡寫。",
     W7: "先聽聽看、看看這個字的語詞，按「開始寫」；字會出現一下就遮住，記住它的樣子再寫，寫好了打開來比一比。"};
+  /* 按鈕圖示（2026-12-31 維護者決定，學生看不太懂按鈕的字）：圖示放在文字左邊、文字保留；自己畫的，沒有授權問題。
+     undo 返回箭頭、clear 垃圾桶、next 小燈泡、done 打勾、look 眼睛、start 鉛筆。樣式見 index.html 的 .wric */
+  const ICONS = {
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    clear: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+    next: '<path d="M9 18h6M10 21h4"/><path class="lit" d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    done: '<path d="M4 12.5l5.5 5.5L20 6.5"/>',
+    look: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    start: '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.5 19z"/><path d="M14 6.5l3.5 3.5"/>'
+  };
+  const icon = (id, text) => `<span class="wric"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${text}</span>`;
   const teach = () => isTeach(G.goal);
   const MODE_HOW = {
     free: "寫好了按「寫好了」，看看標準字和愛心。",
@@ -109,7 +120,7 @@ window.WrPlay = (() => {
     $("#pBody").innerHTML = `<div class="wrstim">
       <div class="wrstimrow">${wordHtml(it)}<button class="speaker"${speakerStyle()} id="wpSay" aria-label="再聽一次">${speakerSvg()}</button></div>
       ${more.length ? `<p class="wrstimx">還可以說：${more.map(x => `<span>${esc(x)}</span>`).join("")}</p>` : ""}
-      <button class="go" id="wpStart">開始寫</button></div>`;
+      <button class="go" id="wpStart">${icon("start", "開始寫")}</button></div>`;
     const say = () => speak(promptOf(it));
     $p("#wpSay").onclick = say;
     const go = $p("#wpStart");
@@ -128,7 +139,7 @@ window.WrPlay = (() => {
   function look(){
     const c = cur, box = $p("#wpModel"); if(!box) return;
     c.peek = true; clearTimeout(c.peekT);
-    box.innerHTML = modelHtml() + `<button class="ghost" style="visibility:hidden" disabled>再看一次</button>`;   /* 先留按鈕的位置，遮住時格子不會跳動 */
+    box.innerHTML = modelHtml() + `<button class="ghost" style="visibility:hidden" disabled>${icon("look", "再看一次")}</button>`;   /* 先留按鈕的位置，遮住時格子不會跳動 */
     status("看清楚這個字，數完會遮住，遮住了再寫。");
     let left = G.wr.look;
     const tick = () => {
@@ -145,7 +156,7 @@ window.WrPlay = (() => {
   const countHtml = n => `<svg class="wrcount" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512"/><text class="n" x="256" y="240">${n}</text><text class="t" x="256" y="440">先看字，還不能寫</text></svg>`;
   function cover(){
     const box = $p("#wpModel"); if(!box) return;
-    box.innerHTML = `<div class="wrcover" aria-label="範字遮住了">？</div><button class="ghost" id="wpLook">再看一次</button>`;
+    box.innerHTML = `<div class="wrcover" aria-label="範字遮住了">？</div><button class="ghost" id="wpLook">${icon("look", "再看一次")}</button>`;
     $p("#wpLook").onclick = () => { if(cur.res || live || cur.busy) return; cur.used.look++; look(); };
   }
   /* 題目（同紙筆 writing.js 的 wrShow）；看注音、聽音有喇叭（看部件、看遮擋唸出來就是答案，不放） */
@@ -169,10 +180,10 @@ window.WrPlay = (() => {
   function toolsHtml(){
     const h = G.wr.hints, free = cur.mode === "free";
     return `<div class="wrside"><div class="wrtools">
-      ${free ? `<button class="go" id="wpDone">寫好了</button>` : ""}
-      <button class="ghost" id="wpUndo">擦掉一筆</button>
-      ${free ? `<button class="ghost" id="wpClear">全部擦掉</button>` : ""}
-      ${h.includes("next") && (free ? std().length : tracks().length) ? `<button class="ghost" id="wpNext">提示下一筆</button>` : ""}
+      ${free ? `<button class="go" id="wpDone">${icon("done", "寫好了")}</button>` : ""}
+      <button class="ghost" id="wpUndo">${icon("undo", "擦掉一筆")}</button>
+      ${free ? `<button class="ghost" id="wpClear">${icon("clear", "全部擦掉")}</button>` : ""}
+      ${h.includes("next") && (free ? std().length : tracks().length) ? `<button class="ghost" id="wpNext">${icon("next", "提示下一筆")}</button>` : ""}
     </div><p class="wrstatus" id="wpStatus" aria-live="polite"></p></div>`;
   }
   function status(msg){

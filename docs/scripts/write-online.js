@@ -407,6 +407,16 @@ module.exports = async function writeOnline(browser, base){
       if (back.length !== t6.n || back.some(r => !r.ink || r.mode !== 'free' || r.ans !== 'qr')) errs.push(`老師電腦拆包後的寫字紀錄不完整（${back.length}／${t6.n} 題）`);
     }
     await tp.close();
+    /* 8d. 按鈕圖示（2026-12-31）：每個按鈕都有圖示、文字還在 */
+    const ic = await page.evaluate(async () => {
+      __setup("free", {goal: "W7"}); await wrLoad(); startSession(); document.querySelector("#introGo").click(); await __wait(200);
+      const ok = (id, t) => { const b = document.querySelector(id); return b && b.querySelector("svg path") && b.textContent.trim() === t ? "" : t; };
+      const bad = [ok("#wpStart", "開始寫")]; document.querySelector("#wpStart").click();
+      for (let i = 0; i < 60 && !document.querySelector("#wpLook"); i++) await __wait(100);
+      bad.push(ok("#wpLook", "再看一次"), ok("#wpDone", "寫好了"), ok("#wpUndo", "擦掉一筆"), ok("#wpClear", "全部擦掉"), ok("#wpNext", "提示下一筆"));
+      G.over = true; showScreen("#setup"); return bad.filter(Boolean);
+    });
+    if (ic.length) errs.push(`寫字畫面的按鈕少了圖示或文字：${ic.join("、")}`);
     /* 9. 寫字的回家學習單（2026-12-31）：第 1 步的卡片 → 預設勾描寫、抄寫，每課抽 10 題 → 產生 QR code；書寫設定用預設值（不跟著老師在第 4 步改過的）；
        平板打開 → 寫 → 紀錄標成回家（place＝home）；老師專區「回家作業」看得到，程式不能判斷的字不算答錯 */
     const hs = await page.evaluate(async () => {
