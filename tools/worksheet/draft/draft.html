@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>同部件學習單樣張（草稿）</title>
+<link rel="stylesheet" href="../../../shared/fonts/tw-kai.css">
+<link rel="stylesheet" href="../../../shared/fonts/bpmf-kai.css">
+<style>@font-face{font-family:"BpmfOnly";src:url(../../../shared/fonts/bpmf-only-fix.woff2) format("woff2")} body{font:18px/1.8 sans-serif;max-width:640px;margin:40px auto;padding:0 16px} button{font:inherit;padding:8px 20px;margin:0 8px 8px 0}</style>
+</head>
+<body>
+<h1>同部件學習單樣張（草稿）</h1>
+<p>還在調整，沒有放到首頁。按下去會下載 Word 檔（翰林二上「青」：晴、猜、睛、清）。</p>
+<button onclick="save(0)">下載學習單</button><button onclick="save(1)">下載格式設定表</button>
+<script src="../../../shared/lessons.js"></script>
+<script src="../../../shared/bpmf.js"></script>
+<script src="../../../shared/parts.js"></script>
+<script src="../../../shared/parts-layers.js"></script>
+<script src="../../../shared/parts-api.js"></script>
+<script src="../../../shared/common.js"></script>
+<script src="docx.js"></script>
+<script>
+const NAMES = ['部件計算機-青-翰林二上', '學習單格式設定表'];
+async function save(i) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await wordFile('青', 'h2', i));
+  a.download = NAMES[i] + '.docx';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 9999);
+}
+</script>
+</body>
+</html>
