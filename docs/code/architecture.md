@@ -100,7 +100,7 @@
 |---|---|---|
 | Google Fonts（fonts.googleapis.com、fonts.gstatic.com） | 介面字型 Huninn | 改用電腦內建字型，照常使用 |
 | 瀏覽器的語音（Chrome 的 Google 語音會連雲端） | 唸題目；唸學生名字只用本機語音 | 沒有語音時提醒老師 |
-| Google 表單（docs.google.com） | 問題回報連結 | 只是連結 |
+| Google 表單（docs.google.com） | 許願池、問題回報連結 | 只是連結 |
 | 老師自己的 Google 表單（docs.google.com/forms/…/formResponse） | 平板作答：學生做完送出作答紀錄（只有代號），見 `tablet.js` | 結果畫面顯示「送不出去」，可再送或下載紀錄檔 |
 
 新增對外連線時要更新 `privacy.html` 和 `docs/materials/data-sources.md`。
