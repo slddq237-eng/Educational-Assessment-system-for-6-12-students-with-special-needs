@@ -28,7 +28,7 @@
    ========================================================= */
 window.Strokes = (() => {
   const me = document.currentScript;
-  const DATA_V = "8f18d865";   /* stroke-parts.js 的內容指紋（bump.js 自動改，不要手動改） */
+  const DATA_V = "33a80d9f";   /* stroke-parts.js 的內容指紋（bump.js 自動改，不要手動改） */
   const TRACK_V = "9d54e562";   /* stroke-track.js 的內容指紋（bump.js 自動改，不要手動改） */
   const BASE = me && me.src ? me.src : new URL("../../shared/", location.href);
   const SRC = new URL("stroke-parts.js?v=" + DATA_V, BASE).href;
