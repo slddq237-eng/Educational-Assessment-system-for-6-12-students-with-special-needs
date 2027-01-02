@@ -97,6 +97,7 @@
 | `history/history-2026-10-24.md` | 2026-10-24 起的決策歷史（`history/history.md` 滿了，依時間切開；之後快到 1 萬字就再開新檔，檔名用新檔第一天的日期） |
 | `history/history-2026-10-25.md`、`history-2026-10-25-a8-2.md`、`history-2026-10-25-old-design.md`、`history-2026-10-25-teacher-draft.md`、`history-2026-10-25-later.md` | 2026-10-25 起的決策歷史（同日拆成五個）：A8 原文、取消的舊設計、老師專區第一版草稿、教學日期／平板正式評量／分區輪流的舊說法 |
 | `history/history-2026-11-11.md` | 2026-11-11 起的決策歷史：拿掉 3 個選項 |
+| `history/history-2027-01-02.md` | 2027-01-02 起的決策歷史：部件暫時名稱 |
 | `history/history-2026-10-31.md` | 2026-10-31 起的決策歷史（`history-2026-10-24.md` 超過 1 萬字，新的寫這裡）：結果卡片舊說法 |
 | `history/history-materials.md` | 決策歷史：各本課本的匯入紀錄、破音字讀音的比對過程 |
 | `changelog/changelog.md`、`changelog/changelog-年-月-日.md` | 變更紀錄：每個 PR 改了什麼、想法怎麼變（2026-10-24 新增）。**平常不用讀**，要追某件事的變化時才讀，或執行 `node docs/scripts/changelog.js` 印出整張表；2026-11-02 起發 PR 不用另外寫變更紀錄，PR 標題就是紀錄（見 `changelog/changelog.md`「怎麼寫」） |
