@@ -72,7 +72,7 @@
 | `design/writing-hooks.md` | 線上書寫：橫折結尾的小勾（收筆）不要求、真正的鉤要勾，分析、分法、程式怎麼判和試算（2026-12-23 做好，鉤的長度等實測再調） |
 | `design/analysis-page-draft.md` | 老師專區「一位學生」簡潔畫面設計草稿：預設畫面、換字表、待決題號 |
 | `materials/data-sources.md` | 資料來源與授權清單、上傳教材檔案時讀得到哪些檔案 |
-| `plans/license-discussion.md` | LICENSE 與版權人的討論內容（待決） |
+| `plans/license-discussion.md` | LICENSE 與版權人的討論內容（2027-01-02 決定先不放） |
 | `materials/materials.md` | 教材資料的來源與使用邏輯、待確認清單、資料掃描發現、部件資料 |
 | `materials/parts-table-google-sheet.md` | 部件表上傳 Google 試算表給老師共編的操作清單：上傳、鎖欄位、分享分工、老師怎麼填、下載回來怎麼驗證 |
 | `materials/distractors.md` | 干擾字：各評量目標的選項怎麼挑（總覽，含部件題的干擾部件）、跟著版本還是固定、怎麼分配、形音都像、老師選干擾字類型 |

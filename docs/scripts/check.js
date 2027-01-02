@@ -56,6 +56,7 @@ const SAY_OK = new Set([   /* 2026-10-23 確認：都是同一個意思、同一
 const KNOWN_WARN = [
   {has: ['shared/lessons.js：', '個字的干擾字少於 2 個'], max: 242, why: '等老師在 material-review.xlsx「干擾字候選」頁挑干擾字（pending.md「老師確認」）', since: '2026-11-06'},
   {has: ['docs/history/history-2026-10-24.md：文件有 14071 字'], why: '已封存的歷史檔，新的歷史寫在 history-2026-10-31.md，平常不讀', since: '2026-11-06'},
+  {has: ['有 1 個字不在楷書字型裡（佑）'], why: '只出現在關於我們、首頁頁尾的版權署名，那裡用的是一般網頁字型、不是楷書；下次重跑 make_kai.py 時會自動收進去', since: '2027-01-02'},
 ];
 
 /* repo 裡所有檔案（略過 .git） */

@@ -30,7 +30,7 @@
 
 ## 1. 專案在做什麼
 
-給 6～12 歲特殊需求學生使用的線上教學與評量平台，由兩位程式新手（特教老師）用 Claude 共同開發。
+給 6～12 歲特殊需求學生使用的線上教學與評量平台，由多位程式新手（特教老師）用 Claude 共同開發。
 平台上有多個小工具，部署在 GitHub Pages：
 https://slddq237-eng.github.io/Educational-Assessment-system-for-6-12-students-with-special-needs/
 
