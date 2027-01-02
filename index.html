@@ -62,6 +62,14 @@ h2{font-size:22px;margin:32px 0 14px}
 .two .pic svg{height:162px}
 .two .tool b{font-size:29px}
 .two .what{font-size:18px}
+/* 許願池、問題回報：比工具卡片小，圖在左、字在右 */
+.tools.say .tool{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center}
+.say .pic{height:112px;padding:8px 0 8px 16px}
+.say .pic svg{height:96px}
+.say .txt{padding:14px 20px 14px 14px}
+.say .tool b{font-size:23px}
+.say .what{font-size:17px}
+.saynote{margin:12px 0 0;color:var(--muted);font-size:16px}
 a:focus-visible,summary:focus-visible{outline:4px solid var(--red);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){.tool{transition:transform .15s}.tool:hover{transform:translateY(-3px)}}
 
@@ -82,6 +90,8 @@ footer a{color:var(--green)}
   .tool .txt,.two .txt{padding:14px 16px}
   .tool b,.two .tool b{font-size:22px}
   .two .what{font-size:17px}
+  .tools.say .tool{grid-template-columns:112px minmax(0,1fr)}
+  .say .pic{height:104px;padding:8px 0 8px 10px}
 }
 </style>
 </head>
@@ -95,6 +105,7 @@ footer a{color:var(--green)}
         <summary>最後更新 <time datetime="2027-01-02">2027-01-02</time>，更新內容</summary>
         <ul>
       <li>識字評量：課本的例句先拿掉，會陸續換成老師檢查過的新例句。現在只有康軒一上有「句子」提示，其他課本會自動跳過，改出下一種提示；題目、其他提示和作答紀錄都不受影響。</li>
+      <li>首頁下方新增「許願池」和「問題回報」卡片：想要的新功能、想測的字詞，或發現題目有錯，都可以告訴我們（Google 表單，請不要填學生資料）。</li>
       <li>寫字評量的按鈕加上圖示，還不太識字的學生看圖就知道按哪個：擦掉一筆是返回箭頭、全部擦掉是垃圾桶、提示下一筆是小燈泡、寫好了是打勾、再看一次是眼睛、開始寫是鉛筆。文字都還在，按鈕的位置也沒有變。</li>
       <li>寫字評量也有「回家學習單（QR code）」了：在第 1 步最下面，選學生、模式和課次，印一張 A4 給學生帶回家，用平板掃描就能練習寫字。預設是描寫和抄寫、每課 10 題。做完的紀錄在老師專區的「回家作業」看，不算進其他頁的成績。</li>
       <li>「電腦語音試聽」和「線上書寫試寫頁」（老師用的測試頁）換成和其他頁一樣的樣子，手機上不會再左右超出；「複製結果」在試聽頁固定在畫面最下面。唸法和判斷方式都沒有變。</li>
@@ -240,10 +251,22 @@ footer a{color:var(--green)}
       <span class="txt"><b>備課分析</b><span class="what">找出這幾課常見的部件和舊字</span></span>
     </a>
   </div>
+  <!-- 許願池、問題回報：都開 Google 表單（新分頁） -->
+  <h2>一起讓平台更好</h2>
+  <div class="tools two say">
+    <a class="tool" href="https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform" target="_blank" rel="noopener" style="--c:#d3eef2">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 0 120 100"><ellipse cx="60" cy="74" rx="52" ry="20" fill="#2c7a69"/><ellipse cx="60" cy="69" rx="52" ry="20" fill="#fff"/><ellipse cx="60" cy="69" rx="42" ry="14" fill="#8fbdf0"/><path d="M38 70q6-5 12 0t12 0M62 76q5-4 10 0t10 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M60 6l7.6 15.4 17 2.5-12.3 12 2.9 16.9L60 44.8l-15.2 8 2.9-16.9-12.3-12 17-2.5z" fill="#f5b731" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 20v10M19 25h10M98 14v8M94 18h8" stroke="#f08a24" stroke-width="3.5" stroke-linecap="round"/></svg></span>
+      <span class="txt"><b>許願池</b><span class="what">想要的新功能、想測的字詞</span></span>
+    </a>
+    <a class="tool" href="https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform" target="_blank" rel="noopener" style="--c:#e9ecdf">
+      <span class="pic"><svg aria-hidden="true" viewBox="0 0 120 100"><path d="M26 10h68a16 16 0 0 1 16 16v30a16 16 0 0 1-16 16H58L38 90V72H26a16 16 0 0 1-16-16V26a16 16 0 0 1 16-16z" fill="#fff"/><path d="M30 32h40M30 48h26" stroke="#c9d6d0" stroke-width="6" stroke-linecap="round"/><circle cx="90" cy="42" r="19" fill="#d64534"/><path d="M90 32v11" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><circle cx="90" cy="51.5" r="3.2" fill="#fff"/></svg></span>
+      <span class="txt"><b>問題回報</b><span class="what">題目有錯、畫面怪怪的、不能用</span></span>
+    </a>
+  </div>
+  <p class="saynote">會開啟 Google 表單。請不要填學生的姓名、成績或照片。</p>
   <footer>
     <a href="about.html">關於我們</a>
     <a href="privacy.html">資料與隱私說明</a>
-    <a href="https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform" target="_blank" rel="noopener">問題回報</a>
     <span>學生資料只存在老師自己電腦的瀏覽器，不會上傳；換電腦前請先下載備份檔。</span>
   </footer>
 </main>
