@@ -102,7 +102,7 @@
 
 ## 授權說明
 
-**© 2026–2027 學習評量平台維護者，保留所有權利（All rights reserved）。** 這個 repo 沒有開源授權。歡迎老師免費使用網站、列印學習單用在教學；要修改程式後再發布、架設另一個版本或用於商業用途，請先用[問題回報表單](https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform)和我們聯絡。
+**© 2026–2027 齊佑廷（特教老師）與學習評量平台維護者，保留所有權利（All rights reserved）。** 這個 repo 沒有開源授權。歡迎老師免費使用網站、列印學習單用在教學；要修改程式後再發布、架設另一個版本或用於商業用途，請先用[問題回報表單](https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform)和我們聯絡。
 
 以上只包含我們自己寫的程式、文件、例句和圖案。**外部資料不屬於我們，各依原本的授權**，完整清單見 [`docs/materials/data-sources.md`](docs/materials/data-sources.md) 和網站的「關於我們」，例如：
 
