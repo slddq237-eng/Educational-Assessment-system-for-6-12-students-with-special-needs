@@ -33,14 +33,14 @@
 | B1 | 設定畫面收尾（玩法卡片與小圖示） | ✅ 2026-10-21 | `docs/history/history-roadmap.md` |
 | B2 | 實機與學校環境測試、科技可及性檢查（含破音字題目唸得對不對） | 🔶 2026-10-23 平板作答實測修了舊 iPad、手機語音、字型下載等；2026-12-29 學校電腦、學校網路用過沒問題（維護者回報）；剩破音字的檢查 | `pronunciation.md`「破音字的讀音」、`records.md`「平板作答回傳到 Google 表單」 |
 | B3 | 資料品質：待確認清單、康軒六上換版、自動拆解標示、讀音比對、干擾字候選 | 🔶 形近同音與部件的人工檢查、南一三上例句、242 字干擾字待老師挑 | `docs/history/history-roadmap.md`、`materials.md` |
-| B3-1 | 匯入夥伴新版教材（7 本） | ✅ 2026-10-23（例句 2026-10-26 決定保留出版社的，見 B10） | `docs/history/history-roadmap.md`、`history-materials.md`、`data-sources.md`「課本匯入檢查清單」 |
+| B3-1 | 匯入夥伴新版教材（7 本） | ✅ 2026-10-23（例句見 B10） | `docs/history/history-roadmap.md`、`history-materials.md`、`data-sources.md`「課本匯入檢查清單」 |
 | B4 | 第一批老師試用 | 🔶 2026-12-29 約 9 位試用中；LICENSE 之後再決定 | 下方「開放給其他老師前的準備」 |
 | B5 | 從課本勾選有教的字（只考有教的字） | ✅ 2026-10-21（2026-10-23 改成「全選」「全部清除」） | `docs/history/history-roadmap.md` |
 | B6 | 備份、還原放進常用選單 | ✅ 2026-10-21 | `docs/history/history-roadmap.md` |
 | B7 | 練習的回饋與增強 | ✅ 2026-10-22；2026-10-23 結果畫面改成給學生看 | `docs/history/history-roadmap.md`、`literacy-design.md`「結果畫面」 |
 | B8 | 生字賓果多課版面固定、設定流程不互相影響 | ✅ 2026-10-26（#159）；補字方式 2026-12-10 維護者決定維持現狀 | `refactor.md` 第 3 節、`setup-flow-audit.md` |
 | B9 | 玩法相容表：每種玩法能搭配的作答方式、主題、練習或正式、流暢性集中寫在一處，設定畫面照表變灰並寫原因 | ✅ 2026-10-24（流暢性、正式評量能用哪些玩法還要討論，見 `pending.md`） | `game-design.md` 第 2 節 |
-| B10 | 例句：**出版社的例句全部自己重寫**（2026-12-29 維護者決定）；沒有例句的字之後可用 AI 生成補上，有人工加入的例句時優先使用（還沒做，做之前先評估讀音、用字正確與老師檢查流程） | 🔶 康軒一上初稿，其他見 `pending.md`；AI 補例句待做 | `materials.md`、`pending.md` |
+| B10 | 例句：**出版社的例句全部自己重寫**（2026-12-29 維護者決定）；沒有例句的字之後可用 AI 生成補上，有人工加入的例句時優先使用（還沒做，做之前先評估讀音、用字正確與老師檢查流程） | 🔶 2027-01-02 出版社的例句已全部拿掉；康軒一上有初稿，其他見 `pending.md`；AI 補例句待做 | `materials.md`、`pending.md` |
 | B11 | 學生名單管理（代號自動生成、封存、刪除、清空貼紙、新學期整理名單） | ✅ 2026-10-31 | `docs/design/kid-roster.md` |
 | B12 | 評量目標能力表＋組合測試（`data.js` 的 `GOAL_CAPS`、`docs/scripts/combo.js`） | ✅ 2026-10-31（#198） | `docs/design/goal-compat.md` |
 | B13 | 設定畫面名詞整理（只改畫面上的中文，紀錄代號不動） | ✅ 2026-11-06 | `docs/history/history-roadmap.md`「設定畫面名詞整理」 |
