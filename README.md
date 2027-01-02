@@ -47,6 +47,7 @@
 │   ├─ lessons.js    課本、生字、語詞、例句、干擾字、人工整理的部件
 │   ├─ lessons-代號.js  其他各本課本（例如 lessons-k5.js）
 │   ├─ parts.js      部件（自動產生；要改部件請改 lessons.js，見下方）
+│   ├─ parts-LICENSE.txt  部件拆解資料的授權全文（GPLv2）
 │   ├─ parts-layers.js、parts-api.js  部件三層（自動產生）和讀部件的入口 window.Parts
 │   ├─ stroke-parts.js、strokes-api.js  教育部筆畫外形（約 5 MB，用到才下載）和入口 window.Strokes
 │   ├─ stroke-track.js、handwriting.js  教育部書寫軌跡（約 580 KB，用到才下載）和線上書寫計分 window.Handwriting
@@ -101,6 +102,12 @@
 
 ## 授權說明
 
+**© 2026–2027 學習評量平台維護者，保留所有權利（All rights reserved）。** 這個 repo 沒有開源授權。歡迎老師免費使用網站、列印學習單用在教學；要修改程式後再發布、架設另一個版本或用於商業用途，請先用[問題回報表單](https://docs.google.com/forms/d/e/1FAIpQLScnFyeAG8XBN8MkyNuwnHVfjQb1KY29TkAzrU3-nEsCIoZWwA/viewform)和我們聯絡。
+
+以上只包含我們自己寫的程式、文件、例句和圖案。**外部資料不屬於我們，各依原本的授權**，完整清單見 [`docs/materials/data-sources.md`](docs/materials/data-sources.md) 和網站的「關於我們」，例如：
+
+教育部筆順圖、筆畫外形、書寫軌跡（`shared/stroke/`、`shared/stroke-parts.js`、`shared/stroke-track.js`）依創用 CC 姓名標示－非商業性－禁止改作 3.0 臺灣版和教育部回信的條件使用，不可以商用。
+
 識字評量的注音字型改自 But Ko「ㄅ字嗨注音標楷」（[bpmfvs](https://github.com/ButTaiwan/bpmfvs)），漢字部分 CC BY 4.0，其餘 SIL OFL 1.1。
 
-`shared/parts.js` 的部件拆解改自 [cjkvi-ids](https://github.com/cjkvi/cjkvi-ids)（衍生自 CHISE 專案），依 GPLv2 或更新版授權（依 CHISE 專案條款；Copyright (c) 2014-2017 CJKVI Database）。
+`shared/parts.js`、`shared/parts-layers.js` 的電腦部件拆解改自 [cjkvi-ids](https://github.com/cjkvi/cjkvi-ids)（衍生自 CHISE 專案），依 GPLv2 或更新版授權（依 CHISE 專案條款；Copyright (c) 2014-2017 CJKVI Database），授權全文見 [`shared/parts-LICENSE.txt`](shared/parts-LICENSE.txt)。
